@@ -108,7 +108,8 @@ fun rememberArtwork(source: ArtSource?, sizePx: Int): State<Bitmap?> {
 /** Cores da capa, com transição suave entre faixas. */
 data class ArtColors(val accent: Color, val second: Color, val third: Color)
 
-private val DefaultColors = ArtColors(Violet, Color(0xFF3B5BDB), Amber)
+/** Sem música tocando: as cores do pôr do sol. */
+private val DefaultColors = ArtColors(Amber, Rose, Violet)
 
 @Composable
 fun rememberArtColors(artwork: Bitmap?): ArtColors {
@@ -121,9 +122,9 @@ fun rememberArtColors(artwork: Bitmap?): ArtColors {
                 fun pick(vararg swatches: Palette.Swatch?, fallback: Color) =
                     swatches.firstOrNull { it != null }?.let { Color(it.rgb) } ?: fallback
                 ArtColors(
-                    accent = pick(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.dominantSwatch, fallback = Violet),
+                    accent = pick(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.dominantSwatch, fallback = Amber),
                     second = pick(palette.darkVibrantSwatch, palette.mutedSwatch, palette.dominantSwatch, fallback = DefaultColors.second),
-                    third = pick(palette.lightMutedSwatch, palette.lightVibrantSwatch, palette.vibrantSwatch, fallback = Amber),
+                    third = pick(palette.lightMutedSwatch, palette.lightVibrantSwatch, palette.vibrantSwatch, fallback = Violet),
                 )
             }
         }

@@ -18,10 +18,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.playerdemusica.app.data.ThemeMode
 
-val Night = Color(0xFF07091A)
-val Mist = Color(0xFFF2F0FA)
-val Violet = Color(0xFFA594FF)
-val Amber = Color(0xFFFFC46B)
+val Night = Color(0xFF0B0816)
+val Mist = Color(0xFFFFF4EA)
+val Violet = Color(0xFF8B5CF6)
+val Rose = Color(0xFFFF5C7A)
+val SunOrange = Color(0xFFFF7A3D)
+val Amber = Color(0xFFFFB547)
 
 /** Raios concêntricos: externo = interno + espaçamento. */
 object Radii {
@@ -43,26 +45,26 @@ object Motion3 {
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 private val DarkColors = darkColorScheme(
-    primary = Violet,
-    onPrimary = Color(0xFF120B3A),
-    secondary = Amber,
+    primary = Amber,
+    onPrimary = Color(0xFF2A1400),
+    secondary = Rose,
     background = Night,
     surface = Night,
-    surfaceVariant = Color(0xFF1E2244),
-    onSurface = Color(0xFFF4F2FF),
-    onSurfaceVariant = Color(0xFFA9A6C8),
+    surfaceVariant = Color(0xFF241A33),
+    onSurface = Color(0xFFFFF6EE),
+    onSurfaceVariant = Color(0xFFC2B4C9),
     outline = Color(0x33FFFFFF),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF5B45D6),
+    primary = Color(0xFFD9622B),
     onPrimary = Color.White,
-    secondary = Color(0xFFB7791F),
+    secondary = Color(0xFFD9466A),
     background = Mist,
     surface = Mist,
-    surfaceVariant = Color(0xFFE4E0F7),
-    onSurface = Color(0xFF14122A),
-    onSurfaceVariant = Color(0xFF5A5675),
+    surfaceVariant = Color(0xFFFBE3D3),
+    onSurface = Color(0xFF2A1410),
+    onSurfaceVariant = Color(0xFF7A5A55),
     outline = Color(0x22000000),
 )
 
@@ -100,7 +102,7 @@ private val AppTypography = Typography().let { base ->
 val LocalIsDark = staticCompositionLocalOf { true }
 
 /** Cores da capa atual, para destaques que acompanham a música. */
-val LocalArtColors = compositionLocalOf { ArtColors(Violet, Color(0xFF3B5BDB), Amber) }
+val LocalArtColors = compositionLocalOf { ArtColors(Amber, Rose, Violet) }
 
 @Composable
 fun isDark(mode: ThemeMode): Boolean = when (mode) {

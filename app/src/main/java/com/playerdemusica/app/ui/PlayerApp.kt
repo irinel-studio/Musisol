@@ -175,7 +175,7 @@ fun PlayerApp(
                             Modifier
                                 .fillMaxSize()
                                 .hazeSource(state = haze)
-                                .ambientGlow(colors, background, dark)
+                                .solarBackground(colors, dark, motion)
                                 .statusBarsPadding(),
                         ) {
                             val current = library

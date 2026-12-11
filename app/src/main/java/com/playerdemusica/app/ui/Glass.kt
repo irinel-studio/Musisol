@@ -29,7 +29,8 @@ val LocalHaze = staticCompositionLocalOf<HazeState?> { null }
 @Composable
 fun Modifier.glass(haze: HazeState, shape: Shape): Modifier {
     val dark = LocalIsDark.current
-    val tint = if (dark) Color(0xFF151935) else Color.White
+    // Tinta quente: o vidro herda o tom do céu ao entardecer.
+    val tint = if (dark) Color(0xFF1E1228) else Color(0xFFFFF8F0)
     val style = remember(dark) {
         HazeBlurStyle {
             blurRadius(28.dp)
@@ -64,37 +65,63 @@ fun Modifier.frost(shape: Shape, strength: Float = 1f): Modifier {
         .glassFinish(shape, dark, strength)
 }
 
+/** Branco aquecido: o reflexo do vidro vem do sol, então puxa para o âmbar. */
+private val SunlitWhite = Color(0xFFFFF1DC)
+
 private fun Modifier.glassFinish(shape: Shape, dark: Boolean, strength: Float): Modifier {
-    val highlight = (if (dark) 0.42f else 0.95f) * strength
+    val highlight = (if (dark) 0.5f else 0.95f) * strength
     return this
-        .background(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.08f * strength), Color.Transparent),
-            ),
-        )
         .drawWithContent {
+            // Luz entrando pelo canto de cima, do lado do sol (direita).
+            val glow = size.maxDimension
+            drawRect(
+                Brush.radialGradient(
+                    listOf(SunlitWhite.copy(alpha = 0.13f * strength), Color.Transparent),
+                    center = Offset(size.width * 0.8f, 0f),
+                    radius = glow,
+                ),
+            )
             drawContent()
-            // Linha de luz no topo, mais forte no centro: o "reflexo" do vidro.
-            val y = 0.75.dp.toPx()
+            // Linha especular no topo: o brilho da borda do vidro.
+            val top = 0.75.dp.toPx()
             drawLine(
                 Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = highlight * 0.9f), Color.Transparent),
-                    startX = size.width * 0.08f,
-                    endX = size.width * 0.92f,
+                    listOf(Color.Transparent, SunlitWhite.copy(alpha = highlight), Color.Transparent),
+                    startX = size.width * 0.06f,
+                    endX = size.width * 0.94f,
                 ),
-                start = Offset(size.width * 0.08f, y),
-                end = Offset(size.width * 0.92f, y),
+                start = Offset(size.width * 0.06f, top),
+                end = Offset(size.width * 0.94f, top),
+                strokeWidth = 1.dp.toPx(),
+            )
+            // Sombra fina na base: dá espessura, como uma lâmina de vidro.
+            val bottom = size.height - 0.75.dp.toPx()
+            drawLine(
+                Brush.horizontalGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = (if (dark) 0.35f else 0.12f) * strength),
+                        Color.Transparent,
+                    ),
+                    startX = size.width * 0.1f,
+                    endX = size.width * 0.9f,
+                ),
+                start = Offset(size.width * 0.1f, bottom),
+                end = Offset(size.width * 0.9f, bottom),
                 strokeWidth = 1.dp.toPx(),
             )
         }
         .border(
             0.75.dp,
+            // Borda mais clara no canto voltado para o sol e quase sumindo no oposto.
             Brush.linearGradient(
                 listOf(
-                    Color.White.copy(alpha = highlight),
+                    SunlitWhite.copy(alpha = highlight * 0.45f),
                     Color.White.copy(alpha = 0.03f),
-                    Color.White.copy(alpha = highlight * 0.35f),
+                    SunlitWhite.copy(alpha = highlight),
                 ),
+                start = Offset(0f, Float.POSITIVE_INFINITY),
+                end = Offset(Float.POSITIVE_INFINITY, 0f),
             ),
             shape,
         )

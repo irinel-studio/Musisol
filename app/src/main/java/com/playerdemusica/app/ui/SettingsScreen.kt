@@ -2,6 +2,7 @@ package com.playerdemusica.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,17 +17,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Library
 
 private val DURATIONS = listOf(0, 15, 30, 60)
 
 @Composable
-fun SettingsScreen(library: Library, viewModel: LibraryViewModel, onBack: () -> Unit) {
+fun SettingsScreen(
+    library: Library,
+    viewModel: LibraryViewModel,
+    bottomPadding: PaddingValues,
+    onBack: () -> Unit,
+) {
     val filters = library.filters
 
     Column(Modifier.fillMaxSize()) {
-        Header("Ajustes", "Voltar", onBack)
-        LazyColumn(Modifier.fillMaxSize()) {
+        Header("Ajustes", R.drawable.ic_back, "Voltar", onBack)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                     Text("Ignorar áudios menores que")

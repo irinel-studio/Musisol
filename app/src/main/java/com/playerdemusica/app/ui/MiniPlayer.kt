@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,15 +28,18 @@ fun MiniPlayer(
     state: NowPlaying,
     player: Player,
     artwork: Bitmap?,
+    accent: Color,
     haze: HazeState,
     onExpand: () -> Unit,
     modifier: Modifier,
     artworkModifier: Modifier,
 ) {
+    val motion = LocalMotion.current
     Row(
         modifier
             .fillMaxWidth()
             .glass(haze, RoundedCornerShape(26.dp))
+            .then(if (motion.intensity > 0f) Modifier.soundWave(motion, accent.copy(alpha = 0.35f), 1.5f) else Modifier)
             .clickable(onClickLabel = "Abrir player", onClick = onExpand)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,

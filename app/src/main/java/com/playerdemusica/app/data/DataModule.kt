@@ -12,11 +12,22 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
+    /** Só cache: pode ser recriado do zero quando o formato muda. */
     @Provides
     @Singleton
-    fun database(@ApplicationContext context: Context): LibraryDatabase =
-        Room.databaseBuilder(context, LibraryDatabase::class.java, "library.db").build()
+    fun libraryDatabase(@ApplicationContext context: Context): LibraryDatabase =
+        Room.databaseBuilder(context, LibraryDatabase::class.java, "library.db")
+            .fallbackToDestructiveMigration(true)
+            .build()
+
+    @Provides
+    @Singleton
+    fun userDatabase(@ApplicationContext context: Context): UserDatabase =
+        Room.databaseBuilder(context, UserDatabase::class.java, "user.db").build()
 
     @Provides
     fun trackDao(database: LibraryDatabase): TrackDao = database.trackDao()
+
+    @Provides
+    fun userDao(database: UserDatabase): UserDao = database.userDao()
 }

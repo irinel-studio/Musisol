@@ -1,6 +1,7 @@
 package com.playerdemusica.app.data
 
 import java.text.Collator
+import java.text.Normalizer
 
 data class Filters(
     val minSeconds: Int = 30,
@@ -16,6 +17,17 @@ data class Group(
     val tracks: List<Track>,
 )
 
+data class PlaylistView(val id: Long, val name: String, val tracks: List<Track>)
+
+/** O que o usuário guardou: favoritas, contagens, playlists e correções. */
+data class UserData(
+    val favorites: Set<Long> = emptySet(),
+    val plays: Map<Long, PlayStat> = emptyMap(),
+    val playlists: List<Playlist> = emptyList(),
+    val entries: List<PlaylistEntry> = emptyList(),
+    val edits: Map<Long, TrackEdit> = emptyMap(),
+)
+
 data class Library(
     val songs: List<Track>,
     val recent: List<Track>,
@@ -26,16 +38,43 @@ data class Library(
     /** Todas as pastas com áudio, inclusive as ocultas, para a tela de ajustes. */
     val allFolders: List<String>,
     val filters: Filters,
-)
+    val favorites: List<Track> = emptyList(),
+    val favoriteIds: Set<Long> = emptySet(),
+    val mostPlayed: List<Track> = emptyList(),
+    val playlists: List<PlaylistView> = emptyList(),
+    /** Todas as faixas, com correções, inclusive as ocultas pelos filtros. */
+    val byId: Map<Long, Track> = emptyMap(),
+) {
+    internal val searchIndex: List<Pair<Track, String>> by lazy {
+        songs.map { it to listOfNotNull(it.title, it.artist, it.album).joinToString(" ").searchKey() }
+    }
+}
+
+data class SearchResults(
+    val songs: List<Track>,
+    val albums: List<Group>,
+    val artists: List<Group>,
+) {
+    val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty()
+}
 
 private val VOICE_FOLDERS = listOf("WhatsApp", "Recordings", "Gravações", "Telegram")
-private const val RECENT_LIMIT = 100
+private const val LIST_LIMIT = 100
+private val MARKS = "\\p{Mn}+".toRegex()
 
-fun buildLibrary(all: List<Track>, filters: Filters): Library {
+/** Texto sem acentos e em minúsculas, para a busca. */
+fun String.searchKey(): String =
+    Normalizer.normalize(this, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
+
+fun countLabel(count: Int): String = if (count == 1) "1 música" else "$count músicas"
+
+fun buildLibrary(all: List<Track>, filters: Filters, data: UserData = UserData()): Library {
     val collator = Collator.getInstance()
     val byTitle = Comparator<Track> { a, b -> collator.compare(a.title, b.title) }
 
-    val visible = all.filter { it.isVisible(filters) }.sortedWith(byTitle)
+    val edited = all.map { track -> data.edits[track.id]?.let(track::withEdit) ?: track }
+    val byId = edited.associateBy { it.id }
+    val visible = edited.filter { it.isVisible(filters) }.sortedWith(byTitle)
 
     fun groups(
         key: (Track) -> String,
@@ -49,9 +88,11 @@ fun buildLibrary(all: List<Track>, filters: Filters): Library {
         }
         .sortedWith { a, b -> collator.compare(a.name, b.name) }
 
+    val entriesByList = data.entries.groupBy { it.playlistId }
+
     return Library(
         songs = visible,
-        recent = visible.sortedByDescending { it.dateAdded }.take(RECENT_LIMIT),
+        recent = visible.sortedByDescending { it.dateAdded }.take(LIST_LIMIT),
         albums = groups(
             key = { it.albumId.toString() },
             name = { it.album ?: "Álbum desconhecido" },
@@ -81,6 +122,33 @@ fun buildLibrary(all: List<Track>, filters: Filters): Library {
         ),
         allFolders = all.map { it.folder }.distinct().sortedWith(collator::compare),
         filters = filters,
+        favorites = visible.filter { it.id in data.favorites },
+        favoriteIds = data.favorites,
+        mostPlayed = data.plays.values
+            .filter { it.count > 0 }
+            .sortedWith(compareByDescending<PlayStat> { it.count }.thenByDescending { it.lastPlayed })
+            .mapNotNull { byId[it.trackId] }
+            .take(LIST_LIMIT),
+        playlists = data.playlists
+            .sortedWith { a, b -> collator.compare(a.name, b.name) }
+            .map { playlist ->
+                PlaylistView(
+                    playlist.id,
+                    playlist.name,
+                    entriesByList[playlist.id].orEmpty().mapNotNull { byId[it.trackId] },
+                )
+            },
+        byId = byId,
+    )
+}
+
+fun Library.search(query: String, limit: Int = 60): SearchResults {
+    val key = query.searchKey().trim()
+    if (key.isEmpty()) return SearchResults(emptyList(), emptyList(), emptyList())
+    return SearchResults(
+        songs = searchIndex.asSequence().filter { it.second.contains(key) }.map { it.first }.take(limit).toList(),
+        albums = albums.filter { it.name.searchKey().contains(key) }.take(20),
+        artists = artists.filter { it.name.searchKey().contains(key) }.take(20),
     )
 }
 
@@ -94,5 +162,3 @@ private fun Track.isVisible(filters: Filters): Boolean {
     }
     return true
 }
-
-private fun countLabel(count: Int): String = if (count == 1) "1 música" else "$count músicas"

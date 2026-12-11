@@ -24,6 +24,8 @@ class MediaStoreScanner @Inject constructor(
             MediaStore.Audio.Media.TRACK,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.DISPLAY_NAME,
+            MediaStore.Audio.Media.YEAR,
         )
         val cursor = context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -48,6 +50,8 @@ class MediaStoreScanner @Inject constructor(
                             trackNumber = it.getInt(7),
                             durationMs = it.getLong(8),
                             dateAdded = it.getLong(9),
+                            fileName = it.getString(10).orEmpty(),
+                            year = it.getInt(11),
                         ),
                     )
                 }

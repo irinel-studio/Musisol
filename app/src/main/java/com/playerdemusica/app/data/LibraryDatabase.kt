@@ -8,10 +8,17 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Cache do MediaStore. Pode ser apagado e refeito a qualquer momento. */
 @Dao
 interface TrackDao {
     @Query("SELECT * FROM tracks")
     fun observeAll(): Flow<List<Track>>
+
+    @Query("SELECT * FROM tracks")
+    suspend fun getAll(): List<Track>
+
+    @Query("SELECT * FROM tracks WHERE id = :id")
+    suspend fun get(id: Long): Track?
 
     @Query("DELETE FROM tracks")
     suspend fun clear()
@@ -26,7 +33,7 @@ interface TrackDao {
     }
 }
 
-@Database(entities = [Track::class], version = 1, exportSchema = false)
+@Database(entities = [Track::class], version = 2, exportSchema = false)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 }

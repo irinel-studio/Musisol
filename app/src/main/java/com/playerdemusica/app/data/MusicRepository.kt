@@ -1,28 +1,60 @@
 package com.playerdemusica.app.data
 
+import android.net.Uri
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+data class ImportResult(val name: String, val found: Int, val total: Int)
 
 @Singleton
 class MusicRepository @Inject constructor(
     private val dao: TrackDao,
+    private val user: UserDao,
     private val scanner: MediaStoreScanner,
     private val settings: FilterSettings,
+    private val files: PlaylistFiles,
 ) {
     private val syncing = Mutex()
 
+    private val userData: Flow<UserData> = combine(
+        user.favoriteIds(),
+        user.playStats(),
+        user.playlists(),
+        user.entries(),
+        user.edits(),
+    ) { favorites, stats, playlists, entries, edits ->
+        UserData(
+            favorites = favorites.toSet(),
+            plays = stats.associateBy { it.trackId },
+            playlists = playlists,
+            entries = entries,
+            edits = edits.associateBy { it.trackId },
+        )
+    }
+
     val library: Flow<Library> =
-        combine(dao.observeAll(), settings.filters, ::buildLibrary).flowOn(Dispatchers.Default)
+        combine(dao.observeAll(), settings.filters, userData) { tracks, filters, data ->
+            buildLibrary(tracks, filters, data)
+        }.flowOn(Dispatchers.Default)
+
+    val favoriteIds: Flow<Set<Long>> = user.favoriteIds().map { it.toSet() }
 
     /** Atualiza o cache. Só chamar com a permissão de áudio concedida. */
     suspend fun sync() = syncing.withLock {
         dao.replaceAll(scanner.scan())
+    }
+
+    /** Faixa com as correções do usuário aplicadas. */
+    suspend fun track(id: Long): Track? {
+        val track = dao.get(id) ?: return null
+        return user.edit(id)?.let(track::withEdit) ?: track
     }
 
     suspend fun setMinSeconds(seconds: Int) = settings.setMinSeconds(seconds)
@@ -31,4 +63,40 @@ class MusicRepository @Inject constructor(
 
     suspend fun setFolderHidden(folder: String, hidden: Boolean) =
         settings.setFolderHidden(folder, hidden)
+
+    suspend fun toggleFavorite(id: Long) {
+        if (user.isFavorite(id)) {
+            user.removeFavorite(id)
+        } else {
+            user.addFavorite(Favorite(id, System.currentTimeMillis()))
+        }
+    }
+
+    suspend fun countPlay(id: Long) = user.countPlay(id, System.currentTimeMillis())
+
+    suspend fun createPlaylist(name: String, trackIds: List<Long>): Long =
+        user.createPlaylist(name, System.currentTimeMillis(), trackIds)
+
+    suspend fun addToPlaylist(id: Long, trackIds: List<Long>) = user.appendTracks(id, trackIds)
+
+    suspend fun removeFromPlaylist(id: Long, trackId: Long) =
+        user.setTracks(id, user.trackIds(id).filter { it != trackId })
+
+    suspend fun renamePlaylist(id: Long, name: String) = user.renamePlaylist(id, name)
+
+    suspend fun deletePlaylist(id: Long) = user.deletePlaylist(id)
+
+    suspend fun importPlaylist(uri: Uri): ImportResult {
+        val (name, text) = files.read(uri)
+        val entries = M3u.parse(text)
+        val tracks = M3u.match(entries, dao.getAll())
+        createPlaylist(name, tracks.map { it.id })
+        return ImportResult(name, tracks.size, entries.size)
+    }
+
+    suspend fun exportPlaylist(id: Long, uri: Uri) {
+        val all = dao.getAll().associateBy { it.id }
+        val tracks = user.trackIds(id).mapNotNull(all::get)
+        files.write(uri, M3u.write(tracks))
+    }
 }

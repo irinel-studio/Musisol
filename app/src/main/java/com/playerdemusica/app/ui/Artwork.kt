@@ -29,11 +29,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.palette.graphics.Palette
 import com.playerdemusica.app.R
+import com.playerdemusica.app.data.Track
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val CACHE_BYTES = 24 * 1024 * 1024
+/**
+ * De onde vem a capa, em ordem de prioridade: arquivo salvo pelo app,
+ * miniatura do MediaStore (capa embutida ou cover.jpg/folder.jpg da pasta)
+ * e, por fim, a imagem embutida lida pelo player.
+ */
+data class ArtSource(
+    val uri: Uri?,
+    val customPath: String? = null,
+    val embedded: ByteArray? = null,
+    /** O [uri] aponta para uma imagem (galeria), não para um áudio. */
+    val isImage: Boolean = false,
+)
+
+val Track.art: ArtSource get() = ArtSource(uri, artworkPath)
+
+private const val CACHE_BYTES = 32 * 1024 * 1024
 
 private object ArtworkCache {
     val bitmaps = object : LruCache<String, Bitmap>(CACHE_BYTES) {
@@ -44,30 +61,32 @@ private object ArtworkCache {
     val missing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 }
 
-private fun loadArtwork(
-    context: Context,
-    uri: Uri?,
-    embedded: ByteArray?,
-    sizePx: Int,
-): Bitmap? {
-    val key = "$uri@$sizePx"
-    ArtworkCache.bitmaps.get(key)?.let { return it }
-    if (embedded == null && key in ArtworkCache.missing) return null
+fun clearArtworkCache() {
+    ArtworkCache.bitmaps.evictAll()
+    ArtworkCache.missing.clear()
+}
 
-    val fromFile = if (uri?.scheme == "content") {
+private fun loadArtwork(context: Context, source: ArtSource, sizePx: Int): Bitmap? {
+    val key = "${source.customPath ?: source.uri}@$sizePx"
+    ArtworkCache.bitmaps.get(key)?.let { return it }
+    if (source.embedded == null && key in ArtworkCache.missing) return null
+
+    val bitmap = source.customPath?.let { path ->
+        runCatching { decode(File(path).readBytes(), sizePx) }.getOrNull()
+    } ?: source.uri?.takeIf { source.isImage }?.let { uri ->
         runCatching {
-            context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null)
+            context.contentResolver.openInputStream(uri)?.use { decode(it.readBytes(), sizePx) }
         }.getOrNull()
-    } else {
-        null
-    }
-    val bitmap = fromFile ?: embedded?.let { decode(it, sizePx) }
+    } ?: source.uri?.takeIf { it.scheme == "content" && !source.isImage }?.let { uri ->
+        runCatching { context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) }
+            .getOrNull()
+    } ?: source.embedded?.let { decode(it, sizePx) }
 
     if (bitmap == null) ArtworkCache.missing.add(key) else ArtworkCache.bitmaps.put(key, bitmap)
     return bitmap
 }
 
-private fun decode(data: ByteArray, sizePx: Int): Bitmap? {
+fun decode(data: ByteArray, sizePx: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
     var sample = 1
@@ -77,30 +96,41 @@ private fun decode(data: ByteArray, sizePx: Int): Bitmap? {
 }
 
 @Composable
-fun rememberArtwork(uri: Uri?, sizePx: Int, embedded: ByteArray? = null): State<Bitmap?> {
+fun rememberArtwork(source: ArtSource?, sizePx: Int): State<Bitmap?> {
     val context = LocalContext.current.applicationContext
-    return produceState<Bitmap?>(null, uri, embedded, sizePx) {
-        value = withContext(Dispatchers.IO) { loadArtwork(context, uri, embedded, sizePx) }
+    return produceState<Bitmap?>(null, source, sizePx) {
+        value = source?.let { withContext(Dispatchers.IO) { loadArtwork(context, it, sizePx) } }
     }
 }
 
-/** Cor viva da capa, com transição suave entre faixas. */
+/** Cores da capa, com transição suave entre faixas. */
+data class ArtColors(val accent: Color, val second: Color, val third: Color)
+
+private val DefaultColors = ArtColors(Violet, Color(0xFF3B5BDB), Amber)
+
 @Composable
-fun rememberAccent(artwork: Bitmap?): State<Color> {
-    val target by produceState(Violet, artwork) {
+fun rememberArtColors(artwork: Bitmap?): ArtColors {
+    val target by produceState(DefaultColors, artwork) {
         value = if (artwork == null) {
-            Violet
+            DefaultColors
         } else {
             withContext(Dispatchers.Default) {
                 val palette = Palette.from(artwork).generate()
-                val swatch = palette.vibrantSwatch
-                    ?: palette.lightVibrantSwatch
-                    ?: palette.dominantSwatch
-                swatch?.let { Color(it.rgb) } ?: Violet
+                fun pick(vararg swatches: Palette.Swatch?, fallback: Color) =
+                    swatches.firstOrNull { it != null }?.let { Color(it.rgb) } ?: fallback
+                ArtColors(
+                    accent = pick(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.dominantSwatch, fallback = Violet),
+                    second = pick(palette.darkVibrantSwatch, palette.mutedSwatch, palette.dominantSwatch, fallback = DefaultColors.second),
+                    third = pick(palette.lightMutedSwatch, palette.lightVibrantSwatch, palette.vibrantSwatch, fallback = Amber),
+                )
             }
         }
     }
-    return animateColorAsState(target, tween(durationMillis = 900), label = "accent")
+    val spec = tween<Color>(durationMillis = 900)
+    val accent by animateColorAsState(target.accent, spec, label = "accent")
+    val second by animateColorAsState(target.second, spec, label = "second")
+    val third by animateColorAsState(target.third, spec, label = "third")
+    return ArtColors(accent, second, third)
 }
 
 @Composable

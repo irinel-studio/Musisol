@@ -14,8 +14,12 @@ datastore = "1.2.0"
 junit = "4.13.2"
 haze = "2.2.0"
 palette = "1.0.0"
+taglib = "1.0.6"
+json = "20240303"
 
 [libraries]
+taglib = { module = "io.github.kyant0:taglib", version.ref = "taglib" }
+json = { module = "org.json:json", version.ref = "json" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 palette = { module = "androidx.palette:palette-ktx", version.ref = "palette" }

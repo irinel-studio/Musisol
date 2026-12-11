@@ -13,28 +13,46 @@ import androidx.media3.common.Player
 /** Retrato do que o player está tocando agora. */
 data class NowPlaying(
     val mediaId: String,
+    val trackId: Long?,
     val uri: Uri?,
     val title: String,
     val artist: String,
+    val album: String?,
+    val artworkUri: Uri?,
     val artworkData: ByteArray?,
     val playing: Boolean,
     val durationMs: Long,
-)
+    val shuffle: Boolean,
+    val repeatMode: Int,
+) {
+    val art: ArtSource
+        get() = ArtSource(
+            uri = uri,
+            customPath = artworkUri?.takeIf { it.scheme == "file" }?.path,
+            embedded = artworkData,
+        )
+}
 
 private fun Player.snapshot(): NowPlaying? {
     val item = currentMediaItem ?: return null
     return NowPlaying(
         mediaId = item.mediaId,
+        trackId = item.mediaId.toLongOrNull(),
         uri = item.requestMetadata.mediaUri,
         title = mediaMetadata.title?.toString() ?: "Tocando",
         artist = mediaMetadata.artist?.toString() ?: "Artista desconhecido",
+        album = mediaMetadata.albumTitle?.toString(),
+        artworkUri = mediaMetadata.artworkUri,
         artworkData = mediaMetadata.artworkData,
-        playing = playWhenReady &&
-            playbackState != Player.STATE_ENDED &&
-            playbackState != Player.STATE_IDLE,
+        playing = isActive(),
         durationMs = duration.takeIf { it != C.TIME_UNSET } ?: 0L,
+        shuffle = shuffleModeEnabled,
+        repeatMode = repeatMode,
     )
 }
+
+private fun Player.isActive(): Boolean =
+    playWhenReady && playbackState != Player.STATE_ENDED && playbackState != Player.STATE_IDLE
 
 @Composable
 fun rememberNowPlaying(player: Player?): NowPlaying? {
@@ -52,14 +70,19 @@ fun rememberNowPlaying(player: Player?): NowPlaying? {
 }
 
 fun Player.togglePlayback() {
-    val playing = playWhenReady &&
-        playbackState != Player.STATE_ENDED &&
-        playbackState != Player.STATE_IDLE
-    if (playing) {
+    if (isActive()) {
         pause()
         return
     }
     if (playbackState == Player.STATE_ENDED) seekToDefaultPosition()
     if (playbackState == Player.STATE_IDLE) prepare()
     play()
+}
+
+fun Player.cycleRepeat() {
+    repeatMode = when (repeatMode) {
+        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+        else -> Player.REPEAT_MODE_OFF
+    }
 }

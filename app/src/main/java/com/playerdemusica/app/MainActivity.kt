@@ -11,18 +11,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.playback.PlaybackService
+import com.playerdemusica.app.playback.uriMediaItem
 import com.playerdemusica.app.ui.LibraryViewModel
+import com.playerdemusica.app.ui.PlaybackController
 import com.playerdemusica.app.ui.PlayerApp
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -30,9 +26,8 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val libraryViewModel: LibraryViewModel by viewModels()
-
+    private val playback = PlaybackController()
     private var controllerFuture: ListenableFuture<MediaController>? = null
-    private var controller by mutableStateOf<MediaController?>(null)
     private var pendingUri: Uri? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,10 +38,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             PlayerApp(
                 viewModel = libraryViewModel,
-                controller = controller,
+                playback = playback,
                 audioPermission = audioPermission(),
                 hasAudioPermission = ::hasAudioPermission,
-                onPlay = ::play,
             )
         }
     }
@@ -61,13 +55,24 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Relê o aparelho ao voltar, para músicas novas aparecerem.
         if (hasAudioPermission()) libraryViewModel.sync()
+
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
-        val future = MediaController.Builder(this, token).buildAsync()
+        val future = MediaController.Builder(this, token)
+            .setListener(
+                object : MediaController.Listener {
+                    override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                        playback.extras = extras
+                    }
+                },
+            )
+            .buildAsync()
         controllerFuture = future
         future.addListener(
             {
                 if (!future.isCancelled) {
-                    controller = future.get()
+                    val controller = future.get()
+                    playback.player = controller
+                    playback.extras = controller.sessionExtras
                     playPendingUri()
                 }
             },
@@ -76,7 +81,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        controller = null
+        playback.player = null
         controllerFuture?.let(MediaController::releaseFuture)
         controllerFuture = null
         super.onStop()
@@ -87,36 +92,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun playPendingUri() {
-        val player = controller ?: return
+        val player = playback.player ?: return
         val uri = pendingUri ?: return
         pendingUri = null
-        player.setMediaItem(mediaItem(uri, uri.toString(), MediaMetadata.EMPTY))
+        player.setMediaItem(uriMediaItem(uri))
         player.prepare()
         player.play()
     }
-
-    private fun play(tracks: List<Track>, index: Int) {
-        val player = controller ?: return
-        val items = tracks.map { track ->
-            val metadata = MediaMetadata.Builder()
-                .setTitle(track.title)
-                .setArtist(track.artist)
-                .setAlbumTitle(track.album)
-                .build()
-            mediaItem(track.uri, track.id.toString(), metadata)
-        }
-        player.setMediaItems(items, index, 0L)
-        player.prepare()
-        player.play()
-    }
-
-    private fun mediaItem(uri: Uri, id: String, metadata: MediaMetadata): MediaItem =
-        MediaItem.Builder()
-            .setMediaId(id)
-            .setUri(uri)
-            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-            .setMediaMetadata(metadata)
-            .build()
 
     private fun hasAudioPermission(): Boolean =
         checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED

@@ -84,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Effects
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 /** Altura reservada para o mini-player e a barra inferior. */
@@ -187,6 +188,7 @@ fun PlayerApp(
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                .hazeSource(state = haze)
                                 .solarBackground(colors, dark, motion)
                                 .statusBarsPadding(),
                         ) {

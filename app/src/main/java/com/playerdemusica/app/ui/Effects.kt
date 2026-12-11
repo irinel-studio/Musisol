@@ -187,10 +187,28 @@ fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Mo
         }
 }
 
-/** Fundo do app: cor lisa do tema, sem céu nem brilho. */
+/**
+ * O fundo do app é a hora dourada: céu quente que esfria para baixo e um sol chato, de disco
+ * e dois anéis finos, saindo pelo canto de cima. O sol toma a cor da capa que está tocando.
+ * Tudo estático e vetorial: sem shader, sem brilho, sem custo por quadro.
+ */
 @Composable
-fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): Modifier =
-    background(if (dark) Night else Mist)
+fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): Modifier {
+    val top = if (dark) Color(0xFF2E1D14) else Color(0xFFFBE2C0)
+    val bottom = if (dark) Night else Mist
+    val sun = colors.accent
+    return drawBehind {
+        drawRect(Brush.verticalGradient(listOf(top, bottom), endY = size.height * 0.6f))
+        drawRect(bottom, topLeft = Offset(0f, size.height * 0.6f), size = Size(size.width, size.height * 0.4f))
+        val center = Offset(size.width * 0.84f, size.height * 0.02f)
+        val disc = size.width * 0.2f
+        drawCircle(sun.copy(alpha = if (dark) 0.85f else 0.8f), disc, center)
+        val ring = Stroke(width = 1.dp.toPx())
+        drawCircle(sun.copy(alpha = if (dark) 0.28f else 0.35f), disc * 1.55f, center, style = ring)
+        drawCircle(sun.copy(alpha = if (dark) 0.14f else 0.2f), disc * 2.2f, center, style = ring)
+        drawCircle(sun.copy(alpha = if (dark) 0.07f else 0.1f), disc * 3.0f, center, style = ring)
+    }
+}
 
 /** A capa atual, para o fundo desfocado do player. */
 val LocalArtwork = compositionLocalOf<Bitmap?> { null }
@@ -201,13 +219,7 @@ val LocalArtwork = compositionLocalOf<Bitmap?> { null }
 @Composable
 fun ArtBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val colors = LocalArtColors.current
-    val base = Color(0xFF141210)
-    val tinted = Color(
-        red = base.red + (colors.accent.red - base.red) * 0.16f,
-        green = base.green + (colors.accent.green - base.green) * 0.16f,
-        blue = base.blue + (colors.accent.blue - base.blue) * 0.16f,
-    )
-    Box(modifier.fillMaxSize().background(tinted)) {
+    Box(modifier.fillMaxSize().solarBackground(colors, dark = true, motion = LocalMotion.current)) {
         content()
     }
 }

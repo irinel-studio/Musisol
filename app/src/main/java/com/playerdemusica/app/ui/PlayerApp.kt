@@ -431,7 +431,7 @@ private fun Welcome(onAllow: () -> Unit) {
             Modifier
                 .enter(0, entering)
                 .size(128.dp)
-                .clip(RoundedCornerShape(Radii.card))
+                .clip(CircleShape)
                 .background(colors.accent),
             contentAlignment = Alignment.Center,
         ) {

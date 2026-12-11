@@ -96,14 +96,14 @@ fun MiniPlayer(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface)
+                    .background(accent)
                     .pressable(player::togglePlayback, label = if (state.playing) "Pausar" else "Tocar", pressedScale = 0.88f, haptic = true),
                 contentAlignment = Alignment.Center,
             ) {
                 MorphIcon(
                     if (state.playing) R.drawable.ic_pause else R.drawable.ic_play,
                     if (state.playing) "Pausar" else "Tocar",
-                    tint = MaterialTheme.colorScheme.surface,
+                    tint = Color(0xFF1C1814),
                     size = 24.dp,
                 )
             }

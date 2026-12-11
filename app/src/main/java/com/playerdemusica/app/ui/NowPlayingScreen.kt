@@ -266,7 +266,7 @@ private fun PlayButton(playing: Boolean, accent: Color, iconColor: Color, onClic
         Modifier
             .size(78.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface)
+            .background(accent)
             .pressable(onClick, label = if (playing) "Pausar" else "Tocar", pressedScale = 0.9f, haptic = true),
         contentAlignment = Alignment.Center,
     ) {

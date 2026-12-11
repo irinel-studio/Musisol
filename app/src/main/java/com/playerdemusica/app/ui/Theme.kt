@@ -13,7 +13,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import com.playerdemusica.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,6 +28,18 @@ val Mist = Color(0xFFF5F0E6)
 val Ember = Color(0xFFEE9B4D)
 val Terracotta = Color(0xFFB8461B)
 val Amber = Ember
+
+private fun newsreader(weight: Int) = Font(
+    R.font.newsreader,
+    FontWeight(weight),
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight),
+        FontVariation.Setting("opsz", 32f),
+    ),
+)
+
+/** Serifa dos títulos: Newsreader (licença OFL, em docs/OFL-Newsreader.txt). */
+val SerifFamily = FontFamily(newsreader(400), newsreader(500), newsreader(600), newsreader(700))
 
 /** Raios concêntricos: externo = interno + espaçamento. Use [inside] para o raio de dentro. */
 object Radii {
@@ -78,21 +93,28 @@ private val LightColors = lightColorScheme(
 private val AppTypography = Typography().let { base ->
     base.copy(
         displaySmall = base.displaySmall.copy(
-            fontFamily = FontFamily.Serif,
+            fontFamily = SerifFamily,
             fontSize = 36.sp,
             lineHeight = 42.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             letterSpacing = (-0.6).sp,
         ),
+        headlineLarge = base.headlineLarge.copy(
+            fontFamily = SerifFamily,
+            fontSize = 32.sp,
+            lineHeight = 38.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-0.4).sp,
+        ),
         headlineMedium = base.headlineMedium.copy(
-            fontFamily = FontFamily.Serif,
+            fontFamily = SerifFamily,
             fontSize = 28.sp,
             lineHeight = 34.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = (-0.3).sp,
         ),
         headlineSmall = base.headlineSmall.copy(
-            fontFamily = FontFamily.Serif,
+            fontFamily = SerifFamily,
             fontSize = 24.sp,
             lineHeight = 30.sp,
             fontWeight = FontWeight.SemiBold,

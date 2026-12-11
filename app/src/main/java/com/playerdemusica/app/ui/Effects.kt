@@ -201,12 +201,13 @@ fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): 
         drawRect(Brush.verticalGradient(listOf(top, bottom), endY = size.height * 0.6f))
         drawRect(bottom, topLeft = Offset(0f, size.height * 0.6f), size = Size(size.width, size.height * 0.4f))
         val center = Offset(size.width * 0.84f, size.height * 0.02f)
-        val disc = size.width * 0.2f
+        val disc = size.width * 0.26f
         drawCircle(sun.copy(alpha = if (dark) 0.85f else 0.8f), disc, center)
+        drawCircle(Color(0xFFFFF1DC).copy(alpha = 0.35f), disc * 0.55f, center)
         val ring = Stroke(width = 1.dp.toPx())
-        drawCircle(sun.copy(alpha = if (dark) 0.28f else 0.35f), disc * 1.55f, center, style = ring)
-        drawCircle(sun.copy(alpha = if (dark) 0.14f else 0.2f), disc * 2.2f, center, style = ring)
-        drawCircle(sun.copy(alpha = if (dark) 0.07f else 0.1f), disc * 3.0f, center, style = ring)
+        drawCircle(sun.copy(alpha = if (dark) 0.4f else 0.45f), disc * 1.55f, center, style = ring)
+        drawCircle(sun.copy(alpha = if (dark) 0.22f else 0.28f), disc * 2.2f, center, style = ring)
+        drawCircle(sun.copy(alpha = if (dark) 0.11f else 0.15f), disc * 3.0f, center, style = ring)
     }
 }
 

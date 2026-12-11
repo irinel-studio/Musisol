@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -226,12 +227,17 @@ fun TrackRow(
     val accent = LocalArtColors.current.accent
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Radii.row)
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
 
     Row(
         modifier
             .fillMaxWidth()
+            .drawBehind {
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(line, androidx.compose.ui.geometry.Offset(82.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), y), 1.dp.toPx())
+            }
             .pressable(onClick, label = "Tocar ${track.title}", pressedScale = 0.98f, onLongClick = { menu = true })
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp)) {
@@ -245,7 +251,7 @@ fun TrackRow(
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayingBars(now?.playing == true, Color.White, Modifier.size(width = 17.dp, height = 16.dp))
+                    PlayingBars(now?.playing == true, accent, Modifier.size(width = 17.dp, height = 16.dp))
                 }
             }
         }

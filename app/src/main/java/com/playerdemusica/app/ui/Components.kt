@@ -359,19 +359,19 @@ fun LargeTitle(title: String, subtitle: String? = null, actions: @Composable Row
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            if (subtitle != null) {
-                Text(
-                    subtitle.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Text(
                 title,
                 style = MaterialTheme.typography.displaySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelLarge.merge(Tabular),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
     }

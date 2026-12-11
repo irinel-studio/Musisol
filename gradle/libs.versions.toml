@@ -15,7 +15,7 @@ junit = "4.13.2"
 haze = "2.2.0"
 palette = "1.0.0"
 taglib = "1.0.6"
-coroutines = "1.10.2"
+coroutines = "1.11.0"
 json = "20240303"
 
 [libraries]

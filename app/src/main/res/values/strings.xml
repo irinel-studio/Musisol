@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Musiaura</string>
+    <string name="app_name">Musisol</string>
     <string name="widget_description">Música tocando agora, com controles</string>
 </resources>

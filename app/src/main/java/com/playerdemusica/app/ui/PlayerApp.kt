@@ -418,13 +418,13 @@ private fun Welcome(onAllow: () -> Unit) {
             Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
         }
         Text(
-            "Musiaura",
+            "Musisol",
             Modifier.padding(top = 32.dp).enter(1, entering),
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Sua música, com outra aura. Para começar, o app precisa ler os arquivos de áudio do aparelho. " +
+            "Sua música, sob outra luz. Para começar, o app precisa ler os arquivos de áudio do aparelho. " +
                 "Nada sai do seu celular.",
             Modifier.padding(top = 12.dp).enter(2, entering),
             style = MaterialTheme.typography.bodyLarge,

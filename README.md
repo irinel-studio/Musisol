@@ -1,4 +1,4 @@
-# Musiaura
+# Musisol
 
 Player de música offline para Android. A especificação está em [SPEC.md](SPEC.md).
 
@@ -8,7 +8,7 @@ A build roda no GitHub Actions a cada envio de código.
 
 1. Abra a aba **Actions** do repositório.
 2. Entre na execução mais recente de **Build APK**.
-3. Baixe o artefato **PlayerDeMusica-debug** e instale o APK no celular.
+3. Baixe o artefato **Musisol-debug** e instale o APK no celular.
 
 ## Chave de assinatura
 

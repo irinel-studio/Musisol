@@ -43,6 +43,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: env.ANDROID_KEYSTORE_FILE != ''
         with:
-          name: PlayerDeMusica-debug
+          name: Musisol-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

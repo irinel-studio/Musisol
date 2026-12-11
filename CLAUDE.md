@@ -1,4 +1,4 @@
-# Musiaura (nome provisório; o usuário escolhe o final)
+# Musisol
 
 Player de música offline para Android, Kotlin + Jetpack Compose + Media3, tema solar com liquid glass.
 Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do Brasil.

@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 
 /** Cliente HTTP mínimo; as APIs usadas são públicas e não pedem conta. */
 object Http {
-    private const val USER_AGENT = "Musiaura/1.0 (Android; app de musica offline)"
+    private const val USER_AGENT = "Musisol/1.0 (Android; app de musica offline)"
     private const val MAX_BYTES = 8 * 1024 * 1024
 
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")

@@ -1,6 +1,7 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.5.0"
+# Não subir para 2.5 enquanto o Hilt não ler os metadados dessa versão.
+kotlin = "2.4.0"
 ksp = "2.3.15"
 composeBom = "2026.12.00"
 media3 = "1.11.1"

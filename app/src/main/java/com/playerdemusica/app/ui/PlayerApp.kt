@@ -260,9 +260,6 @@ fun PlayerApp(
                                         onExpand = { expanded = true },
                                         modifier = Modifier,
                                         artworkModifier = Modifier,
-                                            this@AnimatedVisibility,
-                                            boundsTransform = PlayerBoundsTransform,
-                                        ),
                                     )
                                 }
                             }
@@ -307,9 +304,6 @@ fun PlayerApp(
                                     onOpenEqualizer = { overlay = Overlay.Equalizer },
                                     modifier = Modifier,
                                     artworkModifier = Modifier,
-                                        this@AnimatedVisibility,
-                                        boundsTransform = PlayerBoundsTransform,
-                                    ),
                                 )
                             }
                         }

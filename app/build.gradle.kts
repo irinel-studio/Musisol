@@ -31,7 +31,8 @@ android {
             keyAlias = "playerdemusica"
             keyPassword = keystorePassword
         }
-        buildTypes.getByName("debug") {
+        // Vale para todo o projeto: debug, release e qualquer tipo criado depois.
+        buildTypes.configureEach {
             signingConfig = fixed
         }
     }

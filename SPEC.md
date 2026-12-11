@@ -15,6 +15,7 @@ Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.
 | Distribuição | APK para uso pessoal, sem impedir Play Store depois |
 | Build | GitHub Actions. Nada precisa ser instalado no PC para compilar |
 | Pacote | `com.playerdemusica.app` |
+| Assinatura | Uma única chave para todo o projeto (debug e release), nos segredos do GitHub |
 | Idioma | Português (Brasil), textos preparados para tradução |
 
 ## 2. Visual e movimento

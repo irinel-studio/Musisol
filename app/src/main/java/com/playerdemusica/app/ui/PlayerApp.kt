@@ -258,14 +258,8 @@ fun PlayerApp(
                                         accent = colors.accent,
                                         haze = haze,
                                         onExpand = { expanded = true },
-                                        modifier = Modifier.sharedBounds(
-                                            rememberSharedContentState("player"),
-                                            this@AnimatedVisibility,
-                                            boundsTransform = PlayerBoundsTransform,
-                                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                                        ),
-                                        artworkModifier = Modifier.sharedElement(
-                                            rememberSharedContentState("artwork"),
+                                        modifier = Modifier,
+                                        artworkModifier = Modifier,
                                             this@AnimatedVisibility,
                                             boundsTransform = PlayerBoundsTransform,
                                         ),
@@ -297,8 +291,8 @@ fun PlayerApp(
 
                         AnimatedVisibility(
                             visible = expanded && nowPlaying != null,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
+                            enter = fadeIn(tween(220)) + slideInVertically(Motion3.gentle()) { it / 3 },
+                            exit = fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 4 },
                         ) {
                             if (nowPlaying != null && controller != null) {
                                 NowPlayingScreen(
@@ -311,14 +305,8 @@ fun PlayerApp(
                                     onClose = { expanded = false },
                                     onOpenQueue = { showQueue = true },
                                     onOpenEqualizer = { overlay = Overlay.Equalizer },
-                                    modifier = Modifier.sharedBounds(
-                                        rememberSharedContentState("player"),
-                                        this@AnimatedVisibility,
-                                        boundsTransform = PlayerBoundsTransform,
-                                        resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                                    ),
-                                    artworkModifier = Modifier.sharedElement(
-                                        rememberSharedContentState("artwork"),
+                                    modifier = Modifier,
+                                    artworkModifier = Modifier,
                                         this@AnimatedVisibility,
                                         boundsTransform = PlayerBoundsTransform,
                                     ),

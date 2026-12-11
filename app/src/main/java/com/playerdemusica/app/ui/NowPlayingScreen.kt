@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -156,7 +157,7 @@ fun NowPlayingScreen(
                 } else {
                     Box(
                         artworkModifier
-                            .padding(vertical = 20.dp)
+                            .padding(vertical = 16.dp)
                             .aspectRatio(1f),
                     ) {
                         val shape = RoundedCornerShape(Radii.card)
@@ -205,7 +206,7 @@ fun NowPlayingScreen(
         }
 
         if (motion.intensity > 0f) {
-            Box(Modifier.fillMaxWidth().height(32.dp).soundWave(motion, colors.accent))
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(28.dp).soundWave(motion, colors.accent))
         }
 
         SeekBar(state, player, colors.accent)
@@ -454,6 +455,17 @@ private fun SeekBar(state: NowPlaying, player: Player, accent: Color) {
                     .clip(CircleShape)
                     .background(accent),
             )
+            // Sol na ponta do progresso.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val thumb = if (dragging != null) 22.dp else 14.dp
+                Box(
+                    Modifier
+                        .offset(x = ((maxWidth - thumb) * fraction))
+                        .size(thumb)
+                        .clip(CircleShape)
+                        .background(accent),
+                )
+            }
         }
         Row(Modifier.fillMaxWidth()) {
             val time = MaterialTheme.typography.labelMedium.merge(Tabular)

@@ -165,6 +165,7 @@ fun PlayerApp(
             LocalArtColors provides colors,
             LocalNowPlaying provides nowPlaying,
             LocalHaze provides haze,
+            LocalArtwork provides artwork,
         ) {
             Surface(Modifier.fillMaxSize(), color = background) {
                 SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -174,7 +175,7 @@ fun PlayerApp(
                             Modifier
                                 .fillMaxSize()
                                 .hazeSource(state = haze)
-                                .fluidBackground(colors, background, motion)
+                                .ambientGlow(colors, background, dark)
                                 .statusBarsPadding(),
                         ) {
                             val current = library
@@ -306,10 +307,10 @@ fun PlayerApp(
                         }
 
                         Sheet(visible = showQueue && controller != null) {
-                            controller?.let { QueueScreen(it) { showQueue = false } }
+                            controller?.let { PlayerTheme(dark = true) { ArtBackdrop { QueueScreen(it) { showQueue = false } } } }
                         }
                         Sheet(visible = overlay == Overlay.Equalizer) {
-                            EqualizerScreen { overlay = Overlay.None }
+                            PlayerTheme(dark = true) { ArtBackdrop { EqualizerScreen { overlay = Overlay.None } } }
                         }
                     }
                 }
@@ -417,13 +418,13 @@ private fun Welcome(onAllow: () -> Unit) {
             Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
         }
         Text(
-            "Sua música,\ndo seu jeito",
+            "Musiaura",
             Modifier.padding(top = 32.dp).enter(1, entering),
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Para mostrar suas músicas, o app precisa ler os arquivos de áudio do aparelho. " +
+            "Sua música, com outra aura. Para começar, o app precisa ler os arquivos de áudio do aparelho. " +
                 "Nada sai do seu celular.",
             Modifier.padding(top = 12.dp).enter(2, entering),
             style = MaterialTheme.typography.bodyLarge,

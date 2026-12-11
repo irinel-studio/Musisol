@@ -4,7 +4,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Aura: dois anéis de luz em volta da nota. -->
     <path
-        android:fillColor="#FF9D8CFF"
-        android:pathData="M42,34 L76,54 L42,74 Z" />
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
+        android:strokeWidth="2"
+        android:strokeColor="#55FFFFFF" />
+    <path
+        android:pathData="M54,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0"
+        android:strokeWidth="2.5"
+        android:strokeColor="#99FFFFFF" />
+    <group
+        android:scaleX="1.45"
+        android:scaleY="1.45"
+        android:translateX="35.15"
+        android:translateY="36.6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M12,3v10.55A4,4 0,1 0,14 17V7h4V3z" />
+    </group>
 </vector>

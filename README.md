@@ -1,4 +1,4 @@
-# PlayerDeMusica
+# Musiaura
 
 Player de música offline para Android. A especificação está em [SPEC.md](SPEC.md).
 

@@ -92,16 +92,12 @@ fun NowPlayingScreen(
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
         label = "artScale",
     )
-    val glow = animateFloatAsState(
-        targetValue = if (state.playing) 0.65f else 0.1f,
-        animationSpec = spring(stiffness = Spring.StiffnessVeryLow),
-        label = "artGlow",
-    )
-
+    // Sobre a capa desfocada o texto é sempre claro, em qualquer tema.
+    PlayerTheme(dark = true) {
+    ArtBackdrop(modifier) {
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
-            .fluidBackground(colors, background, motion)
             // Impede que toques atravessem para a biblioteca.
             .pointerInput(Unit) { detectTapGestures {} }
             .pointerInput(onClose) {
@@ -155,20 +151,7 @@ fun NowPlayingScreen(
                     Box(
                         artworkModifier
                             .padding(vertical = 20.dp)
-                            .aspectRatio(1f)
-                            .drawBehind {
-                                motion.tick.longValue
-                                val radius = size.maxDimension * (0.78f + motion.bass * 0.12f)
-                                val alpha = (glow.value + motion.level * 0.2f).coerceAtMost(0.85f)
-                                drawCircle(
-                                    Brush.radialGradient(
-                                        listOf(colors.accent.copy(alpha = alpha), Color.Transparent),
-                                        center = center,
-                                        radius = radius,
-                                    ),
-                                    radius = radius,
-                                )
-                            },
+                            .aspectRatio(1f),
                     ) {
                         val shape = RoundedCornerShape(32.dp)
                         Crossfade(artwork, animationSpec = tween(400), label = "art") { bitmap ->
@@ -226,7 +209,7 @@ fun NowPlayingScreen(
             PlainIconButton(R.drawable.ic_previous, "Anterior", size = 64.dp, iconSize = 34.dp) {
                 player.seekToPrevious()
             }
-            PlayButton(state.playing, colors.accent, background) { player.togglePlayback() }
+            PlayButton(state.playing, colors.accent, Color(0xFF0A0A14)) { player.togglePlayback() }
             PlainIconButton(R.drawable.ic_next, "Próxima", size = 64.dp, iconSize = 34.dp) {
                 player.seekToNext()
             }
@@ -262,8 +245,10 @@ fun NowPlayingScreen(
         SleepLabel(playback.sleepAt, playback.sleepAtEndOfTrack)
         Box(Modifier.height(12.dp))
     }
+    }
 
     if (showTimer) SleepTimerDialog { showTimer = false }
+    }
 }
 
 @Composable

@@ -1,4 +1,4 @@
-# PlayerDeMusica — Especificação técnica
+# Musiaura — Especificação técnica
 
 Player de música offline para Android, com estética Liquid Glass.
 Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.

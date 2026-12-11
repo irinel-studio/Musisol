@@ -70,7 +70,7 @@ fun SettingsScreen(library: Library, onBack: () -> Unit, onOpenEqualizer: () -> 
     Column(
         Modifier
             .fillMaxSize()
-            .fluidBackground(LocalArtColors.current, MaterialTheme.colorScheme.background, LocalMotion.current)
+            .ambientGlow(LocalArtColors.current, MaterialTheme.colorScheme.background, LocalIsDark.current)
             .pointerInput(Unit) { detectTapGestures {} }
             .safeDrawingPadding(),
     ) {

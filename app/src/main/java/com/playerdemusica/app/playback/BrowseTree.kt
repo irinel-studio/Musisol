@@ -17,7 +17,7 @@ object BrowseTree {
     private const val ARTIST = "artist:"
     private const val PLAYLIST = "playlist:"
 
-    fun root(): MediaItem = folder(ROOT, "PlayerDeMusica", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+    fun root(): MediaItem = folder(ROOT, "Musiaura", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
 
     fun children(library: Library, parentId: String): List<MediaItem>? = when {
         parentId == ROOT -> listOf(

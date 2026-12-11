@@ -1,7 +1,21 @@
 package com.playerdemusica.app.ui
 
+import android.graphics.Bitmap
 import android.graphics.RuntimeShader
 import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -150,14 +164,16 @@ half4 main(float2 p) {
  * Fundo em mesh gradient que se move devagar com as cores da capa.
  * Android 13+ usa shader AGSL; versões anteriores, manchas de luz estáticas.
  */
-fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Modifier =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        drawWithCache {
-            val shader = RuntimeShader(FLUID_SHADER)
-            val brush = ShaderBrush(shader)
+@Composable
+fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return aurora(colors, base)
+    // Interpretar o AGSL custa caro: uma vez por tela, nunca por quadro ou por tamanho.
+    val shader = remember { RuntimeShader(FLUID_SHADER) }
+    val brush = remember(shader) { ShaderBrush(shader) }
+    return drawWithCache {
+            shader.setFloatUniform("size", size.width, size.height)
             onDrawBehind {
                 motion.tick.longValue
-                shader.setFloatUniform("size", size.width, size.height)
                 shader.setFloatUniform("time", motion.time)
                 shader.setFloatUniform("energy", motion.bass)
                 shader.setFloatUniform("base", base.red, base.green, base.blue, 1f)
@@ -167,9 +183,86 @@ fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Mo
                 drawRect(brush)
             }
         }
-    } else {
-        aurora(colors, base)
+}
+
+/** Fundo das listas: cor sólida com um brilho estático da capa no alto. */
+fun Modifier.ambientGlow(colors: ArtColors, base: Color, dark: Boolean): Modifier = drawBehind {
+    drawRect(base)
+    val first = size.width * 1.15f
+    drawCircle(
+        Brush.radialGradient(
+            listOf(colors.accent.copy(alpha = if (dark) 0.24f else 0.2f), Color.Transparent),
+            center = Offset(size.width * 0.1f, 0f),
+            radius = first,
+        ),
+        radius = first,
+        center = Offset(size.width * 0.1f, 0f),
+    )
+    val second = size.width * 0.85f
+    drawCircle(
+        Brush.radialGradient(
+            listOf(colors.second.copy(alpha = if (dark) 0.16f else 0.12f), Color.Transparent),
+            center = Offset(size.width, size.height * 0.12f),
+            radius = second,
+        ),
+        radius = second,
+        center = Offset(size.width, size.height * 0.12f),
+    )
+}
+
+/** A capa atual, para o fundo desfocado do player. */
+val LocalArtwork = compositionLocalOf<Bitmap?> { null }
+
+/**
+ * Fundo do player: a própria capa, ampliada e bem desfocada, com a malha de cor
+ * animada por cima e um véu escuro para o texto ficar legível.
+ */
+@Composable
+fun ArtBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val artwork = LocalArtwork.current
+    val colors = LocalArtColors.current
+    val motion = LocalMotion.current
+    Box(modifier.fillMaxSize().background(Color(0xFF0A0A14))) {
+        if (artwork != null) {
+            Crossfade(artwork, animationSpec = tween(700), label = "backdrop") { bitmap ->
+                Image(
+                    bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.6f
+                            scaleY = 1.6f
+                        }
+                        .blur(90.dp, BlurredEdgeTreatment.Unbounded),
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 0.4f }
+                    .fluidBackground(colors, Color.Black, motion),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().fluidBackground(colors, Night, motion))
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.18f),
+                            Color.Black.copy(alpha = 0.32f),
+                            Color.Black.copy(alpha = 0.62f),
+                        ),
+                    ),
+                ),
+        )
+        content()
     }
+}
 
 /** Versão sem shader: três manchas de luz sobre a cor base. */
 fun Modifier.aurora(colors: ArtColors, base: Color): Modifier = drawBehind {

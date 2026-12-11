@@ -10,7 +10,7 @@ Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.
 | Item | Decisão |
 |---|---|
 | minSdk | 31 (Android 12). Shaders AGSL no 33+, fallback no 31–32 |
-| compileSdk / targetSdk | 37 |
+| compileSdk / targetSdk | 37.1 / 37 |
 | Taxa de atualização | 120Hz em interações e player; fundo fluido a 30–60fps |
 | Distribuição | APK para uso pessoal, sem impedir Play Store depois |
 | Build | GitHub Actions. Nada precisa ser instalado no PC para compilar |

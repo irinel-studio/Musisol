@@ -110,11 +110,14 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
         item(key = "mine-title") { SectionTitle("Suas playlists") }
         if (mine.isEmpty()) {
             item(key = "empty") {
-                Text(
-                    "Crie uma playlist ou use \"Adicionar à playlist\" no menu de uma música.",
-                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ListEmptyState(
+                    icon = R.drawable.ic_playlist,
+                    title = "Nenhuma playlist ainda",
+                    message = "Crie uma playlist ou use \"Adicionar à playlist\" no menu de uma música.",
+                    modifier = Modifier.fillMaxWidth(),
+                    action = "Nova playlist",
+                    actionIcon = R.drawable.ic_add,
+                    onAction = { creating = true },
                 )
             }
         }

@@ -12,9 +12,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -120,7 +123,7 @@ fun NowPlayingScreen(
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)),
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            GlassIconButton(R.drawable.ic_down, "Fechar player", onClick = onClose)
+            GlassIconButton(R.drawable.ic_down, "Fechar player", size = 48.dp, onClick = onClose)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     "TOCANDO DE",
@@ -140,7 +143,10 @@ fun NowPlayingScreen(
 
         AnimatedContent(
             targetState = showLyrics,
-            transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) },
+            transitionSpec = {
+                (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.98f)) togetherWith
+                    (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f))
+            },
             label = "lyrics",
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { lyrics ->
@@ -165,10 +171,13 @@ fun NowPlayingScreen(
                                         val pulse = if (state.playing) 1f + motion.bass * 0.03f else 1f
                                         scaleX = scale.value * pulse
                                         scaleY = scale.value * pulse
-                                        shadowElevation = (scale.value - 0.78f).coerceAtLeast(0f) * 140.dp.toPx()
+                                        // Sombra firme sob a capa, para ela se destacar do fundo colorido.
+                                        shadowElevation = scale.value * 32.dp.toPx()
                                         this.shape = shape
                                         clip = true
-                                    },
+                                    }
+                                    // Borda de vidro: vem depois da camada, então acompanha a escala.
+                                    .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
                             )
                         }
                     }
@@ -398,14 +407,14 @@ private fun SeekBar(state: NowPlaying, player: Player, accent: Color) {
     val duration = state.durationMs
     val fraction = dragging
         ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val thickness by animateDpAsState(if (dragging != null) 10.dp else 5.dp, Motion3.snappy(), label = "seek")
+    val thickness by animateDpAsState(if (dragging != null) 12.dp else 6.dp, Motion3.snappy(), label = "seek")
     val track = MaterialTheme.colorScheme.onSurface
 
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(28.dp)
+                .height(40.dp)
                 .pointerInput(duration) {
                     if (duration <= 0) return@pointerInput
                     detectHorizontalDragGestures(

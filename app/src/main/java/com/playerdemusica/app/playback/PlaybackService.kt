@@ -3,15 +3,24 @@ package com.playerdemusica.app.playback
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.util.Size
 import androidx.core.os.bundleOf
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
@@ -25,12 +34,15 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.kyant.taglib.TagLib
 import com.playerdemusica.app.MainActivity
 import com.playerdemusica.app.data.AppSettings
 import com.playerdemusica.app.data.MusicRepository
+import com.playerdemusica.app.data.ReplayGainMode
 import com.playerdemusica.app.ui.decode
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +58,7 @@ import kotlinx.coroutines.withContext
 /** Capas maiores que isto estouram o limite do Binder na notificação e na ilha. */
 private const val ARTWORK_MAX_PX = 512
 
+@OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class PlaybackService : MediaLibraryService() {
 
@@ -63,6 +76,41 @@ class PlaybackService : MediaLibraryService() {
     private var fadeJob: Job? = null
     private var fadeSeconds = 0
     private var widgetJob: Job? = null
+
+    /** Volume de cada faixa pelo ReplayGain (só atenua, pois o volume do player vai até 1). */
+    private var replayGainMode = ReplayGainMode.Off
+    private var replayGain = 1f
+    private var gainJob: Job? = null
+
+    private var speed = 1f
+    private var pitchSemitones = 0
+
+    /** Quando a música pausou porque o fone saiu; 0 se não foi essa a causa. */
+    private var noisyPauseAt = 0L
+    private var resumeOnHeadset = true
+    private var audioManager: AudioManager? = null
+    private var headsetJob: Job? = null
+
+    /** Só existe enquanto o serviço vive: ao conectar o fone, retoma se a pausa veio de tirá-lo. */
+    private val headsets = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+            val pausedAt = noisyPauseAt
+            if (!resumeOnHeadset || pausedAt == 0L) return
+            if (addedDevices.none { it.isSink && it.type in HEADSET_TYPES }) return
+            noisyPauseAt = 0L
+            if (System.currentTimeMillis() - pausedAt > RESUME_WINDOW_MS) return
+            headsetJob?.cancel()
+            headsetJob = scope.launch {
+                // A rota do Bluetooth leva um instante para ficar pronta.
+                delay(ROUTE_DELAY_MS)
+                if (!player.isPlaying && player.mediaItemCount > 0 &&
+                    player.playbackState != Player.STATE_ENDED
+                ) {
+                    player.play()
+                }
+            }
+        }
+    }
 
     /** Estado publicado para as telas: temporizador e equalizador. */
     private val extras = Bundle()
@@ -103,6 +151,10 @@ class PlaybackService : MediaLibraryService() {
 
         equalizer.attach(player.audioSessionId)
 
+        audioManager = getSystemService(AudioManager::class.java)?.also {
+            it.registerAudioDeviceCallback(headsets, Handler(Looper.getMainLooper()))
+        }
+
         scope.launch {
             repository.favoriteIds.collect {
                 favoriteIds = it
@@ -113,6 +165,17 @@ class PlaybackService : MediaLibraryService() {
             settings.values.collect { prefs ->
                 equalizer.update(prefs.eq)
                 fadeSeconds = prefs.fadeSeconds
+                resumeOnHeadset = prefs.resumeOnHeadset
+                player.setSeekBackIncrementMs(prefs.seekBackSeconds * 1_000L)
+                player.setSeekForwardIncrementMs(prefs.seekForwardSeconds * 1_000L)
+                player.setMaxSeekToPreviousPositionMs(prefs.previousRestartSeconds * 1_000L)
+                speed = prefs.playbackSpeed
+                pitchSemitones = prefs.pitchSemitones
+                applyPlaybackParameters()
+                if (prefs.replayGain != replayGainMode) {
+                    replayGainMode = prefs.replayGain
+                    refreshReplayGain()
+                }
                 updateFade()
             }
         }
@@ -131,6 +194,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         saveQueue()
+        audioManager?.unregisterAudioDeviceCallback(headsets)
+        audioManager = null
         scope.cancel()
         equalizer.release()
         session?.release()
@@ -194,8 +259,9 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun updateFade() {
         fadeJob?.cancel()
+        fadeJob = null
         if (fadeSeconds <= 0 || !player.isPlaying) {
-            player.volume = 1f
+            applyVolume(1f)
             return
         }
         fadeJob = scope.launch {
@@ -203,13 +269,63 @@ class PlaybackService : MediaLibraryService() {
             while (isActive) {
                 val position = player.currentPosition
                 val duration = player.duration
-                var volume = (position / window).coerceAtMost(1f)
+                var fade = (position / window).coerceAtMost(1f)
                 if (duration != C.TIME_UNSET && duration > 2 * window && player.hasNextMediaItem()) {
-                    volume = minOf(volume, ((duration - position) / window).coerceAtMost(1f))
+                    fade = minOf(fade, ((duration - position) / window).coerceAtMost(1f))
                 }
-                player.volume = volume.coerceIn(0.05f, 1f)
+                applyVolume(fade.coerceIn(0.05f, 1f))
                 delay(80)
             }
+        }
+    }
+
+    /** Único ponto que escreve em [Player.setVolume]: fade x ganho do ReplayGain. */
+    private fun applyVolume(fade: Float) {
+        player.volume = (fade * replayGain).coerceIn(0f, 1f)
+    }
+
+    /** Velocidade e tom valem para cada música; o tom é independente da velocidade. */
+    private fun applyPlaybackParameters() {
+        player.setPlaybackParameters(PlaybackParameters(speed, 2f.pow(pitchSemitones / 12f)))
+    }
+
+    /** Lê o ganho da faixa atual numa linha de execução de I/O e aplica no volume. */
+    private fun refreshReplayGain() {
+        gainJob?.cancel()
+        val uri = player.currentMediaItem?.localConfiguration?.uri
+        val mode = replayGainMode
+        if (mode == ReplayGainMode.Off || uri == null) {
+            setReplayGain(1f)
+            return
+        }
+        gainJob = scope.launch {
+            setReplayGain(withContext(Dispatchers.IO) { readReplayGain(uri, mode) })
+        }
+    }
+
+    private fun setReplayGain(gain: Float) {
+        replayGain = gain
+        updateFade()
+    }
+
+    /** Ganho linear da faixa pelas tags; 1 quando a tag não existe ou não pode ser lida. */
+    private fun readReplayGain(uri: Uri, mode: ReplayGainMode): Float {
+        val keys = if (mode == ReplayGainMode.Album) {
+            listOf("REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_TRACK_GAIN")
+        } else {
+            listOf("REPLAYGAIN_TRACK_GAIN")
+        }
+        return try {
+            val db = contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                keys.firstNotNullOfOrNull { key ->
+                    TagLib.getMetadataPropertyValues(descriptor.dup().detachFd(), key)
+                        ?.firstNotNullOfOrNull { GAIN_REGEX.find(it)?.value?.toFloatOrNull() }
+                }
+            }
+            db?.let { 10f.pow(it / 20f) }?.coerceIn(0.05f, 1f) ?: 1f
+        } catch (e: Exception) {
+            Log.w("PlaybackService", "Não foi possível ler o ReplayGain", e)
+            1f
         }
     }
 
@@ -263,11 +379,14 @@ class PlaybackService : MediaLibraryService() {
             mediaItem?.mediaId?.toLongOrNull()?.let { id ->
                 scope.launch { repository.countPlay(id) }
             }
+            applyPlaybackParameters()
+            refreshReplayGain()
             refreshButtons()
             saveQueue()
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) noisyPauseAt = 0L
             updateFade()
             if (!isPlaying) saveQueue()
         }
@@ -292,6 +411,9 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                noisyPauseAt = System.currentTimeMillis()
+            }
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 // O temporizador "ao fim da música" já cumpriu seu papel.
                 player.setPauseAtEndOfMediaItems(false)
@@ -394,5 +516,20 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val WIDGET_ART_PX = 200
+
+        /** Pausa por fone desconectado só é retomada até este tempo depois. */
+        const val RESUME_WINDOW_MS = 10 * 60_000L
+        const val ROUTE_DELAY_MS = 1_200L
+
+        val HEADSET_TYPES = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+        )
+
+        /** Número com sinal e casas decimais, como "-7.32 dB". */
+        val GAIN_REGEX = Regex("-?\\d+(?:\\.\\d+)?")
     }
 }

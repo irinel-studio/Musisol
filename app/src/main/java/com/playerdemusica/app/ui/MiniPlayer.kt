@@ -92,22 +92,23 @@ fun MiniPlayer(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // Disco cheio com o ícone na cor de fundo: contraste alto em qualquer tema e capa.
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                    .background(MaterialTheme.colorScheme.onSurface)
                     .pressable(player::togglePlayback, label = if (state.playing) "Pausar" else "Tocar", pressedScale = 0.88f, haptic = true),
                 contentAlignment = Alignment.Center,
             ) {
                 MorphIcon(
                     if (state.playing) R.drawable.ic_pause else R.drawable.ic_play,
                     if (state.playing) "Pausar" else "Tocar",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    size = 22.dp,
+                    tint = MaterialTheme.colorScheme.surface,
+                    size = 24.dp,
                 )
             }
-            PlainIconButton(R.drawable.ic_next, "Próxima", size = 44.dp, iconSize = 22.dp) { player.seekToNext() }
+            PlainIconButton(R.drawable.ic_next, "Próxima", size = 48.dp, iconSize = 24.dp) { player.seekToNext() }
         }
         // Progresso discreto na base do vidro.
         Box(
@@ -115,7 +116,7 @@ fun MiniPlayer(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 22.dp)
-                .height(2.5.dp)
+                .height(3.dp)
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2)
                     drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = radius)

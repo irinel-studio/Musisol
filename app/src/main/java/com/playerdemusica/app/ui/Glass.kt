@@ -51,7 +51,7 @@ fun Modifier.glass(haze: HazeState, shape: Shape): Modifier {
 @Composable
 fun Modifier.frost(shape: Shape, strength: Float = 1f): Modifier {
     val dark = LocalIsDark.current
-    val fill = if (dark) Color.White else Color.White
+    val fill = Color.White
     return this
         .clip(shape)
         .background(
@@ -79,6 +79,13 @@ private fun Modifier.glassFinish(shape: Shape, dark: Boolean, strength: Float): 
                     listOf(SunlitWhite.copy(alpha = 0.13f * strength), Color.Transparent),
                     center = Offset(size.width * 0.8f, 0f),
                     radius = glow,
+                ),
+            )
+            // Brilho que desce do topo e some na metade: a superfície parece lisa e curva.
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(SunlitWhite.copy(alpha = (if (dark) 0.1f else 0.3f) * strength), Color.Transparent),
+                    endY = size.height * 0.5f,
                 ),
             )
             drawContent()

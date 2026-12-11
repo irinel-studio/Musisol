@@ -2,9 +2,9 @@ package com.playerdemusica.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,11 +33,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.playerdemusica.app.R
+
+/** Altura fixa de cada linha; o arraste usa a mesma medida para trocar de posição. */
+private val RowHeight = 72.dp
 
 @Composable
 fun QueueScreen(player: Player, onClose: () -> Unit) {
@@ -52,6 +60,13 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
         items.clear()
         repeat(player.mediaItemCount) { items.add(player.getMediaItemAt(it)) }
         current = player.currentMediaItemIndex
+    }
+
+    /** Muda a posição na lista local e no player, na mesma ordem. */
+    fun moveTo(from: Int, to: Int) {
+        if (from == to || from !in items.indices || to !in items.indices) return
+        items.add(to, items.removeAt(from))
+        player.moveMediaItem(from, to)
     }
 
     DisposableEffect(player) {
@@ -74,86 +89,126 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
     ) {
         Header("Fila", onBack = onClose)
         Text(
-            "Arraste pela alça para reordenar.",
-            Modifier.padding(horizontal = 20.dp),
-            style = MaterialTheme.typography.bodySmall,
+            "Arraste a alça para reordenar. Toque numa música para tocar.",
+            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        LazyColumn(Modifier.fillMaxSize()) {
-            itemsIndexed(items) { index, item ->
-                val dragging = index == dragIndex
-                val isCurrent = index == current
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(64.dp)
-                        .zIndex(if (dragging) 1f else 0f)
-                        .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
-                        .background(if (dragging) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                        .clickable {
-                            player.seekToDefaultPosition(index)
-                            player.play()
-                        }
-                        .padding(end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_drag),
-                        contentDescription = "Arrastar para reordenar",
-                        modifier = Modifier
-                            .size(56.dp)
-                            .pointerInput(index) {
-                                val rowPx = 64.dp.toPx()
-                                detectDragGestures(
-                                    onDragStart = {
-                                        dragIndex = index
-                                        dragOffset = 0f
+
+        if (items.isEmpty()) {
+            ListEmptyState(
+                icon = R.drawable.ic_playlist,
+                title = "A fila está vazia",
+                message = "Use \"Adicionar à fila\" no menu de uma música para ela aparecer aqui.",
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                itemsIndexed(items) { index, item ->
+                    val dragging = index == dragIndex
+                    val isCurrent = index == current
+                    val title = item.mediaMetadata.title?.toString() ?: "Sem título"
+                    val artist = item.mediaMetadata.artist?.toString() ?: "Artista desconhecido"
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(RowHeight)
+                            .zIndex(if (dragging) 1f else 0f)
+                            .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
+                            .background(if (dragging) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                            // Mesmas ações sem arrastar, para leitor de tela e quem não alcança a alça.
+                            .semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction("Mover para cima") {
+                                        moveTo(index, index - 1)
+                                        true
                                     },
-                                    onDragEnd = {
-                                        dragIndex = null
-                                        dragOffset = 0f
-                                        reload()
+                                    CustomAccessibilityAction("Mover para baixo") {
+                                        moveTo(index, index + 1)
+                                        true
                                     },
-                                    onDragCancel = {
-                                        dragIndex = null
-                                        dragOffset = 0f
-                                        reload()
+                                    CustomAccessibilityAction("Remover da fila") {
+                                        player.removeMediaItem(index)
+                                        true
                                     },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    val from = dragIndex ?: return@detectDragGestures
-                                    if (dragOffset > rowPx / 2 && from < items.lastIndex) {
-                                        items.add(from + 1, items.removeAt(from))
-                                        player.moveMediaItem(from, from + 1)
-                                        dragIndex = from + 1
-                                        dragOffset -= rowPx
-                                    } else if (dragOffset < -rowPx / 2 && from > 0) {
-                                        items.add(from - 1, items.removeAt(from))
-                                        player.moveMediaItem(from, from - 1)
-                                        dragIndex = from - 1
-                                        dragOffset += rowPx
-                                    }
-                                }
+                                )
                             }
-                            .padding(16.dp),
-                    )
-                    val color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Unspecified
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            item.mediaMetadata.title?.toString() ?: "Sem título",
-                            color = color,
-                            maxLines = 1,
-                        )
-                        Text(
-                            item.mediaMetadata.artist?.toString() ?: "Artista desconhecido",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                    ActionIcon(R.drawable.ic_close, "Remover da fila") {
-                        player.removeMediaItem(index)
+                            .pressable(
+                                onClick = {
+                                    player.seekToDefaultPosition(index)
+                                    player.play()
+                                },
+                                label = "Tocar $title",
+                                role = null,
+                                pressedScale = 0.98f,
+                            )
+                            .padding(end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(56.dp)
+                                .pointerInput(index) {
+                                    val rowPx = RowHeight.toPx()
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            dragIndex = index
+                                            dragOffset = 0f
+                                        },
+                                        onDragEnd = {
+                                            dragIndex = null
+                                            dragOffset = 0f
+                                            reload()
+                                        },
+                                        onDragCancel = {
+                                            dragIndex = null
+                                            dragOffset = 0f
+                                            reload()
+                                        },
+                                    ) { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount.y
+                                        val from = dragIndex ?: return@detectDragGestures
+                                        if (dragOffset > rowPx / 2 && from < items.lastIndex) {
+                                            moveTo(from, from + 1)
+                                            dragIndex = from + 1
+                                            dragOffset -= rowPx
+                                        } else if (dragOffset < -rowPx / 2 && from > 0) {
+                                            moveTo(from, from - 1)
+                                            dragIndex = from - 1
+                                            dragOffset += rowPx
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_drag),
+                                contentDescription = "Arrastar para reordenar",
+                                modifier = Modifier.size(24.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                                fontWeight = if (isCurrent) FontWeight.Bold else null,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                artist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        ActionIcon(R.drawable.ic_close, "Remover da fila") {
+                            player.removeMediaItem(index)
+                        }
                     }
                 }
             }

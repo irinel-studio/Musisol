@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         // Cresce a cada build, para o Android aceitar a atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.8.1"
+        versionName = "0.9.0"
     }
 
     if (keystorePath != null) {

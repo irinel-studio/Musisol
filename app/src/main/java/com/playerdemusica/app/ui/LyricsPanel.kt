@@ -2,7 +2,6 @@ package com.playerdemusica.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.lyrics.Lrc
@@ -68,16 +67,21 @@ fun LyricsPanel(trackId: Long?, player: Player, playing: Boolean, modifier: Modi
             current != null -> LyricsLines(current, player, playing)
 
             else -> Column(
+                Modifier.padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     if (notFound) "Nenhuma letra encontrada online." else "Sem letra para esta música.",
+                    style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
                 val target = track
                 if (target != null) {
-                    TextButton(
+                    PillButton(
+                        text = "Buscar letra online",
+                        icon = null,
+                        primary = true,
                         onClick = {
                             scope.launch {
                                 loading = true
@@ -86,8 +90,13 @@ fun LyricsPanel(trackId: Long?, player: Player, playing: Boolean, modifier: Modi
                                 loading = false
                             }
                         },
-                    ) { Text("Buscar letra online") }
-                    TextButton(onClick = { importer.launch(arrayOf("*/*")) }) { Text("Importar arquivo .lrc") }
+                    )
+                    PillButton(
+                        text = "Importar arquivo .lrc",
+                        icon = null,
+                        primary = false,
+                        onClick = { importer.launch(arrayOf("*/*")) },
+                    )
                 }
             }
         }
@@ -115,7 +124,7 @@ private fun LyricsLines(lyrics: Lyrics, player: Player, playing: Boolean) {
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(vertical = 24.dp),
+        contentPadding = PaddingValues(vertical = 32.dp),
     ) {
         itemsIndexed(lyrics.lines) { index, line ->
             val active = index == current
@@ -123,23 +132,39 @@ private fun LyricsLines(lyrics: Lyrics, player: Player, playing: Boolean) {
                 line.text.ifBlank { "♪" },
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = lyrics.synced) { player.seekTo(line.timeMs) }
-                    .padding(vertical = 6.dp),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    .then(
+                        // Só letras com tempo permitem pular para a linha.
+                        if (lyrics.synced) {
+                            Modifier.pressable(
+                                onClick = { player.seekTo(line.timeMs) },
+                                label = "Ir para esta linha",
+                                role = null,
+                                pressedScale = 0.98f,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 30.sp),
+                textAlign = TextAlign.Center,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                 color = if (active || !lyrics.synced) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 },
             )
         }
         item {
             Text(
                 "Letra: ${lyrics.source}",
-                Modifier.padding(top = 16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }

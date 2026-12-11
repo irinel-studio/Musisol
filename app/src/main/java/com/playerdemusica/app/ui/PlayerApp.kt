@@ -9,14 +9,19 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -60,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,6 +73,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -81,6 +89,12 @@ import dev.chrisbanes.haze.rememberHazeState
 
 /** Altura reservada para o mini-player e a barra inferior. */
 private val BarsHeight = 176.dp
+
+/** Mola sem oscilação para o mini-player abrir no player e voltar: capa e painel andam juntos. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val PlayerBoundsTransform = BoundsTransform { _, _ ->
+    spring<Rect>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
+}
 
 private enum class Overlay { None, Search, Settings, Equalizer }
 
@@ -189,7 +203,7 @@ fun PlayerApp(
                                 targetState = screen,
                                 transitionSpec = {
                                     (fadeIn(tween(240, delayMillis = 60)) + scaleIn(tween(300), initialScale = 0.98f)) togetherWith
-                                        fadeOut(tween(120))
+                                        (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.98f))
                                 },
                                 label = "screen",
                             ) { target ->
@@ -247,10 +261,13 @@ fun PlayerApp(
                                         modifier = Modifier.sharedBounds(
                                             rememberSharedContentState("player"),
                                             this@AnimatedVisibility,
+                                            boundsTransform = PlayerBoundsTransform,
+                                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                                         ),
                                         artworkModifier = Modifier.sharedElement(
                                             rememberSharedContentState("artwork"),
                                             this@AnimatedVisibility,
+                                            boundsTransform = PlayerBoundsTransform,
                                         ),
                                     )
                                 }
@@ -297,10 +314,13 @@ fun PlayerApp(
                                     modifier = Modifier.sharedBounds(
                                         rememberSharedContentState("player"),
                                         this@AnimatedVisibility,
+                                        boundsTransform = PlayerBoundsTransform,
+                                        resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                                     ),
                                     artworkModifier = Modifier.sharedElement(
                                         rememberSharedContentState("artwork"),
                                         this@AnimatedVisibility,
+                                        boundsTransform = PlayerBoundsTransform,
                                     ),
                                 )
                             }
@@ -345,7 +365,12 @@ private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section
             .padding(6.dp),
     ) {
         val itemWidth = maxWidth / Section.entries.size
-        val offset by animateDpAsState(itemWidth * selected.ordinal, Motion3.snappy(), label = "tabIndicator")
+        // Mola com leve oscilação: o indicador chega ao novo item sem animar no primeiro quadro.
+        val offset by animateDpAsState(
+            itemWidth * selected.ordinal,
+            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+            label = "tabIndicator",
+        )
         Box(
             Modifier
                 .offset(x = offset)
@@ -368,6 +393,8 @@ private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        // "this." evita que o parâmetro `selected` da função seja atribuído no lugar da propriedade do semântico.
+                        .semantics { this.selected = isSelected }
                         .pressable({ onSelect(section) }, label = section.label, role = Role.Tab, pressedScale = 0.9f, haptic = true),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,

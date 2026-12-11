@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +51,14 @@ private val SOURCE_NAMES = mapOf(
 @Composable
 private fun WriteToFileOption(checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) },
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pressable({ onChange(!checked) }, label = "Gravar também no arquivo", role = null, pressedScale = 0.98f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = onChange)
-        Column {
+        Column(Modifier.weight(1f)) {
             Text("Gravar também no arquivo")
             Text(
                 "Sem isso, a correção fica só no app. O Android pede confirmação.",
@@ -111,13 +114,22 @@ fun LookupDialog(track: Track, onDismiss: () -> Unit) {
 @Composable
 private fun CandidateRow(candidate: Candidate, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .pressable(onClick, label = "Usar ${candidate.title}", role = null, pressedScale = 0.98f)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val cover by rememberRemoteImage(candidate.coverUrl)
         Artwork(cover, RoundedCornerShape(10.dp), Modifier.size(56.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(candidate.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                candidate.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 listOfNotNull(candidate.artist, candidate.album, candidate.year?.toString()).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -187,6 +199,7 @@ fun EditTrackDialog(track: Track, onDismiss: () -> Unit) {
                         viewModel.clearEdit(track)
                         onDismiss()
                     },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text("Desfazer correções do app") }
             }
         },

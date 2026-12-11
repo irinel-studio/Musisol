@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.playerdemusica.app.data.ThemeMode
@@ -25,13 +26,16 @@ val Rose = Color(0xFFFF5C7A)
 val SunOrange = Color(0xFFFF7A3D)
 val Amber = Color(0xFFFFB547)
 
-/** Raios concêntricos: externo = interno + espaçamento. */
+/** Raios concêntricos: externo = interno + espaçamento. Use [inside] para o raio de dentro. */
 object Radii {
     val inner = 16.dp
     val card = 24.dp
     val row = 14.dp
     val bar = 32.dp
     val pill = 50.dp
+
+    /** Raio do elemento interno que fica a [gap] da borda de um contorno de raio [outer]. */
+    fun inside(outer: Dp, gap: Dp): Dp = (outer - gap).coerceAtLeast(0.dp)
 }
 
 /** Molas usadas em todo o app. */
@@ -39,9 +43,12 @@ object Motion3 {
     fun <T> snappy() = spring<T>(dampingRatio = 0.75f, stiffness = 600f)
     fun <T> gentle() = spring<T>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
     fun <T> bouncy() = spring<T>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+
+    /** Troca rápida sem oscilar: fades e ícones que mudam de estado. */
+    fun <T> quick() = spring<T>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 }
 
-/** Números que mudam sem empurrar o layout. */
+/** Números que mudam sem empurrar o layout. Use com `style.merge(Tabular)` em contagens e tempos. */
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 private val DarkColors = darkColorScheme(
@@ -94,8 +101,19 @@ private val AppTypography = Typography().let { base ->
         bodyMedium = base.bodyMedium.copy(fontSize = 14.5.sp, letterSpacing = 0.sp),
         bodySmall = base.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
         labelLarge = base.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        labelMedium = base.labelMedium.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
-        labelSmall = base.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+        // Rótulos com contagens e tempos usam algarismos tabulares: não tremem ao mudar.
+        labelMedium = base.labelMedium.copy(
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.1.sp,
+            fontFeatureSettings = "tnum",
+        ),
+        labelSmall = base.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp,
+            fontFeatureSettings = "tnum",
+        ),
     )
 }
 

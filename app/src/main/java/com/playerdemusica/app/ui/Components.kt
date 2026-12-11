@@ -1,20 +1,14 @@
 package com.playerdemusica.app.ui
 
+import android.os.Build
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,11 +23,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +39,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -62,7 +60,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Toque tátil: o elemento afunda um pouco e volta com mola.
- * Substitui o ripple, que destoa do vidro.
+ * Substitui o ripple, que destoa do vidro. Área de toque de pelo menos 40 dp.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,9 +74,11 @@ fun Modifier.pressable(
 ): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    // Escala lida só em graphicsLayer: a mola muda por quadro sem recompor.
     val scale by animateFloatAsState(if (pressed) pressedScale else 1f, Motion3.snappy(), label = "press")
     val haptics = LocalHapticFeedback.current
     return this
+        .sizeIn(minWidth = 40.dp, minHeight = 40.dp)
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -101,13 +101,13 @@ fun Modifier.pressable(
         )
 }
 
-/** Entrada escalonada: cada item sobe 14 dp e aparece, uma única vez. */
+/** Entrada escalonada: cada bloco entra 100 ms depois do anterior, sobe 14 dp e aparece, uma única vez. */
 @Composable
 fun Modifier.enter(index: Int, enabled: Boolean): Modifier {
     if (!enabled) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(index.coerceAtMost(10) * 35L)
+        delay(index.coerceAtMost(6) * 100L)
         progress.animateTo(1f, Motion3.gentle())
     }
     val distance = with(LocalDensity.current) { 14.dp.toPx() }
@@ -131,7 +131,7 @@ fun GlassIconButton(
         modifier
             .size(size)
             .frost(CircleShape)
-            .pressable(onClick, label = description, pressedScale = 0.9f),
+            .pressable(onClick, label = description),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(size * 0.48f))
@@ -150,7 +150,7 @@ fun PlainIconButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier.size(size).pressable(onClick, label = description, pressedScale = 0.85f),
+        modifier.size(size).pressable(onClick, label = description),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
@@ -207,27 +207,37 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
     BoxWithConstraints(
         modifier
             .height(40.dp)
-            .frost(shape)
-            .padding(4.dp),
+            .frost(shape),
     ) {
         val width = maxWidth / options.size
-        val offset by animateDpAsState(width * selected, Motion3.snappy(), label = "segment")
+        // Posição do indicador em "segmentos" e deslocamento lido só em graphicsLayer: sem recompor por quadro.
+        val slide by animateFloatAsState(selected.toFloat(), Motion3.snappy(), label = "segment")
+        val segmentPx = with(LocalDensity.current) { width.toPx() }
+        // Indicador a 4 dp da borda do trilho de 40 dp (raio 20 na prática): 20 - 4 = 16, concêntrico.
+        val indicatorShape = RoundedCornerShape(Radii.inner)
         Box(
             Modifier
-                .offset(x = offset)
+                .graphicsLayer { translationX = slide * segmentPx }
                 .width(width)
                 .fillMaxHeight()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.18f), shape),
-        )
+                .padding(4.dp),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(indicatorShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), indicatorShape),
+            )
+        }
+        // As opções ocupam a altura toda do trilho: a área de toque fica com 40 dp.
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, option ->
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .pressable({ onSelect(index) }, label = option, role = Role.Tab, pressedScale = 0.95f),
+                        .pressable({ onSelect(index) }, label = option, role = Role.Tab),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -277,19 +287,66 @@ fun PlayingBars(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Troca de ícone com escala e opacidade, em vez de pular de um para outro. */
+/** Desfoque usado na troca de ícone. */
+private val MorphBlur = 8.dp
+
+/**
+ * Troca de ícone: o antigo encolhe, perde opacidade e desfoca enquanto o novo surge
+ * por trás, sem pular de um para outro. Interrompível: uma nova troca parte do ponto atual.
+ */
 @Composable
 fun MorphIcon(@DrawableRes icon: Int, description: String, tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    AnimatedContent(
-        targetState = icon,
-        transitionSpec = {
-            (fadeIn(tween(160)) + scaleIn(Motion3.snappy(), initialScale = 0.6f)) togetherWith
-                (fadeOut(tween(110)) + scaleOut(tween(110), targetScale = 0.6f))
-        },
-        label = "icon",
-        modifier = modifier,
-    ) { target ->
-        Icon(painterResource(target), contentDescription = description, tint = tint, modifier = Modifier.size(size))
+    var shown by remember { mutableIntStateOf(icon) }
+    var outgoing by remember { mutableIntStateOf(icon) }
+    val progress = remember { Animatable(1f) }
+    val blurPx = with(LocalDensity.current) { MorphBlur.toPx() }
+    LaunchedEffect(icon) {
+        if (icon != shown) {
+            outgoing = shown
+            shown = icon
+            progress.snapTo(0f)
+            progress.animateTo(1f, Motion3.quick())
+            outgoing = icon
+        }
+    }
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        if (outgoing != shown) {
+            Icon(
+                painterResource(outgoing),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(size).graphicsLayer {
+                    val p = progress.value
+                    alpha = 1f - p
+                    val s = 1f - 0.4f * p
+                    scaleX = s
+                    scaleY = s
+                    blurLayer(blurPx * p)
+                },
+            )
+        }
+        Icon(
+            painterResource(shown),
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(size).graphicsLayer {
+                val p = progress.value
+                alpha = p
+                val s = 0.6f + 0.4f * p
+                scaleX = s
+                scaleY = s
+                blurLayer(blurPx * (1f - p))
+            },
+        )
+    }
+}
+
+/** Desfoque por RenderEffect (Android 12+); antes disso, sem desfoque. */
+private fun GraphicsLayerScope.blurLayer(radiusPx: Float) {
+    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radiusPx > 0.5f) {
+        BlurEffect(radiusPx, radiusPx)
+    } else {
+        null
     }
 }
 

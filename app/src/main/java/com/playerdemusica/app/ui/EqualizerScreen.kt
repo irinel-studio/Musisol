@@ -1,7 +1,6 @@
 package com.playerdemusica.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -28,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.data.EqSettings
@@ -37,6 +40,7 @@ import com.playerdemusica.app.playback.EXTRA_EQ_LEVELS
 import com.playerdemusica.app.playback.EXTRA_EQ_MAX
 import com.playerdemusica.app.playback.EXTRA_EQ_MIN
 import com.playerdemusica.app.playback.EXTRA_EQ_PRESETS
+import kotlin.math.roundToInt
 
 @Composable
 fun EqualizerScreen(onClose: () -> Unit) {
@@ -67,62 +71,116 @@ fun EqualizerScreen(onClose: () -> Unit) {
                 "Toque uma música para ajustar o equalizador. Se continuar indisponível, " +
                     "o aparelho não libera o equalizador para outros apps.",
                 Modifier.padding(20.dp),
+                style = MaterialTheme.typography.bodyLarge,
             )
-            return@Column
-        }
-
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Ativado", Modifier.weight(1f))
-                Switch(checked = eq.enabled, onCheckedChange = { viewModel.setEq(eq.copy(enabled = it)) })
-            }
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    FilterChip(
-                        selected = eq.preset < 0,
-                        onClick = { viewModel.setEq(EqSettings(true, -1, levels.toList())) },
-                        label = { Text("Manual") },
-                    )
-                }
-                itemsIndexed(presets.toList()) { index, name ->
-                    FilterChip(
-                        selected = eq.preset == index,
-                        onClick = { viewModel.setEq(eq.copy(enabled = true, preset = index)) },
-                        label = { Text(name) },
-                    )
-                }
-            }
-
-            bands.forEachIndexed { index, hz ->
+        } else {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(frequencyLabel(hz), Modifier.width(64.dp), style = MaterialTheme.typography.labelMedium)
-                    Slider(
-                        value = levels.getOrElse(index) { 0 }.toFloat(),
-                        valueRange = min.toFloat()..max.toFloat(),
-                        onValueChange = { if (index < levels.size) levels[index] = it.toInt() },
-                        onValueChangeFinished = { viewModel.setEq(EqSettings(true, -1, levels.toList())) },
-                        modifier = Modifier.weight(1f),
-                    )
                     Text(
-                        "%+.0f dB".format(levels.getOrElse(index) { 0 } / 100f),
-                        Modifier.width(56.dp),
-                        style = MaterialTheme.typography.labelMedium,
+                        "Equalizador ativado",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                    Switch(checked = eq.enabled, onCheckedChange = { viewModel.setEq(eq.copy(enabled = it)) })
+                }
+
+                SectionLabel("Predefinições", if (eq.enabled) null else "Ative o equalizador para escolher.")
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        FilterChip(
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            selected = eq.preset < 0,
+                            enabled = eq.enabled,
+                            onClick = { viewModel.setEq(EqSettings(true, -1, levels.toList())) },
+                            label = { Text("Manual") },
+                        )
+                    }
+                    itemsIndexed(presets.toList()) { index, name ->
+                        FilterChip(
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            selected = eq.preset == index,
+                            enabled = eq.enabled,
+                            onClick = { viewModel.setEq(eq.copy(enabled = true, preset = index)) },
+                            label = { Text(name) },
+                        )
+                    }
+                }
+
+                SectionLabel("Bandas", "Cada faixa vai de ${min / 100} a +${max / 100} dB.")
+                bands.forEachIndexed { index, hz ->
+                    val label = frequencyLabel(hz)
+                    val level = levels.getOrElse(index) { 0 }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label,
+                            Modifier.width(72.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (eq.enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Slider(
+                            value = level.toFloat(),
+                            valueRange = min.toFloat()..max.toFloat(),
+                            enabled = eq.enabled,
+                            onValueChange = { if (index < levels.size) levels[index] = it.roundToInt() },
+                            onValueChangeFinished = { viewModel.setEq(EqSettings(true, -1, levels.toList())) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { contentDescription = "Ganho em $label" },
+                        )
+                        Text(
+                            gainLabel(level),
+                            Modifier.width(64.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.End,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-private fun frequencyLabel(hz: Int): String =
-    if (hz >= 1000) "%.1f kHz".format(hz / 1000f).replace(".0", "") else "$hz Hz"
+@Composable
+private fun SectionLabel(title: String, hint: String?) {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        if (hint != null) {
+            Text(
+                hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Frequência em Hz ou kHz, ex.: "60 Hz", "1 kHz", "1,5 kHz". */
+private fun frequencyLabel(hz: Int): String = when {
+    hz >= 1000 && hz % 1000 == 0 -> "${hz / 1000} kHz"
+    hz >= 1000 -> "%.1f kHz".format(hz / 1000f)
+    else -> "$hz Hz"
+}
+
+/** Ganho em decibéis a partir de centésimos de dB: "0 dB", "+3 dB", "-6 dB". */
+private fun gainLabel(millibels: Int): String {
+    val db = (millibels / 100f).roundToInt()
+    return if (db == 0) "0 dB" else "%+d dB".format(db)
+}

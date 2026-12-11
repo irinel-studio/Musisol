@@ -108,7 +108,7 @@ fun TwoLines(title: String, subtitle: String, modifier: Modifier = Modifier, tit
         )
         Text(
             subtitle,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -125,12 +125,16 @@ fun SectionTitle(text: String) {
     )
 }
 
-/** Liga a entrada escalonada só na primeira exibição da lista. */
+/**
+ * Liga a entrada escalonada só na primeira exibição da lista.
+ * A janela cobre o atraso máximo do escalonamento (350 ms) mais a mola; se fechar antes,
+ * as últimas linhas pulariam para o lugar final sem animar.
+ */
 @Composable
 fun rememberEntering(): Boolean {
     var entering by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        delay(900)
+        delay(1400)
         entering = false
     }
     return entering
@@ -152,6 +156,60 @@ fun TrackList(
             TrackRow(track, playlistId, Modifier.enter(index, entering && index < 12)) {
                 playback.play(tracks, index)
             }
+        }
+    }
+}
+
+/** Duração no formato 3:45, ou 1:02:10 para faixas longas. */
+private fun durationText(ms: Long): String {
+    val total = ms / 1000
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
+}
+
+/** Estado vazio: ícone em vidro, explicação curta e, se houver, um botão para resolver. */
+@Composable
+fun ListEmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    @DrawableRes actionIcon: Int? = null,
+    onAction: () -> Unit = {},
+) {
+    Column(
+        modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(64.dp).frost(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Text(
+            title,
+            Modifier.padding(top = 16.dp),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            message,
+            Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (action != null) {
+            PillButton(action, actionIcon, Modifier.padding(top = 20.dp), primary = false, onClick = onAction)
         }
     }
 }
@@ -196,6 +254,13 @@ fun TrackRow(
             listOfNotNull(track.artist ?: "Artista desconhecido", track.album).joinToString(" · "),
             Modifier.weight(1f).padding(start = 14.dp),
             titleColor = if (current) accent else Color.Unspecified,
+        )
+        Text(
+            durationText(track.durationMs),
+            Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.labelMedium.merge(Tabular),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
         Box {
             PlainIconButton(
@@ -301,7 +366,7 @@ fun CollectionScreen(
                 Text(
                     title,
                     Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp).enter(1, entering),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineLarge,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

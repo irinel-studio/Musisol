@@ -11,6 +11,8 @@ import com.playerdemusica.app.data.EqSettings
 import com.playerdemusica.app.data.Effects
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.MusicRepository
+import com.playerdemusica.app.data.ReduceMotion
+import com.playerdemusica.app.data.ReplayGainMode
 import com.playerdemusica.app.data.ThemeMode
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.lyrics.Lyrics
@@ -236,4 +238,21 @@ class LibraryViewModel @Inject constructor(
     fun setFadeSeconds(seconds: Int) = run("Não foi possível salvar") { settings.setFadeSeconds(seconds) }
 
     fun setTheme(theme: ThemeMode) = run("Não foi possível salvar") { settings.setTheme(theme) }
+
+    fun setSeekBackSeconds(seconds: Int) = run("Não foi possível salvar") { settings.setSeekBackSeconds(seconds) }
+
+    fun setSeekForwardSeconds(seconds: Int) = run("Não foi possível salvar") { settings.setSeekForwardSeconds(seconds) }
+
+    fun setPreviousRestartSeconds(seconds: Int) =
+        run("Não foi possível salvar") { settings.setPreviousRestartSeconds(seconds) }
+
+    fun setPlaybackSpeed(speed: Float) = run("Não foi possível salvar") { settings.setPlaybackSpeed(speed) }
+
+    fun setPitchSemitones(semitones: Int) = run("Não foi possível salvar") { settings.setPitchSemitones(semitones) }
+
+    fun setReplayGain(mode: ReplayGainMode) = run("Não foi possível salvar") { settings.setReplayGain(mode) }
+
+    fun setResumeOnHeadset(enabled: Boolean) = run("Não foi possível salvar") { settings.setResumeOnHeadset(enabled) }
+
+    fun setReduceMotion(mode: ReduceMotion) = run("Não foi possível salvar") { settings.setReduceMotion(mode) }
 }

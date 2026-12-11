@@ -32,11 +32,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.search
+
+/** Mesmo limite que `Library.search` usa para as músicas. */
+private const val SONG_RESULT_LIMIT = 60
 
 @Composable
 fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> Unit) {
@@ -77,7 +79,7 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
             Row(
                 Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(52.dp)
                     .frost(RoundedCornerShape(Radii.pill))
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -108,7 +110,7 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
                     },
                 )
                 if (query.isNotEmpty()) {
-                    PlainIconButton(R.drawable.ic_close, "Limpar", size = 40.dp, iconSize = 18.dp) { query = "" }
+                    PlainIconButton(R.drawable.ic_close, "Limpar busca", size = 40.dp, iconSize = 18.dp) { query = "" }
                 }
             }
         }
@@ -116,20 +118,20 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
             if (query.isBlank()) {
                 item {
-                    Text(
-                        "Busque por nome, artista ou álbum.\nAcentos e maiúsculas não importam.",
-                        Modifier.fillMaxWidth().padding(40.dp),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ListEmptyState(
+                        icon = R.drawable.ic_search,
+                        title = "Buscar na biblioteca",
+                        message = "Digite um nome de música, álbum ou artista. Acentos e maiúsculas não importam.",
+                        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                     )
                 }
             } else if (results.isEmpty) {
                 item {
-                    Text(
-                        "Nada encontrado para \"$query\".",
-                        Modifier.fillMaxWidth().padding(40.dp),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ListEmptyState(
+                        icon = R.drawable.ic_search,
+                        title = "Nada encontrado",
+                        message = "Nenhum resultado para \"$query\". Tente só parte do nome ou confira a grafia.",
+                        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                     )
                 }
             }
@@ -149,6 +151,16 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
                 item { SectionTitle("Músicas") }
                 itemsIndexed(results.songs, key = { _, track -> "s:${track.id}" }) { index, track ->
                     TrackRow(track) { playback.play(results.songs, index) }
+                }
+                if (results.songs.size >= SONG_RESULT_LIMIT) {
+                    item {
+                        Text(
+                            "Mostrando as $SONG_RESULT_LIMIT primeiras. Escreva mais para refinar.",
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         // Cresce a cada build, para o Android aceitar a atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.4.0"
+        versionName = "0.5.0"
     }
 
     if (keystorePath != null) {
@@ -69,6 +69,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.taglib)
+    implementation(libs.coroutines.guava)
     testImplementation(libs.junit)
     // O org.json do Android é só um esboço nos testes de JVM.
     testImplementation(libs.json)

@@ -3,82 +3,79 @@
 Player de música offline para Android, com estética Liquid Glass.
 Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.
 
-**Pendente:** modelo do POCO e versões do Android e da HyperOS.
+**Pendente:** modelo do POCO e versões do Android e da HyperOS; testes no aparelho.
 
 ## 1. Ambiente
 
 | Item | Decisão |
 |---|---|
-| minSdk | 31 (Android 12). Shaders AGSL no 33+, fallback no 31–32 |
+| minSdk | 31 (Android 12). Shader AGSL no 33+, manchas de luz estáticas no 31–32 |
 | compileSdk / targetSdk | 37.1 / 37 |
-| Taxa de atualização | 120Hz em interações e player; fundo fluido a 30–60fps |
+| Taxa de atualização | 120Hz nas interações; fundo e ondas a 60fps, só tocando e com o app na frente |
 | Distribuição | APK para uso pessoal, sem impedir Play Store depois |
 | Build | GitHub Actions. Nada precisa ser instalado no PC para compilar |
 | Pacote | `com.playerdemusica.app` |
 | Assinatura | Uma única chave para todo o projeto (debug e release), nos segredos do GitHub |
-| Idioma | Português (Brasil), textos preparados para tradução |
+| Idioma | Português (Brasil) |
 
-## 2. Visual e movimento
+## 2. O que está implementado
 
-- Só tema escuro profundo na Fase 1.
-- Sem música tocando: azul-noite, violeta e um toque de âmbar.
-- Superfícies de vidro: translucidez em camadas, blur de fundo, borda especular.
-- Barra inferior e mini-player flutuantes; transição compartilhada para o player cheio.
-- Play: capa expande com mola e brilho colorido. Pause: capa recolhe e sombra diminui.
-- Visualizador em ondas fluidas. Intensidade: Desligado / **Sutil** / Intenso.
-- Fundo mesh gradient (AGSL) com cores da capa e transição suave entre faixas.
+**Visual e movimento**
+- Vidro com desfoque (Haze), reflexo nas bordas, barra inferior e mini-player flutuantes.
+- Transição compartilhada do mini-player para o player cheio; arrastar para baixo fecha.
+- Capa com mola: expande e brilha ao tocar, recolhe ao pausar; pulsa leve com os graves.
+- Fundo mesh gradient em AGSL com as cores da capa (Palette), transição de 0,9s.
+- Ondas finas reagindo a graves, médios e agudos, no player e no mini-player.
+- Efeitos: Desligado / Sutil / Intenso. Atraso do visualizador ajustável (Bluetooth).
+- Temas escuro, claro e do sistema.
 
-## 3. Capas e metadados
+**Biblioteca**
+- MediaStore + cache Room; filtros de duração, pastas de voz e pastas escolhidas.
+- Músicas, Recentes, Álbuns, Artistas, Pastas, Gêneros, Favoritas, Mais tocadas.
+- Busca sem acentos; playlists com criar, renomear, excluir, importar e exportar `.m3u`.
 
-- Leitura local: tags ID3/Vorbis/FLAC, capa embutida, `cover.jpg` e `folder.jpg`.
-- Busca online sob demanda ("Buscar info"). Automática no Wi-Fi é opção desligada.
-- Fontes, em ordem: Deezer, iTunes, MusicBrainz + Cover Art Archive, respeitando limites.
-- Aplicação automática só com alta confiança (nome e duração); o resto vai para revisão.
-- Correções salvas no Room. Gravar no arquivo é ação explícita, com confirmação do Android.
-- Editor manual: título, artista e capa da galeria.
-- Dimensionamento: até 5.000 faixas.
+**Reprodução**
+- Media3 `MediaLibraryService` + ExoPlayer, gapless, foco de áudio, pausa ao tirar o fone.
+- Fila com arrastar para reordenar, tocar a seguir, adicionar à fila e remover.
+- Aleatório (cada música uma vez), repetir nenhuma/todas/uma.
+- Temporizador por minutos ou ao fim da música.
+- Transição suave (fade de 2–8s). **Não é crossfade com sobreposição:** o volume desce
+  no fim e sobe no começo, preservando o gapless.
+- Equalizador nativo do Android com presets e bandas.
+- Retomada da última fila (fone Bluetooth, Android Auto, widget).
 
-## 4. Fases
+**Capas e informações**
+- Capa embutida e `cover.jpg`/`folder.jpg` via miniaturas do MediaStore.
+- Busca online sob demanda (Deezer → iTunes → MusicBrainz/Cover Art Archive), com
+  limpeza do nome do arquivo e pontuação por nome e duração.
+- Busca da biblioteca inteira: aplica só resultados confiáveis. Opção automática no Wi-Fi.
+- Editor manual (título, artista, álbum, gênero, ano, capa da galeria).
+- Correções ficam no banco do app; gravar nas tags é opcional, com confirmação do Android.
 
-| Fase | Conteúdo |
-|---|---|
-| 1 | Biblioteca e filtros, player e fila, gapless, serviço em segundo plano e integrações, Liquid Glass, visualizador, capas locais, busca online sob demanda, editor simples (só banco), favoritas, busca, sleep timer |
-| 2 | Playlists com `.m3u`, letras `.lrc` e embutidas, equalizador nativo, gravação em tags |
-| 3 | Crossfade, widgets, tema claro, Android Auto |
+**Letras**
+- Embutidas no arquivo, `.lrc` de uma pasta liberada pelo usuário, importação manual e
+  busca na LRCLIB. Rolagem sincronizada; tocar numa linha pula para ela.
 
-Ordem da Fase 1:
+**Sistema**
+- `CATEGORY_APP_MUSIC` e "Abrir com" para `audio/*`. O Android não tem "player padrão"
+  oficial: a escolha é "Abrir com" → "Sempre".
+- Notificação, tela de bloqueio, ilha dinâmica e Bluetooth via `MediaSession`, com botão
+  de favoritar e capa limitada a 512 px (limite do Binder).
+- Widget da tela inicial e Android Auto.
+- Atalho para os ajustes de bateria do app (HyperOS: "Sem restrições" e "Início automático").
 
-1. **Base:** projeto, serviço de reprodução, lista simples, "Abrir com", build no GitHub.
-2. Biblioteca com Room (álbuns, artistas, pastas, gêneros, filtros).
-3. Design system Liquid Glass, navegação, mini-player e player cheio.
-4. Fila, aleatório, repetição, favoritas, busca, sleep timer.
-5. Capas e metadados.
-6. Visualizador e fundo reativo; ajuste de performance e bateria no POCO.
+## 3. Arquitetura
 
-## 5. Arquitetura
+- Kotlin, Compose, MVVM, Hilt. Pacotes `data`, `data/meta`, `data/lyrics`, `playback`, `ui`.
+- Dois bancos Room: `library.db` (cache, pode ser recriado) e `user.db` (dados do usuário,
+  exige Migration ao mudar).
+- DataStore para filtros, preferências e a fila salva.
+- Áudio do visualizador: `AudioProcessor` no ExoPlayer, sem permissão de microfone. Só
+  analisa enquanto a tela está visível.
+- Tags e letras embutidas com TagLib (`io.github.kyant0:taglib`).
 
-- Kotlin, Jetpack Compose, MVVM com fluxo unidirecional.
-- Um módulo `app` com pacotes `playback`, `data`, `ui`; separar em módulos quando crescer.
-- Hilt (entra junto com o Room, na etapa 2).
-- AndroidX Media3: ExoPlayer + `MediaSessionService` (`MediaLibraryService` na Fase 3).
-- Room, DataStore, Coil, Retrofit/OkHttp.
-- Blur de fundo com Haze; brilho e bordas com AGSL próprio.
-- Áudio do visualizador via `AudioProcessor` (sem permissão de microfone), com compensação de atraso.
-- Aleatório: embaralha a fila inteira sem repetir até tocar todas.
+## 4. Riscos conhecidos
 
-## 6. Sistema, POCO e HyperOS
-
-- `CATEGORY_APP_MUSIC` e `ACTION_VIEW` para `audio/*` via `content://` e `file://`.
-- O Android não tem "player padrão" oficial: a escolha é "Abrir com" → "Sempre".
-- Audio focus e pausa ao desconectar fones.
-- Ilha dinâmica, tela de bloqueio e Bluetooth via `MediaSession` padrão; o layout é decidido pelo sistema.
-- Controles: anterior, play/pause, próxima, progresso e favoritar (se o sistema exibir).
-- Fechar pelos recentes: continua se estiver tocando; encerra se estiver pausado.
-- Guia opcional na primeira execução para "Sem restrições" e "Início automático".
-- Permissões só de áudio e notificações, no momento do uso.
-- Ignorar áudios com menos de 30s e pastas de WhatsApp e gravações.
-
-## 7. Performance
-
-- Shaders, blur animado e leitura de áudio param em segundo plano ou com a tela apagada.
-- Recomposições isoladas com `graphicsLayer` e `drawWithCache`.
+- Ilha dinâmica, bateria da HyperOS e atraso do visualizador só se validam no aparelho.
+- O equalizador depende do fabricante liberar o efeito para outros apps.
+- Busca online depende de APIs públicas que podem mudar ou limitar acesso.

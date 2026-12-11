@@ -35,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +124,15 @@ fun PlayerApp(
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
     )
     val dark = isDark(prefs.theme)
+    val view = LocalView.current
+    SideEffect {
+        // Ícones da barra de status legíveis no tema escolhido, não só no do sistema.
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
 
     PlayerTheme(dark) {
         val background = MaterialTheme.colorScheme.background

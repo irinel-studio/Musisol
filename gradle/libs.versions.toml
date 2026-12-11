@@ -15,9 +15,11 @@ junit = "4.13.2"
 haze = "2.2.0"
 palette = "1.0.0"
 taglib = "1.0.6"
+coroutines = "1.10.2"
 json = "20240303"
 
 [libraries]
+coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "coroutines" }
 taglib = { module = "io.github.kyant0:taglib", version.ref = "taglib" }
 json = { module = "org.json:json", version.ref = "json" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }

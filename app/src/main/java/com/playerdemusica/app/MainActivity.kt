@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,9 +22,14 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.playback.PlaybackService
+import com.playerdemusica.app.ui.LibraryViewModel
 import com.playerdemusica.app.ui.PlayerApp
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val libraryViewModel: LibraryViewModel by viewModels()
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller by mutableStateOf<MediaController?>(null)
@@ -36,11 +42,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PlayerApp(
+                viewModel = libraryViewModel,
                 controller = controller,
                 audioPermission = audioPermission(),
-                hasAudioPermission = {
-                    checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
-                },
+                hasAudioPermission = ::hasAudioPermission,
                 onPlay = ::play,
             )
         }
@@ -54,6 +59,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Relê o aparelho ao voltar, para músicas novas aparecerem.
+        if (hasAudioPermission()) libraryViewModel.sync()
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future
@@ -110,6 +117,9 @@ class MainActivity : ComponentActivity() {
             .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
             .setMediaMetadata(metadata)
             .build()
+
+    private fun hasAudioPermission(): Boolean =
+        checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
 
     private fun audioPermission(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 // Chave única do app. Fica fora do repositório; a build recebe por variáveis de ambiente.
@@ -21,7 +23,7 @@ android {
         targetSdk = 37
         // Cresce a cada build, para o Android aceitar a atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
     }
 
     if (keystorePath != null) {
@@ -55,4 +57,11 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.datastore.preferences)
+    testImplementation(libs.junit)
 }

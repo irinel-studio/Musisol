@@ -35,7 +35,7 @@ jobs:
             echo "::warning::Chave de assinatura não configurada: o código é compilado, mas nenhum APK é publicado."
           fi
 
-      - run: gradle :app:assembleDebug --stacktrace
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 

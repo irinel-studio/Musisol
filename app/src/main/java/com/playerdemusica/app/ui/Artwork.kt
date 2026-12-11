@@ -10,6 +10,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
@@ -138,7 +140,9 @@ fun Artwork(bitmap: Bitmap?, shape: Shape, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF332D63), Color(0xFF151933)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF3A3170), Color(0xFF141832))))
+            // Contorno quase invisível: dá acabamento a capas claras sobre fundo claro.
+            .border(0.75.dp, Color.White.copy(alpha = 0.1f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap == null) {

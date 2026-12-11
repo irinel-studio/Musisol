@@ -3,21 +3,27 @@ package com.playerdemusica.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,8 +34,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.playerdemusica.app.R
+import com.playerdemusica.app.data.Group
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.countLabel
@@ -39,6 +51,8 @@ private data class ListEntry(
     val name: String,
     val tracks: List<Track>,
     val playlistId: Long? = null,
+    @DrawableRes val icon: Int = R.drawable.ic_playlist,
+    val colors: List<Color> = emptyList(),
 )
 
 @Composable
@@ -50,46 +64,65 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
         if (uri != null) viewModel.importPlaylist(uri)
     }
 
-    val entries = listOf(
-        ListEntry("favorites", "Favoritas", library.favorites),
-        ListEntry("top", "Mais tocadas", library.mostPlayed),
-        ListEntry("recent", "Adicionadas recentemente", library.recent),
-    ) + library.playlists.map { ListEntry("p${it.id}", it.name, it.tracks, it.id) }
+    val smart = listOf(
+        ListEntry("favorites", "Favoritas", library.favorites, icon = R.drawable.ic_heart, colors = listOf(Color(0xFFFF6B9A), Color(0xFFB24BF3))),
+        ListEntry("top", "Mais tocadas", library.mostPlayed, icon = R.drawable.ic_equalizer, colors = listOf(Color(0xFFFFB547), Color(0xFFFF6A3D))),
+        ListEntry("recent", "Recentes", library.recent, icon = R.drawable.ic_add, colors = listOf(Color(0xFF4DD4FF), Color(0xFF4B6BFB))),
+    )
+    val mine = library.playlists.map { ListEntry("p${it.id}", it.name, it.tracks, it.id) }
 
-    val open = entries.find { it.key == openKey }
+    val open = (smart + mine).find { it.key == openKey }
     if (open != null) {
+        BackHandler { openKey = null }
         PlaylistDetail(open, bottomPadding) { openKey = null }
         return
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Header("Playlists") {
-            ActionIcon(R.drawable.ic_search, "Buscar", onClick = onSearch)
-            ActionIcon(R.drawable.ic_add, "Nova playlist") { creating = true }
+    val entering = rememberEntering()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
+        item(key = "title") {
+            LargeTitle("Playlists", subtitle = "${library.playlists.size} suas") {
+                GlassIconButton(R.drawable.ic_search, "Buscar", onClick = onSearch)
+                GlassIconButton(R.drawable.ic_add, "Nova playlist") { creating = true }
+            }
         }
-        TextButton(
-            onClick = { importer.launch(arrayOf("*/*")) },
-            modifier = Modifier.padding(horizontal = 8.dp),
-        ) { Text("Importar playlist .m3u") }
-
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
-            items(entries, key = { it.key }) { entry ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { openKey = entry.key }
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val artwork by rememberArtwork(entry.tracks.firstOrNull()?.art, sizePx = 144)
-                    Artwork(artwork, RoundedCornerShape(14.dp), Modifier.size(48.dp))
-                    TwoLines(
-                        entry.name,
-                        countLabel(entry.tracks.size),
-                        Modifier.weight(1f).padding(start = 14.dp),
-                    )
+        item(key = "smart") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                smart.forEachIndexed { index, entry ->
+                    SmartTile(entry, Modifier.weight(1f).enter(index, entering)) { openKey = entry.key }
                 }
             }
+        }
+        item(key = "import") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PillButton("Nova playlist", R.drawable.ic_add, Modifier.weight(1f), primary = false) { creating = true }
+                PillButton("Importar .m3u", R.drawable.ic_folder, Modifier.weight(1f), primary = false) {
+                    importer.launch(arrayOf("*/*"))
+                }
+            }
+        }
+        item(key = "mine-title") { SectionTitle("Suas playlists") }
+        if (mine.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    "Crie uma playlist ou use \"Adicionar à playlist\" no menu de uma música.",
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        itemsIndexed(mine, key = { _, entry -> entry.key }) { index, entry ->
+            GroupRow(
+                Group(entry.key, entry.name, countLabel(entry.tracks.size), entry.tracks),
+                modifier = Modifier.enter(index + 3, entering && index < 10),
+            ) { openKey = entry.key }
         }
     }
 
@@ -105,8 +138,37 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
 }
 
 @Composable
+private fun SmartTile(entry: ListEntry, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .height(124.dp)
+            .frost(RoundedCornerShape(Radii.card))
+            .pressable(onClick, label = "Abrir ${entry.name}", pressedScale = 0.95f)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(entry.colors)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(entry.icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+        Column {
+            Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                countLabel(entry.tracks.size),
+                style = MaterialTheme.typography.labelMedium.merge(Tabular),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
     val viewModel = LocalLibrary.current
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -117,14 +179,29 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
         if (uri != null && entry.playlistId != null) viewModel.exportPlaylist(entry.playlistId, uri)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Header(entry.name, onBack = onBack) {
-            if (entry.playlistId != null) {
+    CollectionScreen(
+        title = entry.name,
+        subtitle = if (entry.playlistId == null) "Lista automática · ${countLabel(entry.tracks.size)}" else countLabel(entry.tracks.size),
+        tracks = entry.tracks,
+        bottomPadding = bottomPadding,
+        onBack = onBack,
+        playlistId = entry.playlistId,
+        empty = "Nenhuma música aqui ainda.\nUse \"Adicionar à playlist\" no menu de uma música.",
+        menu = if (entry.playlistId == null) {
+            null
+        } else {
+            {
                 Box {
-                    ActionIcon(R.drawable.ic_more, "Opções da playlist") { menu = true }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    GlassIconButton(R.drawable.ic_more, "Opções da playlist") { menu = true }
+                    DropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        shape = RoundedCornerShape(20.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
                         DropdownMenuItem(
                             text = { Text("Renomear") },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 renaming = true
@@ -132,6 +209,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Exportar .m3u") },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 exporter.launch("${entry.name}.m3u")
@@ -139,6 +217,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Excluir") },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_close), null, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 deleting = true
@@ -147,16 +226,8 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                     }
                 }
             }
-        }
-        if (entry.tracks.isEmpty()) {
-            Text(
-                "Nenhuma música aqui ainda. Use \"Adicionar à playlist\" no menu de uma música.",
-                Modifier.padding(20.dp),
-            )
-        } else {
-            TrackList(entry.tracks, bottomPadding, playlistId = entry.playlistId, showPlayAll = true)
-        }
-    }
+        },
+    )
 
     val id = entry.playlistId ?: return
     if (renaming) {
@@ -171,6 +242,8 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
+            shape = RoundedCornerShape(Radii.bar),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             title = { Text("Excluir \"${entry.name}\"?") },
             text = { Text("As músicas continuam no aparelho; só a playlist é apagada.") },
             confirmButton = {

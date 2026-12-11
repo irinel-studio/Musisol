@@ -57,7 +57,7 @@ fun EqualizerScreen(onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.97f))
+            .fluidBackground(LocalArtColors.current, MaterialTheme.colorScheme.background, LocalMotion.current)
             .pointerInput(Unit) { detectTapGestures {} }
             .safeDrawingPadding(),
     ) {

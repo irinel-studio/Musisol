@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Chave única do app. Fica fora do repositório; a build recebe por variáveis de ambiente.
+// Chave Ãºnica do app. Fica fora do repositÃ³rio; a build recebe por variÃ¡veis de ambiente.
 val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 val keystorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 
@@ -21,9 +21,9 @@ android {
         applicationId = "com.playerdemusica.app"
         minSdk = 31
         targetSdk = 37
-        // Cresce a cada build, para o Android aceitar a atualização.
+        // Cresce a cada build, para o Android aceitar a atualizaÃ§Ã£o.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.5.0"
+        versionName = "0.6.0"
     }
 
     if (keystorePath != null) {
@@ -71,6 +71,6 @@ dependencies {
     implementation(libs.taglib)
     implementation(libs.coroutines.guava)
     testImplementation(libs.junit)
-    // O org.json do Android é só um esboço nos testes de JVM.
+    // O org.json do Android Ã© sÃ³ um esboÃ§o nos testes de JVM.
     testImplementation(libs.json)
 }

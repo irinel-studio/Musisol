@@ -1,6 +1,7 @@
 package com.playerdemusica.app.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,45 +13,53 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Group
 import com.playerdemusica.app.data.Track
+import com.playerdemusica.app.data.countLabel
+import kotlinx.coroutines.delay
 
+/** Cabeçalho compacto para telas internas: voltar, título e ações. */
 @Composable
 fun Header(
     title: String,
@@ -60,22 +69,21 @@ fun Header(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp),
+            .padding(start = if (onBack == null) 20.dp else 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), contentDescription = "Voltar")
-            }
+            GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onBack)
+            Spacer(Modifier.size(12.dp))
         }
         Text(
             title,
             Modifier.weight(1f),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        actions()
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
     }
 }
 
@@ -86,16 +94,18 @@ fun ActionIcon(
     tint: Color = LocalContentColor.current,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(painterResource(icon), contentDescription = description, tint = tint)
-    }
-}
+) = PlainIconButton(icon, description, modifier, tint = tint, onClick = onClick)
 
 @Composable
-fun TwoLines(title: String, subtitle: String, modifier: Modifier = Modifier) {
+fun TwoLines(title: String, subtitle: String, modifier: Modifier = Modifier, titleColor: Color = Color.Unspecified) {
     Column(modifier) {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = titleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(
             subtitle,
             style = MaterialTheme.typography.bodySmall,
@@ -110,30 +120,20 @@ fun TwoLines(title: String, subtitle: String, modifier: Modifier = Modifier) {
 fun SectionTitle(text: String) {
     Text(
         text,
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
+        style = MaterialTheme.typography.titleLarge,
     )
 }
 
+/** Liga a entrada escalonada só na primeira exibição da lista. */
 @Composable
-fun PlayAllRow(tracks: List<Track>) {
-    val playback = LocalPlayback.current
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FilledTonalButton(onClick = { playback.play(tracks, 0) }, modifier = Modifier.weight(1f)) {
-            Icon(painterResource(R.drawable.ic_play), contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Tocar")
-        }
-        FilledTonalButton(onClick = { playback.shuffle(tracks) }, modifier = Modifier.weight(1f)) {
-            Icon(painterResource(R.drawable.ic_shuffle), contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Aleatório")
-        }
+fun rememberEntering(): Boolean {
+    var entering by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(900)
+        entering = false
     }
+    return entering
 }
 
 @Composable
@@ -141,81 +141,279 @@ fun TrackList(
     tracks: List<Track>,
     bottomPadding: PaddingValues,
     playlistId: Long? = null,
-    showPlayAll: Boolean = false,
 ) {
     val playback = LocalPlayback.current
+    val entering = rememberEntering()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
-        if (showPlayAll && tracks.isNotEmpty()) item(key = "play-all") { PlayAllRow(tracks) }
         itemsIndexed(
             tracks,
             key = { index, track -> if (playlistId != null) "$index-${track.id}" else track.id },
         ) { index, track ->
-            TrackRow(track, playlistId) { playback.play(tracks, index) }
+            TrackRow(track, playlistId, Modifier.enter(index, entering && index < 12)) {
+                playback.play(tracks, index)
+            }
         }
     }
 }
 
 @Composable
-fun TrackRow(track: Track, playlistId: Long? = null, onClick: () -> Unit) {
+fun TrackRow(
+    track: Track,
+    playlistId: Long? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val now = LocalNowPlaying.current
+    val current = now?.trackId == track.id
+    val accent = LocalArtColors.current.accent
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(Radii.row)
+
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .pressable(onClick, label = "Tocar ${track.title}", pressedScale = 0.98f, onLongClick = { menu = true })
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val artwork by rememberArtwork(track.art, sizePx = 144)
-        Artwork(artwork, RoundedCornerShape(14.dp), Modifier.size(48.dp))
+        Box(Modifier.size(52.dp)) {
+            val artwork by rememberArtwork(track.art, sizePx = 156)
+            Artwork(artwork, shape, Modifier.fillMaxSize())
+            if (current) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlayingBars(now?.playing == true, Color.White, Modifier.size(width = 17.dp, height = 16.dp))
+                }
+            }
+        }
         TwoLines(
             track.title,
-            track.artist ?: "Artista desconhecido",
+            listOfNotNull(track.artist ?: "Artista desconhecido", track.album).joinToString(" · "),
             Modifier.weight(1f).padding(start = 14.dp),
+            titleColor = if (current) accent else Color.Unspecified,
         )
-        TrackMenuButton(track, playlistId)
+        Box {
+            PlainIconButton(
+                R.drawable.ic_more,
+                "Opções de ${track.title}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) { menu = true }
+            TrackMenu(track, playlistId, menu) { menu = false }
+        }
     }
 }
 
 @Composable
-private fun TrackMenuButton(track: Track, playlistId: Long?) {
+private fun TrackMenu(track: Track, playlistId: Long?, expanded: Boolean, onDismiss: () -> Unit) {
     val playback = LocalPlayback.current
     val viewModel = LocalLibrary.current
-    var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var lookingUp by remember { mutableStateOf(false) }
 
-    Box {
-        ActionIcon(R.drawable.ic_more, "Opções de ${track.title}") { menu = true }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            val library by viewModel.library.collectAsStateWithLifecycle()
-            val favorite = library?.favoriteIds?.contains(track.id) == true
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        val library by viewModel.library.collectAsStateWithLifecycle()
+        val favorite = library?.favoriteIds?.contains(track.id) == true
 
-            @Composable
-            fun option(text: String, action: () -> Unit) = DropdownMenuItem(
-                text = { Text(text) },
-                onClick = {
-                    menu = false
-                    action()
-                },
-            )
+        @Composable
+        fun option(@DrawableRes icon: Int, text: String, action: () -> Unit) = DropdownMenuItem(
+            text = { Text(text) },
+            leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp)) },
+            onClick = {
+                onDismiss()
+                action()
+            },
+        )
 
-            option("Tocar a seguir") { playback.playNext(track) }
-            option("Adicionar à fila") { playback.addToQueue(listOf(track)) }
-            option(if (favorite) "Remover das favoritas" else "Adicionar às favoritas") {
-                viewModel.toggleFavorite(track.id)
-            }
-            option("Adicionar à playlist…") { pickPlaylist = true }
-            if (playlistId != null) {
-                option("Remover desta playlist") { viewModel.removeFromPlaylist(playlistId, track.id) }
-            }
-            option("Buscar informações online") { lookingUp = true }
-            option("Editar informações") { editing = true }
+        option(R.drawable.ic_next, "Tocar a seguir") { playback.playNext(track) }
+        option(R.drawable.ic_playlist, "Adicionar à fila") { playback.addToQueue(listOf(track)) }
+        option(
+            if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
+            if (favorite) "Remover das favoritas" else "Adicionar às favoritas",
+        ) { viewModel.toggleFavorite(track.id) }
+        option(R.drawable.ic_add, "Adicionar à playlist…") { pickPlaylist = true }
+        if (playlistId != null) {
+            option(R.drawable.ic_close, "Remover desta playlist") { viewModel.removeFromPlaylist(playlistId, track.id) }
         }
+        option(R.drawable.ic_magic, "Buscar informações online") { lookingUp = true }
+        option(R.drawable.ic_edit, "Editar informações") { editing = true }
     }
 
     if (pickPlaylist) AddToPlaylistDialog(listOf(track.id)) { pickPlaylist = false }
     if (editing) EditTrackDialog(track) { editing = false }
     if (lookingUp) LookupDialog(track) { lookingUp = false }
+}
+
+/**
+ * Tela de um álbum, artista, pasta, gênero ou playlist:
+ * capa grande com brilho, título centralizado e ações principais.
+ */
+@Composable
+fun CollectionScreen(
+    title: String,
+    subtitle: String,
+    tracks: List<Track>,
+    bottomPadding: PaddingValues,
+    onBack: () -> Unit,
+    playlistId: Long? = null,
+    round: Boolean = false,
+    empty: String = "Nada aqui ainda.",
+    menu: (@Composable () -> Unit)? = null,
+) {
+    val playback = LocalPlayback.current
+    val accent = LocalArtColors.current.accent
+    val entering = rememberEntering()
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
+        item(key = "hero") {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onBack)
+                    Spacer(Modifier.weight(1f))
+                    menu?.invoke()
+                }
+                val shape: Shape = if (round) CircleShape else RoundedCornerShape(28.dp)
+                val artwork by rememberArtwork(tracks.firstOrNull()?.art, sizePx = 700)
+                Artwork(
+                    artwork,
+                    shape,
+                    Modifier
+                        .enter(0, entering)
+                        .size(220.dp)
+                        .shadow(32.dp, shape, ambientColor = accent, spotColor = accent),
+                )
+                Text(
+                    title,
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp).enter(1, entering),
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    Modifier.padding(horizontal = 24.dp, vertical = 4.dp).enter(2, entering),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (tracks.isNotEmpty()) {
+                    Row(
+                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp).enter(3, entering),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PillButton("Tocar", R.drawable.ic_play, Modifier.weight(1f)) { playback.play(tracks, 0) }
+                        PillButton("Aleatório", R.drawable.ic_shuffle, Modifier.weight(1f), primary = false) {
+                            playback.shuffle(tracks)
+                        }
+                    }
+                } else {
+                    Text(
+                        empty,
+                        Modifier.padding(32.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        itemsIndexed(
+            tracks,
+            key = { index, track -> if (playlistId != null) "$index-${track.id}" else track.id },
+        ) { index, track ->
+            TrackRow(track, playlistId, Modifier.enter(index + 4, entering && index < 10)) {
+                playback.play(tracks, index)
+            }
+        }
+    }
+}
+
+@Composable
+fun GroupList(
+    groups: List<Group>,
+    bottomPadding: PaddingValues,
+    round: Boolean = false,
+    onOpen: (Group) -> Unit,
+) {
+    val entering = rememberEntering()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
+        itemsIndexed(groups, key = { _, group -> group.key }) { index, group ->
+            GroupRow(group, round, Modifier.enter(index, entering && index < 12)) { onOpen(group) }
+        }
+    }
+}
+
+@Composable
+fun GroupRow(group: Group, round: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressable(onClick, label = "Abrir ${group.name}", pressedScale = 0.98f)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val artwork by rememberArtwork(group.tracks.firstOrNull()?.art, sizePx = 156)
+        Artwork(artwork, if (round) CircleShape else RoundedCornerShape(Radii.row), Modifier.size(56.dp))
+        TwoLines(group.name, group.subtitle, Modifier.weight(1f).padding(start = 14.dp))
+        Icon(
+            painterResource(R.drawable.ic_back),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            // A seta "voltar" girada vira um "abrir".
+            modifier = Modifier.padding(end = 12.dp).size(18.dp).rotate(180f),
+        )
+    }
+}
+
+@Composable
+fun AlbumGrid(albums: List<Group>, bottomPadding: PaddingValues, onOpen: (Group) -> Unit) {
+    val entering = rememberEntering()
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(156.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 4.dp,
+            bottom = bottomPadding.calculateBottomPadding(),
+        ),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        itemsIndexed(albums, key = { _, album -> album.key }) { index, album ->
+            Column(
+                Modifier
+                    .enter(index, entering && index < 10)
+                    .pressable({ onOpen(album) }, label = "Abrir ${album.name}", pressedScale = 0.96f),
+            ) {
+                val artwork by rememberArtwork(album.tracks.first().art, sizePx = 420)
+                Artwork(
+                    artwork,
+                    RoundedCornerShape(22.dp),
+                    Modifier.fillMaxWidth().aspectRatio(1f),
+                )
+                TwoLines(album.name, album.subtitle, Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -226,26 +424,38 @@ fun AddToPlaylistDialog(trackIds: List<Long>, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Radii.bar),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         title = { Text("Adicionar à playlist") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 library?.playlists.orEmpty().forEach { playlist ->
-                    Text(
-                        playlist.name,
+                    Row(
                         Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(Radii.row))
                             .clickable {
                                 viewModel.addToPlaylist(playlist.id, trackIds)
                                 onDismiss()
                             }
-                            .padding(vertical = 12.dp),
-                    )
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_playlist), contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(playlist.name, Modifier.padding(start = 12.dp).weight(1f))
+                        Text(
+                            countLabel(playlist.tracks.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Nova playlist") },
                     singleLine = true,
+                    shape = RoundedCornerShape(Radii.row),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
@@ -274,9 +484,16 @@ fun TextInputDialog(
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Radii.bar),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         title = { Text(title) },
         text = {
-            OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                shape = RoundedCornerShape(Radii.row),
+            )
         },
         confirmButton = {
             TextButton(
@@ -289,45 +506,4 @@ fun TextInputDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
-}
-
-@Composable
-fun GroupList(groups: List<Group>, bottomPadding: PaddingValues, onOpen: (Group) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
-        items(groups, key = { it.key }) { group ->
-            GroupRow(group) { onOpen(group) }
-        }
-    }
-}
-
-@Composable
-fun GroupRow(group: Group, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val artwork by rememberArtwork(group.tracks.first().art, sizePx = 144)
-        Artwork(artwork, RoundedCornerShape(14.dp), Modifier.size(48.dp))
-        TwoLines(group.name, group.subtitle, Modifier.weight(1f).padding(start = 14.dp))
-    }
-}
-
-@Composable
-fun AlbumGrid(albums: List<Group>, bottomPadding: PaddingValues, onOpen: (Group) -> Unit) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-        contentPadding = bottomPadding,
-    ) {
-        items(albums, key = { it.key }) { album ->
-            Column(Modifier.clickable { onOpen(album) }.padding(6.dp)) {
-                val artwork by rememberArtwork(album.tracks.first().art, sizePx = 400)
-                Artwork(artwork, RoundedCornerShape(24.dp), Modifier.fillMaxWidth().aspectRatio(1f))
-                TwoLines(album.name, album.subtitle, Modifier.padding(top = 8.dp))
-            }
-        }
-    }
 }

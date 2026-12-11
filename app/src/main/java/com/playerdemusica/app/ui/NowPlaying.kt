@@ -3,12 +3,16 @@ package com.playerdemusica.app.ui
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.Player
+
+/** O que toca agora, para as listas destacarem a faixa atual. */
+val LocalNowPlaying = compositionLocalOf<NowPlaying?> { null }
 
 /** Retrato do que o player está tocando agora. */
 data class NowPlaying(

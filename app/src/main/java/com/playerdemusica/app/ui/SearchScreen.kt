@@ -4,15 +4,21 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,7 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Library
@@ -44,10 +52,14 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
     }
     if (open != null) {
         BackHandler { openKey = null }
-        Column(Modifier.fillMaxSize()) {
-            Header(open.name, onBack = { openKey = null })
-            TrackList(open.tracks, bottomPadding, showPlayAll = true)
-        }
+        CollectionScreen(
+            title = open.name,
+            subtitle = open.subtitle,
+            tracks = open.tracks,
+            bottomPadding = bottomPadding,
+            onBack = { openKey = null },
+            round = openKey?.startsWith("r:") == true,
+        )
         return
     }
 
@@ -57,32 +69,74 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ActionIcon(R.drawable.ic_back, "Voltar", onClick = onClose)
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.weight(1f).focusRequester(focus),
-                placeholder = { Text("Músicas, álbuns, artistas") },
-                singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                ),
-            )
-            if (query.isNotEmpty()) ActionIcon(R.drawable.ic_close, "Limpar") { query = "" }
+            GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onClose)
+            Spacer(Modifier.width(10.dp))
+            Row(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .frost(RoundedCornerShape(Radii.pill))
+                    .padding(start = 16.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(LocalArtColors.current.accent),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                    decorationBox = { field ->
+                        if (query.isEmpty()) {
+                            Text(
+                                "Músicas, álbuns, artistas",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        field()
+                    },
+                )
+                if (query.isNotEmpty()) {
+                    PlainIconButton(R.drawable.ic_close, "Limpar", size = 40.dp, iconSize = 18.dp) { query = "" }
+                }
+            }
         }
 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
-            if (query.isNotBlank() && results.isEmpty) {
-                item { Text("Nada encontrado.", Modifier.padding(20.dp)) }
+            if (query.isBlank()) {
+                item {
+                    Text(
+                        "Busque por nome, artista ou álbum.\nAcentos e maiúsculas não importam.",
+                        Modifier.fillMaxWidth().padding(40.dp),
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (results.isEmpty) {
+                item {
+                    Text(
+                        "Nada encontrado para \"$query\".",
+                        Modifier.fillMaxWidth().padding(40.dp),
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (results.artists.isNotEmpty()) {
                 item { SectionTitle("Artistas") }
                 items(results.artists, key = { "r:${it.key}" }) { group ->
-                    GroupRow(group) { openKey = "r:${group.key}" }
+                    GroupRow(group, round = true) { openKey = "r:${group.key}" }
                 }
             }
             if (results.albums.isNotEmpty()) {

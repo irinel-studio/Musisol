@@ -7,27 +7,42 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,8 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +58,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Effects
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -140,8 +162,11 @@ fun PlayerApp(
             LocalPlayback provides playback,
             LocalLibrary provides viewModel,
             LocalMotion provides motion,
+            LocalArtColors provides colors,
+            LocalNowPlaying provides nowPlaying,
+            LocalHaze provides haze,
         ) {
-            Surface(Modifier.fillMaxSize()) {
+            Surface(Modifier.fillMaxSize(), color = background) {
                 SharedTransitionLayout(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()) {
                         // Tudo o que o vidro desfoca fica nesta camada.
@@ -151,12 +176,25 @@ fun PlayerApp(
                                 .hazeSource(state = haze)
                                 .fluidBackground(colors, background, motion)
                                 .statusBarsPadding(),
-                            contentAlignment = Alignment.Center,
                         ) {
                             val current = library
-                            when {
-                                !granted -> Button(
-                                    onClick = {
+                            val screen = when {
+                                !granted -> "permission"
+                                current == null || (syncing && current.allFolders.isEmpty()) -> "loading"
+                                overlay == Overlay.Search -> "search"
+                                else -> section.name
+                            }
+                            AnimatedContent(
+                                targetState = screen,
+                                transitionSpec = {
+                                    (fadeIn(tween(240, delayMillis = 60)) + scaleIn(tween(300), initialScale = 0.98f)) togetherWith
+                                        fadeOut(tween(120))
+                                },
+                                label = "screen",
+                            ) { target ->
+                                val lib = library
+                                when {
+                                    target == "permission" -> Welcome {
                                         val wanted = buildList {
                                             add(audioPermission)
                                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -164,25 +202,24 @@ fun PlayerApp(
                                             }
                                         }
                                         permissions.launch(wanted.toTypedArray())
-                                    },
-                                ) { Text("Permitir acesso às músicas") }
+                                    }
 
-                                current == null || (syncing && current.allFolders.isEmpty()) ->
-                                    Text("Procurando músicas…")
+                                    target == "loading" || lib == null -> Loading()
 
-                                overlay == Overlay.Search ->
-                                    SearchScreen(current, bottomPadding) { overlay = Overlay.None }
+                                    target == "search" ->
+                                        SearchScreen(lib, bottomPadding) { overlay = Overlay.None }
 
-                                section == Section.Playlists ->
-                                    PlaylistsScreen(current, bottomPadding) { overlay = Overlay.Search }
+                                    target == Section.Playlists.name ->
+                                        PlaylistsScreen(lib, bottomPadding) { overlay = Overlay.Search }
 
-                                else -> LibraryScreen(
-                                    library = current,
-                                    section = section,
-                                    bottomPadding = bottomPadding,
-                                    onSearch = { overlay = Overlay.Search },
-                                    onSettings = { overlay = Overlay.Settings },
-                                )
+                                    else -> LibraryScreen(
+                                        library = lib,
+                                        section = Section.valueOf(target),
+                                        bottomPadding = bottomPadding,
+                                        onSearch = { overlay = Overlay.Search },
+                                        onSettings = { overlay = Overlay.Settings },
+                                    )
+                                }
                             }
                         }
 
@@ -195,7 +232,7 @@ fun PlayerApp(
                         ) {
                             AnimatedVisibility(
                                 visible = !expanded && nowPlaying != null,
-                                enter = fadeIn(),
+                                enter = fadeIn() + slideInVertically { it / 2 },
                                 exit = fadeOut(),
                             ) {
                                 if (nowPlaying != null && controller != null) {
@@ -217,7 +254,11 @@ fun PlayerApp(
                                     )
                                 }
                             }
-                            if (granted) {
+                            AnimatedVisibility(
+                                visible = granted,
+                                enter = fadeIn() + slideInVertically { it },
+                                exit = fadeOut(),
+                            ) {
                                 NavigationBar(section, haze) {
                                     section = it
                                     if (overlay == Overlay.Search) overlay = Overlay.None
@@ -226,12 +267,14 @@ fun PlayerApp(
                         }
 
                         val current = library
-                        if (overlay == Overlay.Settings && current != null) {
-                            SettingsScreen(
-                                library = current,
-                                onBack = { overlay = Overlay.None },
-                                onOpenEqualizer = { overlay = Overlay.Equalizer },
-                            )
+                        Sheet(visible = overlay == Overlay.Settings && current != null) {
+                            if (current != null) {
+                                SettingsScreen(
+                                    library = current,
+                                    onBack = { overlay = Overlay.None },
+                                    onOpenEqualizer = { overlay = Overlay.Equalizer },
+                                )
+                            }
                         }
 
                         AnimatedVisibility(
@@ -262,10 +305,10 @@ fun PlayerApp(
                             }
                         }
 
-                        if (showQueue && controller != null) {
-                            QueueScreen(controller) { showQueue = false }
+                        Sheet(visible = showQueue && controller != null) {
+                            controller?.let { QueueScreen(it) { showQueue = false } }
                         }
-                        if (overlay == Overlay.Equalizer) {
+                        Sheet(visible = overlay == Overlay.Equalizer) {
                             EqualizerScreen { overlay = Overlay.None }
                         }
                     }
@@ -275,34 +318,140 @@ fun PlayerApp(
     }
 }
 
+/** Painel que sobe por cima de tudo, com entrada em mola e saída discreta. */
+@Composable
+private fun Sheet(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(200)) + slideInVertically(Motion3.gentle()) { it / 6 },
+        exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 12 },
+    ) {
+        content()
+    }
+}
+
 @Composable
 private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section) -> Unit) {
-    Row(
+    val accent = LocalArtColors.current.accent
+    val barShape = RoundedCornerShape(Radii.bar)
+    // Indicador interno: 32 - 6 de espaçamento = 26 (raios concêntricos).
+    val indicatorShape = RoundedCornerShape(26.dp)
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .glass(haze, RoundedCornerShape(30.dp))
-            .padding(vertical = 8.dp),
+            .height(68.dp)
+            .glass(haze, barShape)
+            .padding(6.dp),
     ) {
-        Section.entries.forEach { section ->
-            val color = if (section == selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .selectable(
-                        selected = section == selected,
-                        role = Role.Tab,
-                        onClick = { onSelect(section) },
+        val itemWidth = maxWidth / Section.entries.size
+        val offset by animateDpAsState(itemWidth * selected.ordinal, Motion3.snappy(), label = "tabIndicator")
+        Box(
+            Modifier
+                .offset(x = offset)
+                .width(itemWidth)
+                .fillMaxHeight()
+                .clip(indicatorShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f)),
+                    ),
+                )
+                .border(0.75.dp, Color.White.copy(alpha = 0.2f), indicatorShape),
+        )
+        Row(Modifier.fillMaxSize()) {
+            Section.entries.forEach { section ->
+                val isSelected = section == selected
+                val scale by animateFloatAsState(if (isSelected) 1.1f else 1f, Motion3.bouncy(), label = "tabScale")
+                val color = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pressable({ onSelect(section) }, label = section.label, role = Role.Tab, pressedScale = 0.9f, haptic = true),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        painterResource(section.icon),
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            },
                     )
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(painterResource(section.icon), contentDescription = null, tint = color)
-                Text(section.label, style = MaterialTheme.typography.labelSmall, color = color)
+                    Text(
+                        section.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
             }
         }
+    }
+}
+
+/** Primeira abertura: explica a permissão antes de pedir. */
+@Composable
+private fun Welcome(onAllow: () -> Unit) {
+    val colors = LocalArtColors.current
+    val entering = rememberEntering()
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .enter(0, entering)
+                .size(128.dp)
+                .shadow(48.dp, CircleShape, ambientColor = colors.accent, spotColor = colors.accent)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(colors.accent, colors.second)))
+                .frost(CircleShape, strength = 0.6f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+        }
+        Text(
+            "Sua música,\ndo seu jeito",
+            Modifier.padding(top = 32.dp).enter(1, entering),
+            style = MaterialTheme.typography.displaySmall,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "Para mostrar suas músicas, o app precisa ler os arquivos de áudio do aparelho. " +
+                "Nada sai do seu celular.",
+            Modifier.padding(top = 12.dp).enter(2, entering),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        PillButton(
+            "Permitir acesso às músicas",
+            R.drawable.ic_note,
+            Modifier.padding(top = 32.dp).fillMaxWidth().enter(3, entering),
+            onClick = onAllow,
+        )
+    }
+}
+
+@Composable
+private fun Loading() {
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        PlayingBars(true, LocalArtColors.current.accent, Modifier.size(width = 30.dp, height = 28.dp))
+        Text(
+            "Procurando músicas…",
+            Modifier.padding(top = 16.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

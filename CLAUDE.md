@@ -10,7 +10,8 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega; `versionCode` vem do número da build.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.9.0); `versionCode` vem do número da build.
+- Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
 
 ## Regras que não podem ser quebradas
 
@@ -21,6 +22,8 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
   `library.db` é só cache e pode ser recriado.
 - **Kotlin fixo em 2.4.0** até o Hilt ler metadados do 2.5. `compileSdk` 37.1 (exigido pelo Compose).
 - Nomes de app: o usuário quer nomes originais; pesquisar antes de propor e nunca decidir por ele.
+- O usuário só quer coisas grátis (skills, plugins, serviços) e nada instalado no PC. Não pesquisar na web nem
+  baixar nada sem ele pedir.
 
 ## Windows / PowerShell
 
@@ -37,7 +40,10 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
   retomada, widget, Android Auto), `AudioLevels` (análise do som para os efeitos).
 - `ui/`: `Theme.kt` (paleta solar, `Radii`, `Motion3`), `Glass.kt` (`glass` com desfoque para o que flutua,
   `frost` sem desfoque para o conteúdo), `Effects.kt` (sol AGSL, capa desfocada, ondas, `Motion`),
-  `Components.kt` (`pressable`, `enter`, `Segmented`, `PillButton`...), uma tela por arquivo.
+  `Components.kt` (`pressable`, `enter`, `Segmented`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
+- `ui/SettingsScreen.kt`: busca + seis categorias (Reprodução, Som, Fone e carro, Biblioteca, Aparência, Dados e privacidade);
+  opções novas em `AppPrefs` (seek, Anterior, velocidade, tom, ReplayGain, retomar no fone, reduzir movimento).
+- `TrackRows.kt` tem `ListEmptyState` (estado vazio padrão); `LibraryScreen.kt` tem a ordenação (só na sessão da tela).
 
 ## Padrões de design
 
@@ -45,4 +51,12 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind` (via `Motion.tick`).
 - Shaders: `RuntimeShader` em `remember`, uniforms de tamanho no `drawWithCache`.
 - Animações e análise de áudio param com o app em segundo plano ou pausado.
+- Alvos de toque de no mínimo 40 dp; textos em português do Brasil, com acento.
 - Skills oficiais do Android em `.claude/skills` (Compose performance, edge-to-edge, profiler, testes, segurança).
+
+## Estado e pendências
+
+- Última versão verde: 0.9.0 (redesenho solar, ajustes completos, animações). Nada testado em aparelho ainda.
+- Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
+- Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
+  subagente `compose-reviewer`.

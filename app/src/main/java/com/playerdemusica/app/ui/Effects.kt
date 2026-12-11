@@ -27,7 +27,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -185,166 +187,27 @@ fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Mo
         }
 }
 
-private const val SUN_SHADER = """
-uniform float2 size;
-uniform float time;
-uniform float energy;
-uniform float4 sky;
-uniform float4 ground;
-uniform float4 horizon;
-uniform float4 sun;
-uniform float4 tint;
-
-half4 main(float2 p) {
-    // Unidades de altura: o sol fica redondo em qualquer proporção de tela.
-    float2 uv = p / size.y;
-    float aspect = size.x / size.y;
-    float2 center = float2(aspect * 0.74, 0.02);
-    float2 dir = uv - center;
-    float d = length(dir);
-    float v = p.y / size.y;
-
-    // Céu: do tom do horizonte (perto do sol) até a noite na base.
-    float3 color = mix(sky.rgb, ground.rgb, smoothstep(0.0, 0.85, v));
-    float warmth = exp(-d * 2.4);
-    color = mix(color, horizon.rgb, clamp(warmth * 0.7, 0.0, 1.0));
-    // Um toque da cor da capa no halo, para o sol "conversar" com a música.
-    color = mix(color, tint.rgb, clamp(exp(-d * 1.4) * 0.16, 0.0, 1.0));
-
-    // Raios lentos que giram em volta do sol e pulsam com os graves.
-    float angle = atan(dir.y, dir.x);
-    float rays = 0.5 + 0.5 * sin(angle * 11.0 + time * 0.22) * sin(angle * 6.0 - time * 0.15);
-    float rayMask = exp(-d * 2.0) * smoothstep(0.07, 0.25, d);
-    color += sun.rgb * rays * rayMask * (0.08 + energy * 0.1);
-
-    // Coroa e disco.
-    float radius = 0.075 + energy * 0.006;
-    float corona = exp(-max(d - radius, 0.0) * 11.0);
-    color = mix(color, sun.rgb, clamp(corona * 0.6, 0.0, 1.0));
-    float disc = smoothstep(radius + 0.006, radius - 0.006, d);
-    color = mix(color, float3(1.0, 0.96, 0.86), disc);
-
-    // Ondulação de calor muito sutil no ar perto do sol.
-    color += 0.012 * sin(v * 60.0 + time * 0.8) * warmth;
-    return half4(color, 1.0);
-}
-"""
-
-/** Tons do céu solar para cada tema. */
-private class SunPalette(val sky: Color, val ground: Color, val horizon: Color, val sun: Color)
-
-private val DarkSun = SunPalette(
-    sky = Color(0xFF2A1238),
-    ground = Color(0xFF0B0816),
-    horizon = Color(0xFFE2603A),
-    sun = Color(0xFFFFB547),
-)
-
-private val LightSun = SunPalette(
-    sky = Color(0xFFFFD9B8),
-    ground = Color(0xFFFFF4EA),
-    horizon = Color(0xFFFFA25E),
-    sun = Color(0xFFFFE2A3),
-)
-
-/**
- * O sol de fundo do app: disco no alto, coroa, raios girando devagar e céu de pôr do sol.
- * Só se move com música tocando e o app na frente; parado, é desenhado uma vez.
- */
+/** Fundo do app: cor lisa do tema, sem céu nem brilho. */
 @Composable
-fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): Modifier {
-    val palette = if (dark) DarkSun else LightSun
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return staticSun(palette)
-    val shader = remember { RuntimeShader(SUN_SHADER) }
-    val brush = remember(shader) { ShaderBrush(shader) }
-    return drawWithCache {
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("sky", palette.sky.red, palette.sky.green, palette.sky.blue, 1f)
-        shader.setFloatUniform("ground", palette.ground.red, palette.ground.green, palette.ground.blue, 1f)
-        shader.setFloatUniform("horizon", palette.horizon.red, palette.horizon.green, palette.horizon.blue, 1f)
-        shader.setFloatUniform("sun", palette.sun.red, palette.sun.green, palette.sun.blue, 1f)
-        onDrawBehind {
-            motion.tick.longValue
-            shader.setFloatUniform("time", motion.time)
-            shader.setFloatUniform("energy", motion.bass)
-            shader.setFloatUniform("tint", colors.accent.red, colors.accent.green, colors.accent.blue, 1f)
-            drawRect(brush)
-        }
-    }
-}
-
-/** Sol sem shader (Android 12): céu em degradê, halo e disco. */
-private fun Modifier.staticSun(palette: SunPalette): Modifier = drawBehind {
-    drawRect(Brush.verticalGradient(listOf(palette.sky, palette.ground), endY = size.height * 0.85f))
-    val center = Offset(0f, size.height * 0.02f)
-    // Mesma posição do shader: 74% da largura medida em alturas de tela.
-    val sunX = size.width * 0.74f
-    val halo = size.height * 0.45f
-    drawCircle(
-        Brush.radialGradient(listOf(palette.horizon.copy(alpha = 0.7f), Color.Transparent), Offset(sunX, center.y), halo),
-        halo,
-        Offset(sunX, center.y),
-    )
-    val disc = size.height * 0.075f
-    drawCircle(
-        Brush.radialGradient(listOf(palette.sun, Color.Transparent), Offset(sunX, center.y), disc * 2.2f),
-        disc * 2.2f,
-        Offset(sunX, center.y),
-    )
-    drawCircle(Color(0xFFFFF5DC), disc, Offset(sunX, center.y))
-}
+fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): Modifier =
+    background(if (dark) Night else Mist)
 
 /** A capa atual, para o fundo desfocado do player. */
 val LocalArtwork = compositionLocalOf<Bitmap?> { null }
 
 /**
- * Fundo do player: a própria capa, ampliada e bem desfocada, com a malha de cor
- * animada por cima e um véu escuro para o texto ficar legível.
+ * Fundo do player: a cor da capa, bem escura e lisa. Sem desfoque da imagem nem brilhos.
  */
 @Composable
 fun ArtBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val artwork = LocalArtwork.current
     val colors = LocalArtColors.current
-    val motion = LocalMotion.current
-    Box(modifier.fillMaxSize().background(Color(0xFF0A0A14))) {
-        if (artwork != null) {
-            Crossfade(artwork, animationSpec = tween(700), label = "backdrop") { bitmap ->
-                Image(
-                    bitmap.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.6f
-                            scaleY = 1.6f
-                        }
-                        .blur(90.dp, BlurredEdgeTreatment.Unbounded),
-                )
-            }
-            // O sol atravessa a capa desfocada, como luz atrás de um vitral.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = 0.42f }
-                    .solarBackground(colors, dark = true, motion = motion),
-            )
-        } else {
-            Box(Modifier.fillMaxSize().solarBackground(colors, dark = true, motion = motion))
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Black.copy(alpha = 0.18f),
-                            Color.Black.copy(alpha = 0.32f),
-                            Color.Black.copy(alpha = 0.62f),
-                        ),
-                    ),
-                ),
-        )
+    val base = Color(0xFF141210)
+    val tinted = Color(
+        red = base.red + (colors.accent.red - base.red) * 0.16f,
+        green = base.green + (colors.accent.green - base.green) * 0.16f,
+        blue = base.blue + (colors.accent.blue - base.blue) * 0.16f,
+    )
+    Box(modifier.fillMaxSize().background(tinted)) {
         content()
     }
 }
@@ -364,29 +227,28 @@ fun Modifier.aurora(colors: ArtColors, base: Color): Modifier = drawBehind {
     glow(colors.third.copy(alpha = 0.18f), Offset(size.width * 0.2f, size.height), size.width * 0.8f)
 }
 
-/** Ondas finas que respondem a graves, médios e agudos. */
+/** Barras finas de espectro: graves à esquerda, agudos à direita, altura mínima quando parado. */
 fun Modifier.soundWave(motion: Motion, color: Color, strokeWidth: Float = 2f): Modifier = drawWithCache {
-    val path = Path()
-    val stroke = Stroke(width = strokeWidth.dp.toPx())
-    val step = 4.dp.toPx()
+    val gap = 3.dp.toPx()
+    val barWidth = (strokeWidth + 1f).dp.toPx()
     onDrawBehind {
         motion.tick.longValue
+        val count = ((size.width + gap) / (barWidth + gap)).toInt().coerceAtLeast(3)
         val bands = floatArrayOf(motion.bass, motion.mid, motion.treble)
-        val middle = size.height / 2
-        bands.forEachIndexed { layer, energy ->
-            val amplitude = size.height * 0.42f * (0.08f + energy)
-            // rewind mantém o buffer alocado entre quadros.
-            path.rewind()
-            var x = 0f
-            while (x <= size.width) {
-                val progress = x / size.width
-                val envelope = sin(PI * progress).toFloat()
-                val wave = sin(progress * 2 * PI * (1.5 + layer) + motion.time * (1.4 + layer * 0.8)).toFloat()
-                val y = middle + amplitude * envelope * wave
-                if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                x += step
-            }
-            drawPath(path, color.copy(alpha = 0.7f - layer * 0.2f), style = stroke)
+        for (i in 0 until count) {
+            val position = i / (count - 1f) * 2f
+            val low = position.toInt().coerceIn(0, 1)
+            val mix = position - low
+            val energy = bands[low] * (1f - mix) + bands[low + 1] * mix
+            val ripple = 0.55f + 0.45f * sin(motion.time * 3f + i * 0.9f).toFloat()
+            val h = (size.height * (0.1f + 0.9f * energy * ripple)).coerceIn(barWidth, size.height)
+            val x = i * (barWidth + gap)
+            drawRoundRect(
+                color.copy(alpha = 0.85f),
+                topLeft = Offset(x, (size.height - h) / 2f),
+                size = Size(barWidth, h),
+                cornerRadius = CornerRadius(barWidth / 2f),
+            )
         }
     }
 }

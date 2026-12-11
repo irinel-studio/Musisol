@@ -37,8 +37,8 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 
 /** Raio externo 28 = capa 20 + espaçamento 8 (raios concêntricos). */
-private val Outer = 28.dp
-private val Inner = 20.dp
+private val Outer = 20.dp
+private val Inner = 12.dp
 
 @Composable
 fun MiniPlayer(
@@ -65,7 +65,6 @@ fun MiniPlayer(
         modifier
             .fillMaxWidth()
             .glass(haze, RoundedCornerShape(Outer))
-            .then(if (motion.intensity > 0f) Modifier.soundWave(motion, accent.copy(alpha = 0.3f), 1.5f) else Modifier)
             .pointerInput(onExpand) {
                 var dragged = 0f
                 detectVerticalDragGestures(
@@ -119,7 +118,7 @@ fun MiniPlayer(
                 .height(3.dp)
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2)
-                    drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = radius)
+                    drawRoundRect(Color.Gray.copy(alpha = 0.3f), cornerRadius = radius)
                     drawRoundRect(
                         accent,
                         topLeft = Offset.Zero,

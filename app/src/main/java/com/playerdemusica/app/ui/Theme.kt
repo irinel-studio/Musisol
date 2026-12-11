@@ -13,25 +13,25 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.playerdemusica.app.data.ThemeMode
 
-val Night = Color(0xFF0B0816)
-val Mist = Color(0xFFFFF4EA)
-val Violet = Color(0xFF8B5CF6)
-val Rose = Color(0xFFFF5C7A)
-val SunOrange = Color(0xFFFF7A3D)
-val Amber = Color(0xFFFFB547)
+val Night = Color(0xFF141210)
+val Mist = Color(0xFFF5F0E6)
+val Ember = Color(0xFFEE9B4D)
+val Terracotta = Color(0xFFB8461B)
+val Amber = Ember
 
 /** Raios concêntricos: externo = interno + espaçamento. Use [inside] para o raio de dentro. */
 object Radii {
-    val inner = 16.dp
-    val card = 24.dp
-    val row = 14.dp
-    val bar = 32.dp
+    val inner = 10.dp
+    val card = 16.dp
+    val row = 10.dp
+    val bar = 22.dp
     val pill = 50.dp
 
     /** Raio do elemento interno que fica a [gap] da borda de um contorno de raio [outer]. */
@@ -52,48 +52,51 @@ object Motion3 {
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
 private val DarkColors = darkColorScheme(
-    primary = Amber,
+    primary = Ember,
     onPrimary = Color(0xFF2A1400),
-    secondary = Rose,
+    secondary = Color(0xFFD9B98C),
     background = Night,
     surface = Night,
-    surfaceVariant = Color(0xFF241A33),
-    onSurface = Color(0xFFFFF6EE),
-    onSurfaceVariant = Color(0xFFC2B4C9),
-    outline = Color(0x33FFFFFF),
+    surfaceVariant = Color(0xFF26221E),
+    onSurface = Color(0xFFF3ECE1),
+    onSurfaceVariant = Color(0xFFA89E92),
+    outline = Color(0x24FFFFFF),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFD9622B),
+    primary = Terracotta,
     onPrimary = Color.White,
-    secondary = Color(0xFFD9466A),
+    secondary = Color(0xFF7A5A3A),
     background = Mist,
     surface = Mist,
-    surfaceVariant = Color(0xFFFBE3D3),
-    onSurface = Color(0xFF2A1410),
-    onSurfaceVariant = Color(0xFF7A5A55),
-    outline = Color(0x22000000),
+    surfaceVariant = Color(0xFFEAE2D3),
+    onSurface = Color(0xFF1C1814),
+    onSurfaceVariant = Color(0xFF6B6157),
+    outline = Color(0x1F000000),
 )
 
 private val AppTypography = Typography().let { base ->
     base.copy(
         displaySmall = base.displaySmall.copy(
-            fontSize = 34.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.8).sp,
+            fontFamily = FontFamily.Serif,
+            fontSize = 36.sp,
+            lineHeight = 42.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.6).sp,
         ),
         headlineMedium = base.headlineMedium.copy(
+            fontFamily = FontFamily.Serif,
             fontSize = 28.sp,
             lineHeight = 34.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.5).sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.3).sp,
         ),
         headlineSmall = base.headlineSmall.copy(
+            fontFamily = FontFamily.Serif,
             fontSize = 24.sp,
             lineHeight = 30.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.4).sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.2).sp,
         ),
         titleLarge = base.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
         titleMedium = base.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
@@ -120,7 +123,7 @@ private val AppTypography = Typography().let { base ->
 val LocalIsDark = staticCompositionLocalOf { true }
 
 /** Cores da capa atual, para destaques que acompanham a música. */
-val LocalArtColors = compositionLocalOf { ArtColors(Amber, Rose, Violet) }
+val LocalArtColors = compositionLocalOf { ArtColors(Ember, Color(0xFFD9B98C), Color(0xFF8A7F72)) }
 
 @Composable
 fun isDark(mode: ThemeMode): Boolean = when (mode) {

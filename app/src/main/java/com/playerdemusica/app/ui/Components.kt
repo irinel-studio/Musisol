@@ -169,13 +169,13 @@ fun PillButton(
 ) {
     val accent = LocalArtColors.current.accent
     val shape = RoundedCornerShape(Radii.pill)
-    val content = if (primary) Color(0xFF0C0A1E) else MaterialTheme.colorScheme.onSurface
+    val content = if (primary) Color(0xFF1C1814) else MaterialTheme.colorScheme.onSurface
     Row(
         modifier
             .height(48.dp)
             .then(
                 if (primary) {
-                    Modifier.clip(shape).background(accent.copy(alpha = 0.95f).compositeOverWhite(0.25f))
+                    Modifier.clip(shape).background(accent)
                 } else {
                     Modifier.frost(shape)
                 },
@@ -215,7 +215,7 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
         val slide by animateFloatAsState(selected.toFloat(), Motion3.snappy(), label = "segment")
         val segmentPx = with(LocalDensity.current) { width.toPx() }
         // Indicador a 4 dp da borda do trilho de 40 dp (raio 20 na prática): 20 - 4 = 16, concêntrico.
-        val indicatorShape = RoundedCornerShape(Radii.inner)
+        val indicatorShape = RoundedCornerShape(Radii.row)
         Box(
             Modifier
                 .graphicsLayer { translationX = slide * segmentPx }
@@ -228,7 +228,7 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
                     .fillMaxSize()
                     .clip(indicatorShape)
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), indicatorShape),
+                    .border(0.75.dp, Color.Transparent, indicatorShape),
             )
         }
         // As opções ocupam a altura toda do trilho: a área de toque fica com 40 dp.

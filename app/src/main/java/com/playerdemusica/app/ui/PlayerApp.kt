@@ -84,7 +84,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Effects
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 /** Altura reservada para o mini-player e a barra inferior. */
@@ -188,7 +187,6 @@ fun PlayerApp(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .hazeSource(state = haze)
                                 .solarBackground(colors, dark, motion)
                                 .statusBarsPadding(),
                         ) {
@@ -355,8 +353,8 @@ private fun Sheet(visible: Boolean, content: @Composable () -> Unit) {
 private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section) -> Unit) {
     val accent = LocalArtColors.current.accent
     val barShape = RoundedCornerShape(Radii.bar)
-    // Indicador interno: 32 - 6 de espaçamento = 26 (raios concêntricos).
-    val indicatorShape = RoundedCornerShape(26.dp)
+    // Indicador interno: 22 - 6 de espaçamento = 16 (raios concêntricos).
+    val indicatorShape = RoundedCornerShape(16.dp)
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -377,12 +375,7 @@ private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section
                 .width(itemWidth)
                 .fillMaxHeight()
                 .clip(indicatorShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f)),
-                    ),
-                )
-                .border(0.75.dp, Color.White.copy(alpha = 0.2f), indicatorShape),
+                .background(accent.copy(alpha = 0.16f)),
         )
         Row(Modifier.fillMaxSize()) {
             Section.entries.forEach { section ->
@@ -436,13 +429,11 @@ private fun Welcome(onAllow: () -> Unit) {
             Modifier
                 .enter(0, entering)
                 .size(128.dp)
-                .shadow(48.dp, CircleShape, ambientColor = colors.accent, spotColor = colors.accent)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(colors.accent, colors.second)))
-                .frost(CircleShape, strength = 0.6f),
+                .clip(RoundedCornerShape(Radii.card))
+                .background(colors.accent),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+            Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = Color(0xFF1C1814), modifier = Modifier.size(56.dp))
         }
         Text(
             "Musisol",

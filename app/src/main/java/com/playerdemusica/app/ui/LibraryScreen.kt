@@ -259,7 +259,7 @@ private fun SortControl(labels: List<String>, selected: Int, descending: Boolean
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(Radii.card),
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ) {
             DropdownMenuItem(

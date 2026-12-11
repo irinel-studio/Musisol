@@ -284,7 +284,7 @@ private fun TrackMenu(track: Track, playlistId: Long?, expanded: Boolean, onDism
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Radii.card),
         containerColor = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         val library by viewModel.library.collectAsStateWithLifecycle()
@@ -353,15 +353,14 @@ fun CollectionScreen(
                     Spacer(Modifier.weight(1f))
                     menu?.invoke()
                 }
-                val shape: Shape = if (round) CircleShape else RoundedCornerShape(28.dp)
+                val shape: Shape = if (round) CircleShape else RoundedCornerShape(Radii.card)
                 val artwork by rememberArtwork(tracks.firstOrNull()?.art, sizePx = 700)
                 Artwork(
                     artwork,
                     shape,
                     Modifier
                         .enter(0, entering)
-                        .size(220.dp)
-                        .shadow(32.dp, shape, ambientColor = accent, spotColor = accent),
+                        .size(220.dp),
                 )
                 Text(
                     title,
@@ -472,7 +471,7 @@ fun AlbumGrid(albums: List<Group>, bottomPadding: PaddingValues, onOpen: (Group)
                 val artwork by rememberArtwork(album.tracks.first().art, sizePx = 420)
                 Artwork(
                     artwork,
-                    RoundedCornerShape(22.dp),
+                    RoundedCornerShape(Radii.card),
                     Modifier.fillMaxWidth().aspectRatio(1f),
                 )
                 TwoLines(album.name, album.subtitle, Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp))

@@ -109,7 +109,7 @@ fun rememberArtwork(source: ArtSource?, sizePx: Int): State<Bitmap?> {
 data class ArtColors(val accent: Color, val second: Color, val third: Color)
 
 /** Sem música tocando: as cores do pôr do sol. */
-private val DefaultColors = ArtColors(Amber, Rose, Violet)
+private val DefaultColors = ArtColors(Ember, Color(0xFFD9B98C), Color(0xFF8A7F72))
 
 @Composable
 fun rememberArtColors(artwork: Bitmap?): ArtColors {
@@ -122,9 +122,9 @@ fun rememberArtColors(artwork: Bitmap?): ArtColors {
                 fun pick(vararg swatches: Palette.Swatch?, fallback: Color) =
                     swatches.firstOrNull { it != null }?.let { Color(it.rgb) } ?: fallback
                 ArtColors(
-                    accent = pick(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.dominantSwatch, fallback = Amber),
+                    accent = pick(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.dominantSwatch, fallback = Ember),
                     second = pick(palette.darkVibrantSwatch, palette.mutedSwatch, palette.dominantSwatch, fallback = DefaultColors.second),
-                    third = pick(palette.lightMutedSwatch, palette.lightVibrantSwatch, palette.vibrantSwatch, fallback = Violet),
+                    third = pick(palette.lightMutedSwatch, palette.lightVibrantSwatch, palette.vibrantSwatch, fallback = Color(0xFF8A7F72)),
                 )
             }
         }
@@ -141,7 +141,7 @@ fun Artwork(bitmap: Bitmap?, shape: Shape, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF3A3170), Color(0xFF141832))))
+            .background(Color(0xFF2A2622))
             // Contorno quase invisível: dá acabamento a capas claras sobre fundo claro.
             .border(0.75.dp, Color.White.copy(alpha = 0.1f), shape),
         contentAlignment = Alignment.Center,

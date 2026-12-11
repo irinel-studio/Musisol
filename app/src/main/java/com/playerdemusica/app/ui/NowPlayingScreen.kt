@@ -159,7 +159,7 @@ fun NowPlayingScreen(
                             .padding(vertical = 20.dp)
                             .aspectRatio(1f),
                     ) {
-                        val shape = RoundedCornerShape(32.dp)
+                        val shape = RoundedCornerShape(Radii.card)
                         Crossfade(artwork, animationSpec = tween(400), label = "art") { bitmap ->
                             Artwork(
                                 bitmap,
@@ -218,7 +218,7 @@ fun NowPlayingScreen(
             PlainIconButton(R.drawable.ic_previous, "Anterior", size = 64.dp, iconSize = 34.dp) {
                 player.seekToPrevious()
             }
-            PlayButton(state.playing, colors.accent, Color(0xFF0A0A14)) { player.togglePlayback() }
+            PlayButton(state.playing, colors.accent, Color(0xFF141210)) { player.togglePlayback() }
             PlainIconButton(R.drawable.ic_next, "Próxima", size = 64.dp, iconSize = 34.dp) {
                 player.seekToNext()
             }
@@ -265,7 +265,6 @@ private fun PlayButton(playing: Boolean, accent: Color, iconColor: Color, onClic
     Box(
         Modifier
             .size(78.dp)
-            .shadow(28.dp, CircleShape, ambientColor = accent, spotColor = accent)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface)
             .pressable(onClick, label = if (playing) "Pausar" else "Tocar", pressedScale = 0.9f, haptic = true),
@@ -294,7 +293,7 @@ private fun HeartButton(favorite: Boolean, onClick: () -> Unit) {
         MorphIcon(
             if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
             if (favorite) "Favorita" else "Não favorita",
-            tint = if (favorite) Color(0xFFFF5C8A) else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (favorite) Color(0xFFE5574B) else MaterialTheme.colorScheme.onSurfaceVariant,
             size = 26.dp,
             modifier = Modifier.graphicsLayer {
                 val extra = 1f + 0.15f * bump * (1f - bump) * 4f
@@ -453,7 +452,7 @@ private fun SeekBar(state: NowPlaying, player: Player, accent: Color) {
                     .fillMaxWidth(fraction)
                     .height(thickness)
                     .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(accent, track))),
+                    .background(accent),
             )
         }
         Row(Modifier.fillMaxWidth()) {

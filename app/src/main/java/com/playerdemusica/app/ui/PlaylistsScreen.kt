@@ -153,11 +153,11 @@ private fun SmartTile(entry: ListEntry, modifier: Modifier, onClick: () -> Unit)
         Box(
             Modifier
                 .size(40.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(entry.colors)),
+                .clip(RoundedCornerShape(Radii.row))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(entry.icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(painterResource(entry.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         }
         Column {
             Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -199,7 +199,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                     DropdownMenu(
                         expanded = menu,
                         onDismissRequest = { menu = false },
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(Radii.card),
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     ) {
                         DropdownMenuItem(

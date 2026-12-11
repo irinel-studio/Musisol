@@ -10,7 +10,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.9.0); `versionCode` vem do número da build.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.10.0); `versionCode` vem do número da build.
 - Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
 
 ## Regras que não podem ser quebradas
@@ -56,7 +56,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 
 ## Estado e pendências
 
-- Última versão verde: 0.9.0 (redesenho solar, ajustes completos, animações). Nada testado em aparelho ainda.
+- Versão 0.10.0: visual "papel e tinta" (superfícies planas, serifa nos títulos, um só destaque, sem brilhos); aguardando build. Nada testado em aparelho ainda.
 - Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
 - Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

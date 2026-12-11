@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Chave única do app. Fica fora do repositório; a build recebe por variáveis de ambiente.
+val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_FILE")
+val keystorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+
 android {
     namespace = "com.playerdemusica.app"
     compileSdk {
@@ -15,8 +19,21 @@ android {
         applicationId = "com.playerdemusica.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
+        // Cresce a cada build, para o Android aceitar a atualização.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.1.0"
+    }
+
+    if (keystorePath != null) {
+        val fixed = signingConfigs.create("fixed") {
+            storeFile = file(keystorePath)
+            storePassword = keystorePassword
+            keyAlias = "playerdemusica"
+            keyPassword = keystorePassword
+        }
+        buildTypes.getByName("debug") {
+            signingConfig = fixed
+        }
     }
 
     buildFeatures {

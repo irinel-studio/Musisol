@@ -10,6 +10,15 @@ A build roda no GitHub Actions a cada envio de código.
 2. Entre na execução mais recente de **Build APK**.
 3. Baixe o artefato **PlayerDeMusica-debug** e instale o APK no celular.
 
-Cada execução assina o APK de debug com uma chave nova. Para instalar uma versão
-sobre a outra, será preciso configurar uma chave fixa como segredo do repositório;
-até lá, desinstale a versão anterior antes.
+## Chave de assinatura
+
+Todos os APKs são assinados com uma única chave, para uma versão instalar sobre a
+outra. Para criá-la (ou reenviá-la ao GitHub), execute na pasta do projeto:
+
+```powershell
+.\scripts\criar-chave.ps1
+```
+
+A chave fica em `Documentos\PlayerDeMusica-chave`, fora do repositório. Guarde uma
+cópia dela e da senha: sem os dois, não é possível atualizar o app instalado.
+Sem a chave configurada, a build compila o código mas não publica APK.

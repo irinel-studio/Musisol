@@ -373,6 +373,8 @@ class PlaybackService : MediaLibraryService() {
                         edit.apply()
                     }
                 }
+                // Pausado não há o que guardar; volta quando tocar de novo.
+                if (!player.playWhenReady && player.playbackState == Player.STATE_READY) break
                 delay(2_000)
             }
         }

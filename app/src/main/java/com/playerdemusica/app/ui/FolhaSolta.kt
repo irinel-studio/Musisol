@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -20,10 +19,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
+/** Desenhada uma vez só: abrir uma tela não refaz o pergaminho. */
+private val papelDaFolha by lazy { pergaminho() }
+
 /** Uma folha de pergaminho sobre o couro: a moldura das telas que não são capítulos. */
 @Composable
 fun FolhaSolta(content: @Composable () -> Unit) {
-    val papel = remember { pergaminho() }
     PlayerTheme(dark = false) {
         Box(
             Modifier
@@ -37,7 +38,7 @@ fun FolhaSolta(content: @Composable () -> Unit) {
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawImage(
-                    papel,
+                    papelDaFolha,
                     dstSize = IntSize(size.width.toInt(), size.height.toInt()),
                     filterQuality = FilterQuality.Low,
                 )

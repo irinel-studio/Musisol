@@ -10,7 +10,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.15.0); `versionCode` vem do número da build.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.16.0); `versionCode` vem do número da build.
 - Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
 
 ## Regras que não podem ser quebradas
@@ -36,14 +36,14 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
   `MusicRepository`, `UserDatabase` (favoritas, playlists, contagens, correções, letras), `AppSettings`.
 - `data/meta/`: busca online (Deezer → iTunes → MusicBrainz), `NameCleaner`, `ArtworkStore`, `TagFiles` (TagLib).
 - `data/lyrics/`: parser LRC e `LyricsRepository` (salva, embutida, pasta .lrc, LRCLIB).
-- `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, timer, fade, equalizador,
-  retomada, widget, Android Auto), `AudioLevels` (análise do som para os efeitos).
-- `ui/`: `Theme.kt` (paleta solar, `Radii`, `Motion3`), `Glass.kt` (`glass` com desfoque para o que flutua,
-  `frost` sem desfoque para o conteúdo), `Effects.kt` (céu e sol planos, `ArtBackdrop`, espectro, `Motion`), `SunArc.kt` (sol do progresso no player),
-  `Components.kt` (`pressable`, `enter`, `Segmented`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
+- `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, temporizador, fade, trecho repetido, áudios longos,
+  fila que continua, retomada, widget, Android Auto), `SoundController` (dez faixas, limitador, volume extra, ambiente),
+  `AudioLevels` (análise do som, equilíbrio e mono).
+- `ui/`: `Theme.kt` (pergaminho e noite, `Radii`, `Motion3`), `FolhaSolta.kt` (moldura das telas fora da biblioteca),
+  `Effects.kt` (`Motion`), `Components.kt` (`pressable`, `enter`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
   Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt`/`Dobra.kt` (virada), `Pergaminho.kt` (texturas e pixel), `Capa.kt`. Player: `NowPlayingScreen.kt`, `Paisagem.kt`.
-- `ui/SettingsScreen.kt`: busca + seis categorias (Reprodução, Som, Fone e carro, Biblioteca, Aparência, Dados e privacidade);
-  opções novas em `AppPrefs` (seek, Anterior, velocidade, tom, ReplayGain, retomar no fone, reduzir movimento).
+- `ui/SettingsScreen.kt`: busca + sete capítulos; opção simples nova = campo em `AppPrefs` + chave em `AppSettings.Ajuste`
+  + leitura em `values` + `viewModel.set(chave, valor)`.
 - `TrackRows.kt` tem `ListEmptyState` (estado vazio padrão); `LibraryScreen.kt` tem a ordenação (só na sessão da tela).
 
 ## Padrões de design
@@ -52,8 +52,6 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Biblioteca é um grimório de pergaminho (página que dobra, fitas, capitulares, selo de cera); player é uma
   paisagem em pixel emoldurada, que vai do amanhecer ao eclipse; controles são armas, lâmina e inventário.
 - Fontes: Cinzel (títulos) e EB Garamond (texto), em `docs/mockups/fontes/`.
-- O código atual ainda usa o visual antigo (`Glass.kt`, `Effects.kt`, biblioteca Haze):
-  remover conforme cada tela for reescrita. Nada novo de vidro.
 - Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind` (via `Motion.tick`).
 - Animações e análise de áudio param com o app em segundo plano ou pausado.
 - Alvos de toque de no mínimo 40 dp; textos em português do Brasil, com acento.
@@ -61,9 +59,9 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 
 ## Estado e pendências
 
-- Trabalho na `main`. 0.15.0: grimório e player prontos; busca, fila, equalizador e ajustes ainda no visual antigo.
-  Ordem, uma parte por versão: grimório, player, demais abas, ajustes existentes, ajustes novos (selo NOVO
-  na amostra). O usuário testa no aparelho.
+- Trabalho na `main`. 0.16.0: todas as telas no visual do grimório; nada testado em aparelho ainda (o usuário testa).
+- Na amostra e ainda não feito: emendar uma música na outra (crossfade), várias filas, estrelas, tocar ao ligar o
+  carro, dois cliques no fone, segurar volume, despertar com música.
 - Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
 - Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

@@ -2,11 +2,13 @@ package com.playerdemusica.app.ui
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -94,5 +96,8 @@ val LocalArtColors = compositionLocalOf { ArtColors(Ember, Color(0xFFD9B98C), Co
 /** [dark] é a noite do player; sem ele, o pergaminho do livro. */
 @Composable
 fun PlayerTheme(dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Noite else Papel, typography = Letras, content = content)
+    val cores = if (dark) Noite else Papel
+    MaterialTheme(colorScheme = cores, typography = Letras) {
+        CompositionLocalProvider(LocalContentColor provides cores.onSurface, content = content)
+    }
 }

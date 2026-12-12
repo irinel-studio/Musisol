@@ -682,7 +682,7 @@ private fun opcoes(library: Library): List<Opcao> {
             chave = chave(prefs.keepAwake) { viewModel.set(Ajuste.KEEP_AWAKE, it) },
         ),
         Opcao(
-            a, "Abrir o livro ao iniciar", "A capa de couro, uma vez por dia.", "capa abertura",
+            a, "Abrir o livro ao iniciar", "A capa de couro se abre quando o app é aberto.", "capa abertura",
             chave = chave(prefs.coverOnStart) {
                 context.getSharedPreferences("grimorio", Context.MODE_PRIVATE).edit().putBoolean("capa", it).apply()
                 viewModel.set(Ajuste.COVER_ON_START, it)

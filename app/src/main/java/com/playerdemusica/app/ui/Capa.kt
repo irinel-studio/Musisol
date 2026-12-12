@@ -34,20 +34,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** O livro fechado, que se abre na primeira vez que o app é aberto no dia. */
+/** O livro fechado, que se abre toda vez que o app é aberto. */
 @Composable
 internal fun CapaDeCouro() {
     val context = LocalContext.current
     val preferencias = remember { context.getSharedPreferences("grimorio", Context.MODE_PRIVATE) }
     var fechada by rememberSaveable {
-        mutableStateOf(
-            preferencias.getBoolean("capa", true) &&
-                preferencias.getLong("aberto_em", -1L) != LocalDate.now().toEpochDay(),
-        )
+        mutableStateOf(preferencias.getBoolean("capa", true))
     }
     if (!fechada || LocalMotionReduced.current) return
 
@@ -58,7 +54,6 @@ internal fun CapaDeCouro() {
 
     suspend fun abrir() {
         abertura.animateTo(1f, tween(850, easing = CubicBezierEasing(0.6f, 0f, 0.3f, 1f)))
-        preferencias.edit().putLong("aberto_em", LocalDate.now().toEpochDay()).apply()
         fechada = false
     }
     LaunchedEffect(Unit) {

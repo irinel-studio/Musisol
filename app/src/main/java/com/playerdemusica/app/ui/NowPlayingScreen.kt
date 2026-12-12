@@ -1,361 +1,487 @@
 package com.playerdemusica.app.ui
 
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.playerdemusica.app.R
 import com.playerdemusica.app.playback.SLEEP_END_OF_TRACK
+import kotlin.math.min
 import kotlinx.coroutines.delay
 
+private val Pedra = Color(0xFF1D1A21)
+
+/** O player: uma gravura em pixel onde a música é um dia que termina em eclipse. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NowPlayingScreen(
     state: NowPlaying,
     player: Player,
-    artwork: Bitmap?,
-    colors: ArtColors,
-    background: Color,
     favorite: Boolean,
     onClose: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenEqualizer: () -> Unit,
-    modifier: Modifier,
-    artworkModifier: Modifier,
 ) {
     BackHandler(onBack = onClose)
     val viewModel = LocalLibrary.current
     val playback = LocalPlayback.current
     val motion = LocalMotion.current
-    var showLyrics by rememberSaveable { mutableStateOf(false) }
-    var showTimer by remember { mutableStateOf(false) }
+    val parado = LocalMotionReduced.current
+    var versos by rememberSaveable { mutableStateOf(false) }
+    var temporizador by remember { mutableStateOf(false) }
 
-    // Lidos só nas fases de layout e desenho, sem recompor a tela a cada quadro.
-    val scale = animateFloatAsState(
-        targetValue = if (state.playing) 1f else 0.82f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-        label = "artScale",
-    )
-    // Sobre a capa desfocada o texto é sempre claro, em qualquer tema.
-    PlayerTheme(dark = true) {
-    ArtBackdrop(modifier, showSun = false) {
+    val cenario = remember { Paisagem() }
+    var momento by remember { mutableFloatStateOf(0f) }
+    var quadro by remember { mutableIntStateOf(0) }
+    val volta = remember { Animatable(0f) }
+    var faixaAnterior by remember { mutableStateOf(state.mediaId) }
+    val tocando by rememberUpdatedState(state.playing)
+    val duracao by rememberUpdatedState(state.durationMs)
+    val ciclo by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val visivel = ciclo.isAtLeast(Lifecycle.State.RESUMED)
+
+    // Ao trocar de música o eclipse se desfaz e o dia volta até o amanhecer.
+    LaunchedEffect(state.mediaId) {
+        if (faixaAnterior != state.mediaId) {
+            faixaAnterior = state.mediaId
+            if (!parado) {
+                volta.snapTo(momento)
+                volta.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
+            }
+        }
+    }
+
+    // Um só relógio: 30 quadros por segundo enquanto há movimento; parado, só quando a posição muda.
+    LaunchedEffect(visivel, player, parado) {
+        var tempo = 0f
+        var ultimo = 0L
+        var grave = 0f
+        var pintado = -1f
+        while (visivel) {
+            val alvo = if (volta.isRunning) {
+                volta.value
+            } else if (duracao > 0) {
+                (player.currentPosition.toFloat() / duracao).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            if (!parado && (tocando || volta.isRunning)) {
+                withFrameNanos { agora ->
+                    if (agora - ultimo >= 33_000_000L) {
+                        tempo += if (ultimo == 0L) 0f else ((agora - ultimo) / 1e9f).coerceAtMost(0.1f)
+                        ultimo = agora
+                        grave = Paisagem.suavizar(grave, motion.bass * motion.intensity)
+                        momento = alvo
+                        cenario.pintar(alvo, tempo, grave)
+                        quadro++
+                    }
+                }
+            } else {
+                if (kotlin.math.abs(alvo - pintado) > 0.0005f) {
+                    momento = alvo
+                    cenario.pintar(alvo, tempo, 0f)
+                    quadro++
+                    pintado = alvo
+                }
+                ultimo = 0L
+                delay(200)
+            }
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
+            .background(Grimorio.Noite)
             // Impede que toques atravessem para a biblioteca.
-            .pointerInput(Unit) { detectTapGestures {} }
-            .pointerInput(onClose) {
-                var dragged = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onDragEnd = { if (dragged > 120.dp.toPx()) onClose() },
-                ) { _, amount -> dragged += amount }
-            }
-            .safeDrawingPadding()
-            .padding(horizontal = 24.dp),
+            .pointerInput(Unit) { detectTapGestures {} },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Alça: avisa que dá para arrastar para baixo.
         Box(
             Modifier
-                .padding(top = 8.dp, bottom = 4.dp)
-                .size(width = 38.dp, height = 5.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)),
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            GlassIconButton(R.drawable.ic_down, "Fechar player", size = 48.dp, onClick = onClose)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "Tocando de",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    state.album ?: "Sua biblioteca",
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
+                .weight(1f)
+                .fillMaxWidth()
+                .background(Pedra)
+                .pointerInput(onClose) {
+                    var arrastado = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { arrastado = 0f },
+                        onDragEnd = { if (arrastado > 90.dp.toPx()) onClose() },
+                    ) { _, quanto -> arrastado += quanto }
+                },
+        ) {
+            if (versos) {
+                PlayerTheme(dark = true) {
+                    LyricsPanel(
+                        state.trackId,
+                        player,
+                        state.playing,
+                        Modifier.fillMaxSize().background(Grimorio.Noite).statusBarsPadding().padding(top = 52.dp),
+                    )
+                }
+            } else {
+                Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Paisagem da música" }) {
+                    quadro // redesenha a cada quadro pintado, sem recompor
+                    // Preenche a largura; em telas baixas encolhe para a ponta do arco continuar visível.
+                    val escala = min(size.width / Paisagem.LARGURA, size.height / (Paisagem.PE - Paisagem.TOPO))
+                    val largura = (Paisagem.LARGURA * escala).toInt()
+                    val topo = (size.height - Paisagem.PE * escala).toInt()
+                    drawImage(
+                        cenario.imagem,
+                        srcSize = IntSize(Paisagem.LARGURA, Paisagem.PE),
+                        dstOffset = IntOffset((size.width.toInt() - largura) / 2, topo),
+                        dstSize = IntSize(largura, (Paisagem.PE * escala).toInt()),
+                        filterQuality = FilterQuality.None,
+                    )
+                }
+                Anuncio(state.mediaId, state.title, Modifier.align(Alignment.Center))
             }
-            GlassIconButton(R.drawable.ic_equalizer, "Equalizador", onClick = onOpenEqualizer)
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp)) {
+                BotaoDeCanto(R.drawable.ic_down, "Fechar player", onClose)
+                Box(Modifier.weight(1f))
+                BotaoDeCanto(R.drawable.ic_equalizer, "Equalizador", onOpenEqualizer)
+            }
         }
 
-        // Na letra o espaço é do texto; o arco volta com a capa.
-        if (!showLyrics) {
-            SunArc(state, player, colors.accent, Modifier.padding(top = 8.dp))
-        }
-
-        AnimatedContent(
-            targetState = showLyrics,
-            transitionSpec = {
-                (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.98f)) togetherWith
-                    (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f))
-            },
-            label = "lyrics",
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { lyrics ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (lyrics) {
-                    LyricsPanel(state.trackId, player, state.playing, Modifier.fillMaxSize())
-                } else {
-                    Box(
-                        artworkModifier
-                            .padding(vertical = 16.dp)
-                            .aspectRatio(1f),
-                    ) {
-                        val shape = RoundedCornerShape(Radii.card)
-                        Crossfade(artwork, animationSpec = tween(400), label = "art") { bitmap ->
-                            Artwork(
-                                bitmap,
-                                shape,
-                                Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        motion.tick.longValue
-                                        val pulse = if (state.playing) 1f + motion.bass * 0.03f else 1f
-                                        scaleX = scale.value * pulse
-                                        scaleY = scale.value * pulse
-                                        // Sombra firme sob a capa, para ela se destacar do fundo colorido.
-                                        shadowElevation = scale.value * 32.dp.toPx()
-                                        this.shape = shape
-                                        clip = true
-                                    }
-                                    // Borda de vidro: vem depois da camada, então acompanha a escala.
-                                    .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
-                            )
-                        }
-                    }
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp))
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        state.title,
+                        Modifier.basicMarquee(),
+                        style = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = Grimorio.Osso),
+                        maxLines = 1,
+                    )
+                    Text(
+                        state.artist,
+                        style = TextStyle(fontFamily = Texto, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = Grimorio.Cinza),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    Modifier.size(44.dp).pressable(
+                        { state.trackId?.let(viewModel::toggleFavorite) },
+                        label = if (favorite) "Remover das favoritas" else "Adicionar às favoritas",
+                        pressedScale = 0.8f,
+                        haptic = true,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline),
+                        contentDescription = null,
+                        tint = if (favorite) Color(0xFFC23A34) else Grimorio.Cinza,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
-        }
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    state.title,
-                    Modifier.basicMarquee(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 1,
-                )
-                Text(
-                    state.artist,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            HeartButton(favorite) { state.trackId?.let(viewModel::toggleFavorite) }
-        }
-
-        if (motion.intensity > 0f) {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(28.dp).soundWave(motion, colors.accent))
-        }
-
-        SeekBar(state, player, colors.accent)
-
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PlainIconButton(R.drawable.ic_previous, "Anterior", size = 64.dp, iconSize = 34.dp) {
-                player.seekToPrevious()
-            }
-            PlayButton(state.playing, colors.accent, Color(0xFF141210)) { player.togglePlayback() }
-            PlainIconButton(R.drawable.ic_next, "Próxima", size = 64.dp, iconSize = 34.dp) {
-                player.seekToNext()
-            }
-        }
-
-        val sleeping = playback.sleepAt > 0 || playback.sleepAtEndOfTrack
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .frost(RoundedCornerShape(Radii.pill))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Toggle(R.drawable.ic_shuffle, "Aleatório", state.shuffle, colors.accent) {
-                player.shuffleModeEnabled = !state.shuffle
-            }
-            Toggle(
-                if (state.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
-                when (state.repeatMode) {
-                    Player.REPEAT_MODE_ONE -> "Repetir uma"
-                    Player.REPEAT_MODE_ALL -> "Repetir todas"
-                    else -> "Repetição desligada"
+            Lamina(
+                momento = { momento },
+                onPosicao = { fracao ->
+                    if (state.durationMs > 0) {
+                        momento = fracao
+                        player.seekTo((fracao * state.durationMs).toLong())
+                    }
                 },
-                state.repeatMode != Player.REPEAT_MODE_OFF,
-                colors.accent,
-                player::cycleRepeat,
             )
-            Toggle(R.drawable.ic_lyrics, "Letra", showLyrics, colors.accent) { showLyrics = !showLyrics }
-            Toggle(R.drawable.ic_timer, "Temporizador", sleeping, colors.accent) { showTimer = true }
-            Toggle(R.drawable.ic_playlist, "Fila", false, colors.accent, onOpenQueue)
+            Tempos({ momento }, state.durationMs)
+
+            Row(
+                Modifier.fillMaxWidth().height(76.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Arma("Anterior", { player.seekToPrevious() }) {
+                    Espada(Modifier.size(90.dp, 48.dp).graphicsLayer { scaleX = -1f })
+                }
+                Arma(if (state.playing) "Pausar" else "Tocar", { player.togglePlayback() }) {
+                    Escudo(state.playing, Modifier.size(62.dp, 72.dp))
+                }
+                Arma("Próxima", { player.seekToNext() }) { Espada(Modifier.size(90.dp, 48.dp)) }
+            }
+
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Casa("Acaso", DADO, state.shuffle) { player.shuffleModeEnabled = !state.shuffle }
+                Casa(
+                    if (state.repeatMode == Player.REPEAT_MODE_ONE) "Uma só" else "Repetir",
+                    SERPENTE,
+                    state.repeatMode != Player.REPEAT_MODE_OFF,
+                    player::cycleRepeat,
+                )
+                Casa("Versos", ICONE_PERGAMINHO, versos) { versos = !versos }
+                val dormindo = playback.sleepAt > 0 || playback.sleepAtEndOfTrack
+                Casa(rotuloDoRepouso(playback.sleepAt, playback.sleepAtEndOfTrack), ICONE_AMPULHETA, dormindo) { temporizador = true }
+                Casa("Fila", LIVROS, false, onOpenQueue)
+            }
         }
-        SleepLabel(playback.sleepAt, playback.sleepAtEndOfTrack)
-        Box(Modifier.height(12.dp))
-    }
     }
 
-    if (showTimer) SleepTimerDialog { showTimer = false }
+    if (temporizador) PlayerTheme(dark = true) { SleepTimerDialog { temporizador = false } }
+}
+
+/** O nome da faixa surge grande, como o nome de um lugar novo, e some. */
+@Composable
+private fun Anuncio(faixa: String, titulo: String, modifier: Modifier) {
+    val vida = remember { Animatable(1f) }
+    var primeira by remember { mutableStateOf(true) }
+    LaunchedEffect(faixa) {
+        if (primeira) {
+            primeira = false
+            return@LaunchedEffect
+        }
+        vida.snapTo(0f)
+        vida.animateTo(1f, tween(2600))
+    }
+    Text(
+        titulo,
+        modifier.padding(horizontal = 32.dp).graphicsLayer {
+            val v = vida.value
+            alpha = (min(v / 0.2f, (1f - v) / 0.3f)).coerceIn(0f, 1f)
+        },
+        style = TextStyle(
+            fontFamily = Titulo,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 28.sp,
+            color = Grimorio.Osso,
+            shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 24f),
+        ),
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun BotaoDeCanto(icone: Int, descricao: String, onClick: () -> Unit) {
+    Box(Modifier.size(48.dp).pressable(onClick, label = descricao), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icone), contentDescription = descricao, tint = Grimorio.Osso, modifier = Modifier.size(24.dp))
     }
 }
 
 @Composable
-private fun PlayButton(playing: Boolean, accent: Color, iconColor: Color, onClick: () -> Unit) {
+private fun Arma(descricao: String, onClick: () -> Unit, desenho: @Composable () -> Unit) {
     Box(
-        Modifier
-            .size(78.dp)
-            .clip(CircleShape)
-            .background(accent)
-            .pressable(onClick, label = if (playing) "Pausar" else "Tocar", pressedScale = 0.9f, haptic = true),
+        Modifier.size(96.dp, 74.dp).pressable(onClick, label = descricao, pressedScale = 0.86f, haptic = true),
         contentAlignment = Alignment.Center,
     ) {
-        MorphIcon(
-            if (playing) R.drawable.ic_pause else R.drawable.ic_play,
-            if (playing) "Pausar" else "Tocar",
-            tint = iconColor,
-            size = 38.dp,
-            // O triângulo parece deslocado quando centrado na geometria.
-            modifier = Modifier.offset(x = if (playing) 0.dp else 2.dp),
-        )
+        desenho()
     }
 }
 
+/** A barra de progresso: uma lâmina que se enche de sangue do cabo até a ponta. */
 @Composable
-private fun HeartButton(favorite: Boolean, onClick: () -> Unit) {
-    val bump by animateFloatAsState(if (favorite) 1f else 0f, Motion3.bouncy(), label = "heart")
-    Box(
+private fun Lamina(momento: () -> Float, onPosicao: (Float) -> Unit) {
+    val posicionar by rememberUpdatedState(onPosicao)
+    var puxando by remember { mutableStateOf<Float?>(null) }
+    Canvas(
         Modifier
-            .size(48.dp)
-            .pressable(onClick, label = if (favorite) "Remover das favoritas" else "Adicionar às favoritas", pressedScale = 0.8f, haptic = true),
-        contentAlignment = Alignment.Center,
-    ) {
-        MorphIcon(
-            if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
-            if (favorite) "Favorita" else "Não favorita",
-            tint = if (favorite) Color(0xFFE5574B) else MaterialTheme.colorScheme.onSurfaceVariant,
-            size = 26.dp,
-            modifier = Modifier.graphicsLayer {
-                val extra = 1f + 0.15f * bump * (1f - bump) * 4f
-                scaleX = extra
-                scaleY = extra
+            .fillMaxWidth()
+            .height(40.dp)
+            .semantics { contentDescription = "Posição da música" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    fun fracao(x: Float) = ((x / size.width * 110f - 14f) / 95f).coerceIn(0f, 0.995f)
+                    val toque = awaitFirstDown()
+                    toque.consume()
+                    var valor = fracao(toque.position.x)
+                    puxando = valor
+                    while (true) {
+                        val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
+                        mudanca.consume()
+                        valor = fracao(mudanca.position.x)
+                        puxando = valor
+                        if (!mudanca.pressed) break
+                    }
+                    posicionar(valor)
+                    puxando = null
+                }
             },
-        )
+    ) {
+        val lado = size.width / 110f
+        val sobra = (size.height - 11 * lado) / 2f
+        fun peca(cor: Long, x: Int, y: Int, w: Int, h: Int) {
+            if (w > 0) drawRect(Color(cor), Offset(x * lado, sobra + y * lado), Size(w * lado, h * lado))
+        }
+        peca(0xFFC9A24E, 0, 3, 3, 5)
+        peca(0xFF5A3A22, 3, 4, 8, 3)
+        peca(0xFF7A5230, 4, 4, 1, 3)
+        peca(0xFF7A5230, 7, 4, 1, 3)
+        peca(0xFFC9A24E, 11, 0, 3, 11)
+        peca(0xFFF0D58A, 12, 1, 1, 9)
+        peca(0xFF565D69, 14, 3, 89, 5)
+        peca(0xFF98A1AE, 14, 4, 89, 2)
+        peca(0xFF565D69, 103, 4, 3, 3)
+        peca(0xFF98A1AE, 106, 5, 3, 1)
+        val n = ((puxando ?: momento()).coerceIn(0f, 1f) * 95).toInt()
+        peca(0xFF5E0C0F, 14, 3, min(n, 89), 5)
+        peca(0xFFB32A26, 14, 4, min(n, 89), 2)
+        peca(0xFFB32A26, 103, 4, min(n - 89, 6), 3)
+        val ponta = min(14 + n, 108)
+        peca(0xFFF6C453, ponta, 2, 1, 7)
+        peca(0xFFFFF0C0, ponta, 4, 1, 3)
     }
 }
 
 @Composable
-private fun Toggle(@DrawableRes icon: Int, description: String, active: Boolean, accent: Color, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .size(width = 52.dp, height = 50.dp)
-            .pressable(onClick, label = description, pressedScale = 0.85f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        MorphIcon(
-            icon,
-            description,
-            tint = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            size = 22.dp,
+private fun Tempos(momento: () -> Float, duracao: Long) {
+    // Recompõe só quando o segundo muda, não a cada quadro.
+    val passado by remember(duracao) { derivedStateOf { (momento() * duracao).toLong() / 1000 } }
+    val eclipse by remember { derivedStateOf { momento() > 0.9f } }
+    val estilo = TextStyle(fontFamily = Texto, fontSize = 14.sp, color = Grimorio.Cinza, fontFeatureSettings = "tnum")
+    Row(Modifier.fillMaxWidth()) {
+        Text(formatTime(passado * 1000), Modifier.weight(1f), style = estilo)
+        Text(
+            if (eclipse) "eclipse" else "-" + formatTime((duracao - passado * 1000).coerceAtLeast(0)),
+            style = estilo,
         )
-        val dot by animateDpAsState(if (active) 4.dp else 0.dp, Motion3.snappy(), label = "dot")
+    }
+}
+
+private val CORES_DOS_ITENS = mapOf(
+    'W' to 0xFFEEE5CF.toInt(), 'D' to 0xFF8D8576.toInt(), 'K' to 0xFF241A14.toInt(), 'G' to 0xFFD9B45C.toInt(),
+    'g' to 0xFF8A6A2A.toInt(), 'R' to 0xFFB32A26.toInt(), 'P' to 0xFFE4D0A0.toInt(), 'Y' to 0xFFF0C96A.toInt(),
+    'B' to 0xFF3A5A9A.toInt(),
+)
+private val DADO = listOf(
+    "..............", "....WWWWWWWW..", "...WWWWWWWWDW.", "..WWWWWWWWDDW.", "..KKKKKKKKDDW.", "..KWKWWWWKDDW.",
+    "..KWWWWWWKDDW.", "..KWWWKWWKDDW.", "..KWWWWWWKDD..", "..KWWWWKWKD...", "..KKKKKKKK....",
+)
+private val SERPENTE = listOf(
+    "..............", ".....GGGG.....", "...GGggggGG...", "..Gg......gG..", "..Gg......gGG.", ".Gg........RGG",
+    ".Gg.......GGG.", ".Gg........G..", "..Gg......gG..", "..Gg......gG..", "...GGggggGG...", ".....GGGG.....",
+)
+private val LIVROS = listOf(
+    "..............", "...RRRRRRRR...", "..RYRRRRRRRP..", "...RRRRRRRR...", "..GGGGGGGGG...", ".GYGGGGGGGGP..",
+    "..GGGGGGGGG...", "....BBBBBBBBB.", "...BYBBBBBBBP.", "....BBBBBBBBB.",
+)
+
+private val Apagado = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.25f) })
+
+/** Uma casa do inventário: o item em pixel e o nome embaixo. */
+@Composable
+private fun Casa(rotulo: String, linhas: List<String>, ativa: Boolean, onClick: () -> Unit) {
+    val item = remember(linhas) { pixels(linhas, CORES_DOS_ITENS) }
+    Column(
+        Modifier.width(66.dp).pressable(onClick, label = rotulo, pressedScale = 0.86f, haptic = true),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
             Modifier
-                .padding(top = 4.dp)
-                .size(dot)
-                .clip(CircleShape)
-                .background(accent),
+                .size(52.dp, 50.dp)
+                .background(Color(0xFF19161C))
+                .border(2.dp, if (ativa) Grimorio.Ouro else Color(0xFF4B4350))
+                .padding(2.dp)
+                .border(2.dp, Color.Black),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(34.dp, (34f * item.height / item.width).dp)) {
+                drawImage(
+                    item,
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    alpha = if (ativa) 1f else 0.6f,
+                    colorFilter = if (ativa) null else Apagado,
+                    filterQuality = FilterQuality.None,
+                )
+            }
+        }
+        Text(
+            rotulo,
+            Modifier.padding(top = 3.dp),
+            style = TextStyle(
+                fontFamily = Titulo,
+                fontSize = 10.sp,
+                color = if (ativa) Color(0xFFF0C96A) else Grimorio.Cinza,
+            ),
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun SleepLabel(sleepAt: Long, endOfTrack: Boolean) {
-    val minutes by produceState(0L, sleepAt) {
-        while (sleepAt > 0) {
-            value = ((sleepAt - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(0)
+private fun rotuloDoRepouso(acordaEm: Long, fimDaFaixa: Boolean): String {
+    val minutos by produceState(0L, acordaEm) {
+        while (acordaEm > 0) {
+            value = ((acordaEm - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(0)
             delay(15_000)
         }
         value = 0
     }
-    val text = when {
-        endOfTrack -> "Pausa ao fim desta música"
-        sleepAt > 0 -> "Pausa em $minutes min"
-        else -> return
+    return when {
+        fimDaFaixa -> "Ao fim"
+        acordaEm > 0 -> "$minutos min"
+        else -> "Repouso"
     }
-    Text(
-        text,
-        Modifier.padding(top = 8.dp),
-        style = MaterialTheme.typography.labelMedium.merge(Tabular),
-        color = LocalArtColors.current.accent,
-    )
 }
 
 @Composable
@@ -393,100 +519,6 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
     )
-}
-
-/** Barra de progresso fina que engrossa ao arrastar; aceita toque e arraste. */
-@Composable
-private fun SeekBar(state: NowPlaying, player: Player, accent: Color) {
-    var position by remember(state.mediaId) { mutableLongStateOf(player.currentPosition) }
-    var dragging by remember(state.mediaId) { mutableStateOf<Float?>(null) }
-
-    LaunchedEffect(player, state.mediaId, state.playing) {
-        while (true) {
-            position = player.currentPosition
-            if (!state.playing) break
-            delay(250)
-        }
-    }
-
-    val duration = state.durationMs
-    val fraction = dragging
-        ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val thickness by animateDpAsState(if (dragging != null) 12.dp else 6.dp, Motion3.snappy(), label = "seek")
-    val track = MaterialTheme.colorScheme.onSurface
-
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(40.dp)
-                .pointerInput(duration) {
-                    if (duration <= 0) return@pointerInput
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset -> dragging = (offset.x / size.width).coerceIn(0f, 1f) },
-                        onDragEnd = {
-                            dragging?.let {
-                                position = (it * duration).toLong()
-                                player.seekTo(position)
-                            }
-                            dragging = null
-                        },
-                        onDragCancel = { dragging = null },
-                    ) { change, _ ->
-                        change.consume()
-                        dragging = (change.position.x / size.width).coerceIn(0f, 1f)
-                    }
-                }
-                .pointerInput(duration) {
-                    if (duration <= 0) return@pointerInput
-                    detectTapGestures { offset ->
-                        position = ((offset.x / size.width).coerceIn(0f, 1f) * duration).toLong()
-                        player.seekTo(position)
-                    }
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(thickness)
-                    .clip(CircleShape)
-                    .background(track.copy(alpha = 0.16f)),
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth(fraction)
-                    .height(thickness)
-                    .clip(CircleShape)
-                    .background(accent),
-            )
-            // Sol na ponta do progresso.
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val thumb = if (dragging != null) 22.dp else 14.dp
-                Box(
-                    Modifier
-                        .offset(x = ((maxWidth - thumb) * fraction))
-                        .size(thumb)
-                        .clip(CircleShape)
-                        .background(accent),
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            val time = MaterialTheme.typography.labelMedium.merge(Tabular)
-            Text(
-                formatTime((fraction * duration).toLong()),
-                Modifier.weight(1f),
-                style = time,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "-" + formatTime((duration - fraction * duration).toLong().coerceAtLeast(0)),
-                style = time,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 private fun formatTime(ms: Long): String {

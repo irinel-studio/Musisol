@@ -148,7 +148,7 @@ fun PlayerApp(
         // Ícones da barra de status legíveis no tema escolhido, não só no do sistema.
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !dark && overlay != Overlay.None
+            isAppearanceLightStatusBars = !dark && overlay != Overlay.None && !expanded
             isAppearanceLightNavigationBars = !dark
         }
     }
@@ -256,22 +256,17 @@ fun PlayerApp(
 
                         AnimatedVisibility(
                             visible = expanded && nowPlaying != null,
-                            enter = fadeIn(tween(220)) + slideInVertically(Motion3.gentle()) { it / 3 },
-                            exit = fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 4 },
+                            enter = slideInVertically(Motion3.gentle()) { it },
+                            exit = slideOutVertically(tween(260)) { it },
                         ) {
                             if (nowPlaying != null && controller != null) {
                                 NowPlayingScreen(
                                     state = nowPlaying,
                                     player = controller,
-                                    artwork = artwork,
-                                    colors = colors,
-                                    background = background,
                                     favorite = nowPlaying.trackId?.let { it in current?.favoriteIds.orEmpty() } == true,
                                     onClose = { expanded = false },
                                     onOpenQueue = { showQueue = true },
                                     onOpenEqualizer = { overlay = Overlay.Equalizer },
-                                    modifier = Modifier,
-                                    artworkModifier = Modifier,
                                 )
                             }
                         }

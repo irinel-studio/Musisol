@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,10 +13,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,28 +24,21 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -64,17 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -83,12 +68,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Effects
-import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 /** Altura reservada para o mini-player e a barra inferior. */
-private val BarsHeight = 176.dp
+private val BarsHeight = 100.dp
 
 /** Mola sem oscilação para o mini-player abrir no player e voltar: capa e painel andam juntos. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -96,7 +80,7 @@ private val PlayerBoundsTransform = BoundsTransform { _, _ ->
     spring<Rect>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
 }
 
-private enum class Overlay { None, Search, Settings, Equalizer }
+private enum class Overlay { None, Search, Settings, Equalizer, Playlists }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -108,7 +92,6 @@ fun PlayerApp(
 ) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(hasAudioPermission()) }
-    var section by rememberSaveable { mutableStateOf(Section.Songs) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
@@ -165,7 +148,7 @@ fun PlayerApp(
         // Ícones da barra de status legíveis no tema escolhido, não só no do sistema.
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !dark
+            isAppearanceLightStatusBars = !dark && overlay != Overlay.None
             isAppearanceLightNavigationBars = !dark
         }
     }
@@ -178,18 +161,23 @@ fun PlayerApp(
             LocalMotion provides motion,
             LocalArtColors provides colors,
             LocalNowPlaying provides nowPlaying,
+            LocalMotionReduced provides prefs.motionReduced,
             LocalHaze provides haze,
             LocalArtwork provides artwork,
         ) {
             Surface(Modifier.fillMaxSize(), color = background) {
                 SharedTransitionLayout(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize()) {
-                        // Tudo o que o vidro desfoca fica nesta camada.
+                        // Na biblioteca o fundo é o couro do livro, inclusive atrás da barra de status.
+                        val noLivro = granted && overlay != Overlay.Search && overlay != Overlay.Playlists
                         Box(
                             Modifier
                                 .fillMaxSize()
                                 .hazeSource(state = haze)
-                                .solarBackground(colors, dark, motion)
+                                .then(
+                                    if (noLivro) Modifier.background(Grimorio.Fundo)
+                                    else Modifier.solarBackground(colors, dark, motion),
+                                )
                                 .statusBarsPadding(),
                         ) {
                             val current = library
@@ -197,7 +185,8 @@ fun PlayerApp(
                                 !granted -> "permission"
                                 current == null || (syncing && current.allFolders.isEmpty()) -> "loading"
                                 overlay == Overlay.Search -> "search"
-                                else -> section.name
+                                overlay == Overlay.Playlists -> "playlists"
+                                else -> "grimorio"
                             }
                             AnimatedContent(
                                 targetState = screen,
@@ -221,57 +210,36 @@ fun PlayerApp(
 
                                     target == "loading" || lib == null -> Loading()
 
-                                    target == "search" ->
+                                    target == "search" -> {
+                                        BackHandler { overlay = Overlay.None }
                                         SearchScreen(lib, bottomPadding) { overlay = Overlay.None }
+                                    }
 
-                                    target == Section.Playlists.name ->
+                                    target == "playlists" -> {
+                                        BackHandler { overlay = Overlay.None }
                                         PlaylistsScreen(lib, bottomPadding) { overlay = Overlay.Search }
+                                    }
 
-                                    else -> LibraryScreen(
+                                    else -> GrimorioScreen(
                                         library = lib,
-                                        section = Section.valueOf(target),
-                                        bottomPadding = bottomPadding,
+                                        bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                                            if (nowPlaying != null) AlturaFogueira else 8.dp,
                                         onSearch = { overlay = Overlay.Search },
                                         onSettings = { overlay = Overlay.Settings },
+                                        onManageLists = { overlay = Overlay.Playlists },
                                     )
                                 }
                             }
                         }
 
-                        Column(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        AnimatedVisibility(
+                            visible = !expanded && nowPlaying != null,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            enter = fadeIn() + slideInVertically { it / 2 },
+                            exit = fadeOut(),
                         ) {
-                            AnimatedVisibility(
-                                visible = !expanded && nowPlaying != null,
-                                enter = fadeIn() + slideInVertically { it / 2 },
-                                exit = fadeOut(),
-                            ) {
-                                if (nowPlaying != null && controller != null) {
-                                    MiniPlayer(
-                                        state = nowPlaying,
-                                        player = controller,
-                                        artwork = artwork,
-                                        accent = colors.accent,
-                                        haze = haze,
-                                        onExpand = { expanded = true },
-                                        modifier = Modifier,
-                                        artworkModifier = Modifier,
-                                    )
-                                }
-                            }
-                            AnimatedVisibility(
-                                visible = granted,
-                                enter = fadeIn() + slideInVertically { it },
-                                exit = fadeOut(),
-                            ) {
-                                NavigationBar(section, haze) {
-                                    section = it
-                                    if (overlay == Overlay.Search) overlay = Overlay.None
-                                }
+                            if (nowPlaying != null && controller != null) {
+                                MiniPlayer(state = nowPlaying, player = controller, onExpand = { expanded = true })
                             }
                         }
 
@@ -314,6 +282,7 @@ fun PlayerApp(
                         Sheet(visible = overlay == Overlay.Equalizer) {
                             PlayerTheme(dark = true) { ArtBackdrop { EqualizerScreen { overlay = Overlay.None } } }
                         }
+                        if (granted) CapaDeCouro()
                     }
                 }
             }
@@ -330,72 +299,6 @@ private fun Sheet(visible: Boolean, content: @Composable () -> Unit) {
         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 12 },
     ) {
         content()
-    }
-}
-
-@Composable
-private fun NavigationBar(selected: Section, haze: HazeState, onSelect: (Section) -> Unit) {
-    val accent = LocalArtColors.current.accent
-    val barShape = RoundedCornerShape(Radii.bar)
-    // Indicador interno: 22 - 6 de espaçamento = 16 (raios concêntricos).
-    val indicatorShape = RoundedCornerShape(16.dp)
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .height(68.dp)
-            .glass(haze, barShape)
-            .padding(6.dp),
-    ) {
-        val itemWidth = maxWidth / Section.entries.size
-        // Mola com leve oscilação: o indicador chega ao novo item sem animar no primeiro quadro.
-        val offset by animateDpAsState(
-            itemWidth * selected.ordinal,
-            spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
-            label = "tabIndicator",
-        )
-        Box(
-            Modifier
-                .offset(x = offset)
-                .width(itemWidth)
-                .fillMaxHeight()
-                .clip(indicatorShape)
-                .background(accent.copy(alpha = 0.16f)),
-        )
-        Row(Modifier.fillMaxSize()) {
-            Section.entries.forEach { section ->
-                val isSelected = section == selected
-                val scale by animateFloatAsState(if (isSelected) 1.1f else 1f, Motion3.bouncy(), label = "tabScale")
-                val color = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        // "this." evita que o parâmetro `selected` da função seja atribuído no lugar da propriedade do semântico.
-                        .semantics { this.selected = isSelected }
-                        .pressable({ onSelect(section) }, label = section.label, role = Role.Tab, pressedScale = 0.9f, haptic = true),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painterResource(section.icon),
-                        contentDescription = null,
-                        tint = color,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            },
-                    )
-                    Text(
-                        section.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
     }
 }
 

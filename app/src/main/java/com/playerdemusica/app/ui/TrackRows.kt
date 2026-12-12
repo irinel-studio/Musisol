@@ -280,7 +280,7 @@ fun TrackRow(
 }
 
 @Composable
-private fun TrackMenu(track: Track, playlistId: Long?, expanded: Boolean, onDismiss: () -> Unit) {
+internal fun TrackMenu(track: Track, playlistId: Long?, expanded: Boolean, onDismiss: () -> Unit) {
     val playback = LocalPlayback.current
     val viewModel = LocalLibrary.current
     var pickPlaylist by remember { mutableStateOf(false) }

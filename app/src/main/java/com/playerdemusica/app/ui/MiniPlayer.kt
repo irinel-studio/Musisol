@@ -1,6 +1,5 @@
 package com.playerdemusica.app.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -21,10 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -36,55 +32,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** Altura do mini player, sem contar a barra de navegação do sistema. */
 internal val AlturaFogueira = 86.dp
-
-/** Desenha um bloco numa grade de pixels. */
-private fun DrawScope.bloco(cor: Long, x: Int, y: Int, largura: Int, altura: Int, lado: Float) {
-    drawRect(Color(cor), Offset(x * lado, y * lado), Size(largura * lado, altura * lado))
-}
-
-/** Escudo que toca e pausa. */
-@Composable
-internal fun Escudo(tocando: Boolean, modifier: Modifier) {
-    Canvas(modifier) {
-        val lado = size.width / 20f
-        for (y in 0 until 23) {
-            val meio = if (y < 13) 10 else (10 - ((y - 12) * 0.95f).roundToInt()).coerceAtLeast(1)
-            bloco(0xFFC9A24E, 10 - meio, y, meio * 2, 1, lado)
-            if (y > 1 && meio > 2) bloco(if (y % 2 == 1) 0xFF6D1418 else 0xFF7D1C1F, 12 - meio, y, meio * 2 - 4, 1, lado)
-        }
-        if (tocando) {
-            bloco(0xFFF3E6C4, 6, 6, 3, 9, lado)
-            bloco(0xFFF3E6C4, 11, 6, 3, 9, lado)
-        } else {
-            for (i in 0 until 7) {
-                bloco(0xFFF3E6C4, 7 + i, 5 + (i * 3 + 3) / 4, 1, (11 - (i * 1.5f).roundToInt()).coerceAtLeast(1), lado)
-            }
-        }
-    }
-}
-
-/** Espada apontando para a direita. */
-@Composable
-internal fun Espada(modifier: Modifier) {
-    Canvas(modifier) {
-        val lado = size.width / 30f
-        val sobra = (size.height - 16 * lado) / 2f
-        fun peca(cor: Long, x: Int, y: Int, w: Int, h: Int) =
-            drawRect(Color(cor), Offset(x * lado, sobra + y * lado), Size(w * lado, h * lado))
-        peca(0xFFC9A24E, 0, 6, 3, 4)
-        peca(0xFF5A3A22, 3, 7, 6, 2)
-        peca(0xFFC9A24E, 9, 2, 3, 12)
-        peca(0xFF8E96A3, 12, 5, 12, 6)
-        peca(0xFFDFE4EA, 12, 6, 12, 2)
-        peca(0xFF8E96A3, 24, 6, 2, 4)
-        peca(0xFFDFE4EA, 26, 7, 3, 2)
-    }
-}
 
 @Composable
 fun MiniPlayer(
@@ -154,13 +105,13 @@ fun MiniPlayer(
                     .pressable(player::togglePlayback, label = if (state.playing) "Pausar" else "Tocar", pressedScale = 0.88f, haptic = true),
                 contentAlignment = Alignment.Center,
             ) {
-                Escudo(state.playing, Modifier.size(44.dp, 51.dp))
+                Escudo(state.playing, Modifier.size(42.5.dp, 51.dp))
             }
             Box(
                 Modifier.size(52.dp, 60.dp).pressable({ player.seekToNext() }, label = "Próxima", pressedScale = 0.88f, haptic = true),
                 contentAlignment = Alignment.Center,
             ) {
-                Espada(Modifier.size(45.dp, 24.dp))
+                Espada(state.playing, Modifier.size(45.dp, 24.dp))
             }
         }
     }

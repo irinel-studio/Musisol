@@ -314,12 +314,12 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Arma("Anterior", { player.seekToPrevious() }) {
-                    Espada(Modifier.size(90.dp, 48.dp).graphicsLayer { scaleX = -1f })
+                    Espada(state.playing, Modifier.size(90.dp, 48.dp).graphicsLayer { scaleX = -1f })
                 }
                 Arma(if (state.playing) "Pausar" else "Tocar", { player.togglePlayback() }) {
-                    Escudo(state.playing, Modifier.size(62.dp, 72.dp))
+                    Escudo(state.playing, Modifier.size(60.dp, 72.dp))
                 }
-                Arma("Próxima", { player.seekToNext() }) { Espada(Modifier.size(90.dp, 48.dp)) }
+                Arma("Próxima", { player.seekToNext() }) { Espada(state.playing, Modifier.size(90.dp, 48.dp)) }
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {

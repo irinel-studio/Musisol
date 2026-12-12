@@ -240,7 +240,7 @@ Object.entries(itens).forEach(([nome,l],n)=>{const b=document.createElement('but
 function pintarPeq(){
   document.querySelectorAll('canvas.esp').forEach(cv=>Armas.espada(true).mostrar(cv.getContext('2d')));
   document.querySelectorAll('canvas.esc').forEach(cv=>Armas.escudo(true).mostrar(cv.getContext('2d'),false,Armas.brasa(19.5,22,30)));
-  Fogo(document.querySelector('canvas.fogo').getContext('2d'));
+  const f=document.querySelector('canvas.fogo').getContext('2d');f.clearRect(0,0,40,42);Fogo(f); // a luz é translúcida: sem limpar, acumula
 }
 $('toca').onclick=()=>{tocando=!tocando;playing=tocando;pintarPeq()};
 pintarPeq();

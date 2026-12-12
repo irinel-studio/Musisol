@@ -1,17 +1,46 @@
 # Musisol
 
-Player de música offline para Android, Kotlin + Jetpack Compose + Media3, visual dark fantasy (grimório e gravura em pixel).
-Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do Brasil.
+Player de música offline para Android (Kotlin + Jetpack Compose + Media3), com visual dark fantasy:
+a biblioteca é um grimório de pergaminho e o player é uma gravura em pixel.
+
+Responda ao usuário em português do Brasil, em linguagem simples. As mensagens dele costumam ser ditadas
+por voz: interprete com boa vontade.
+
+## Onde o projeto está
+
+Versão **0.16.0**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
+O usuário testa no celular e reporta os problemas; corrigir um por um, uma entrega por vez.
+
+Pronto: grimório (canções, álbuns, artistas, listas, pastas), capa de abertura, fogueira (mini-player),
+player com eclipse, busca, fila, listas, ajustes em sete capítulos e os recursos de som e reprodução.
+
+Conferir primeiro, porque dependem do aparelho ou nunca rodaram:
+
+- Efeitos de som (`SoundController`): dez faixas, limitador, volume extra, ambiente e som aberto variam por aparelho.
+- Fluidez da virada de página e da paisagem do player.
+- Arrastar as barras do equalizador sem rolar a página; segurar a lâmina para marcar um trecho.
+- Gestos na gravura (arrastar para baixo, para os lados, dois toques) sem um atrapalhar o outro.
+- Texto cortado em telas pequenas ou com fonte grande.
+
+Está na amostra e **ainda não foi feito** (não há opção falsa nos ajustes): emendar uma música na outra
+(crossfade), várias filas, estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
+para trocar de música, despertar com música.
+
+Sobras para limpar quando couber: `res/font/newsreader.ttf` e `docs/OFL-Newsreader.txt` sem uso;
+`Segmented` e `MorphIcon` em `Components.kt` sem uso. `SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda
+descrevem partes do visual antigo: em caso de conflito, vale este arquivo e o código.
 
 ## Build e entrega
 
 - **A build roda só no GitHub Actions** (`irinel-studio/PlayerDeMusica`, privado). Não instale Gradle,
-  Android Studio nem ferramentas no PC do usuário.
-- Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
+  Android Studio nem ferramentas no PC do usuário. Não há Gradle wrapper no repositório.
+- Ciclo: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
-- O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.16.0); `versionCode` vem do número da build.
-- Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
+- O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado no artefato
+  `Musisol-debug`. Entregue ao usuário o link da execução.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega; `versionCode` vem do número da build.
+- Código escrito sem compilar pode falhar na primeira build (imports, assinaturas): corrigir pelo log.
+- Só diga que algo funciona no aparelho se o usuário testou; build verde prova apenas que compila e passa nos testes.
 
 ## Regras que não podem ser quebradas
 
@@ -20,48 +49,58 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - **Não mudar `applicationId` (`com.playerdemusica.app`)**: quebraria a atualização por cima.
 - **`user.db` guarda dados do usuário**: ao mudar `UserDatabase.kt`, subir a versão e escrever Migration.
   `library.db` é só cache e pode ser recriado.
-- **Kotlin fixo em 2.4.0** até o Hilt ler metadados do 2.5. `compileSdk` 37.1 (exigido pelo Compose).
+- **Kotlin fixo em 2.4.0** até o Hilt ler metadados do 2.5. `compileSdk` 37.1 (exigido pelo Compose), `minSdk` 31.
 - Nomes de app: o usuário quer nomes originais; pesquisar antes de propor e nunca decidir por ele.
 - O usuário só quer coisas grátis (skills, plugins, serviços) e nada instalado no PC. Não pesquisar na web nem
   baixar nada sem ele pedir.
-
-## Windows / PowerShell
-
-- Ao editar arquivos por script, ler e gravar com `New-Object Text.UTF8Encoding $false`;
-  `Get-Content` sem `-Encoding` corrompe acentos.
+- Mudança de visual: mostrar uma amostra e esperar a aprovação antes de programar. Sem vidro (Liquid Glass foi
+  abandonado e removido).
 
 ## Mapa do código (`app/src/main/java/com/playerdemusica/app/`)
 
 - `data/`: `MediaStoreScanner`, `Library.kt` (agrupamentos, busca, filtros: função pura e testada),
-  `MusicRepository`, `UserDatabase` (favoritas, playlists, contagens, correções, letras), `AppSettings`.
+  `MusicRepository`, `UserDatabase` (favoritas, listas, contagens, correções, letras), `AppSettings`
+  (`AppPrefs`, `EqCurves`), `Backup.kt` (cópia das listas em JSON), `M3u.kt`.
 - `data/meta/`: busca online (Deezer → iTunes → MusicBrainz), `NameCleaner`, `ArtworkStore`, `TagFiles` (TagLib).
 - `data/lyrics/`: parser LRC e `LyricsRepository` (salva, embutida, pasta .lrc, LRCLIB).
-- `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, temporizador, fade, trecho repetido, áudios longos,
-  fila que continua, retomada, widget, Android Auto), `SoundController` (dez faixas, limitador, volume extra, ambiente),
-  `AudioLevels` (análise do som, equilíbrio e mono).
-- `ui/`: `Theme.kt` (pergaminho e noite, `Radii`, `Motion3`), `FolhaSolta.kt` (moldura das telas fora da biblioteca),
-  `Effects.kt` (`Motion`), `Components.kt` (`pressable`, `enter`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
-  Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt`/`Dobra.kt` (virada), `Pergaminho.kt` (texturas e pixel), `Capa.kt`. Player: `NowPlayingScreen.kt`, `Paisagem.kt`.
-- `ui/SettingsScreen.kt`: busca + sete capítulos; opção simples nova = campo em `AppPrefs` + chave em `AppSettings.Ajuste`
-  + leitura em `values` + `viewModel.set(chave, valor)`.
-- `TrackRows.kt` tem `ListEmptyState` (estado vazio padrão); `LibraryScreen.kt` tem a ordenação (só na sessão da tela).
+- `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, temporizador, fade, trecho repetido,
+  áudios longos, fila que continua, retomada, widget, Android Auto), `SoundController` (efeitos de som),
+  `AudioLevels` (análise do som para os efeitos visuais, equilíbrio e mono).
+- `ui/`:
+  - Base: `PlayerApp.kt` (navegação), `Theme.kt` (pergaminho e noite), `FolhaSolta.kt` (moldura das telas fora
+    da biblioteca), `Pergaminho.kt` (cores, fontes, texturas e pixel), `Components.kt`, `Effects.kt` (`Motion`).
+  - Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt` e `Dobra.kt` (virada), `Capa.kt`,
+    `MiniPlayer.kt`.
+  - Player: `NowPlayingScreen.kt`, `Paisagem.kt`, `LyricsPanel.kt`.
+  - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, menu da
+    música, `ListEmptyState`), `MetadataDialogs.kt`.
+
+Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings.Ajuste` → leitura em `values` →
+`Opcao` em `SettingsScreen` com `viewModel.set(chave, valor)` → aplicar onde o efeito acontece (em geral no
+`PlaybackService`).
 
 ## Padrões de design
 
-- Referência das telas: `docs/mockups/grimorio.html` (aprovada). Em caso de dúvida, o app segue a amostra.
-- Biblioteca é um grimório de pergaminho (página que dobra, fitas, capitulares, selo de cera); player é uma
-  paisagem em pixel emoldurada, que vai do amanhecer ao eclipse; controles são armas, lâmina e inventário.
-- Fontes: Cinzel (títulos) e EB Garamond (texto), em `docs/mockups/fontes/`.
-- Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind` (via `Motion.tick`).
-- Animações e análise de áudio param com o app em segundo plano ou pausado.
+- Referência das telas: `docs/mockups/grimorio.html` (aprovada). Ela é gerada de `grimorio.modelo.html` por
+  `python montar.py`; edite o modelo, não o gerado.
+- Biblioteca: pergaminho, página que dobra, fitas, capitulares, selo de cera, capas em ogiva.
+- Player: paisagem em pixel emoldurada, do amanhecer ao eclipse; na troca de faixa o dia volta. Controles são
+  espadas, escudo, lâmina e inventário.
+- Fontes: Cinzel (títulos) e EB Garamond (texto). Cores em `object Grimorio`.
+- `PlayerTheme(dark = false)` é o pergaminho; `dark = true` é a noite do player. Não há tema claro/escuro para escolher.
+- Imagens em pixel com `FilterQuality.None`.
+- Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind`/`Canvas`.
+- Animações e análise de áudio param com o app em segundo plano ou pausado; respeitar `LocalMotionReduced`.
 - Alvos de toque de no mínimo 40 dp; textos em português do Brasil, com acento.
-- Skills oficiais do Android em `.claude/skills` (Compose performance, edge-to-edge, profiler, testes, segurança).
 
-## Estado e pendências
+## Windows
 
-- Trabalho na `main`. 0.16.0: todas as telas no visual do grimório; nada testado em aparelho ainda (o usuário testa).
-- Na amostra e ainda não feito: emendar uma música na outra (crossfade), várias filas, estrelas, tocar ao ligar o
-  carro, dois cliques no fone, segurar volume, despertar com música.
-- Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
-- Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
+- Ao editar arquivos por script, gravar em UTF-8 sem BOM; no PowerShell, `Get-Content` sem `-Encoding`
+  corrompe acentos.
+
+## Referências
+
+- [SPEC.md](SPEC.md): detalhes de produto. `docs/research/`: pesquisas de ajustes.
+- Skills oficiais do Android em `.claude/skills` (desempenho em Compose, edge-to-edge, profiler, testes, segurança).
+- Ideias sugeridas e não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

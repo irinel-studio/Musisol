@@ -46,12 +46,24 @@ private fun mistura(a: Int, b: Int, k: Float): Int {
 /** Um momento do dia: céu alto, céu baixo, sol, montanha longe, montanha perto e castelo. */
 private class Momento(val quando: Float, vararg val cores: Int)
 
+private val AMANHECER = intArrayOf(rgb(27, 22, 56), rgb(196, 102, 106), rgb(255, 179, 122), rgb(90, 60, 92), rgb(56, 40, 63), rgb(31, 23, 38))
+private val ECLIPSE = intArrayOf(rgb(4, 3, 8), rgb(74, 13, 18), rgb(10, 6, 8), rgb(34, 9, 14), rgb(20, 6, 10), rgb(10, 3, 5))
+
 private val DIA = listOf(
-    Momento(0f, rgb(27, 22, 56), rgb(196, 102, 106), rgb(255, 179, 122), rgb(90, 60, 92), rgb(56, 40, 63), rgb(31, 23, 38)),
-    Momento(0.4f, rgb(43, 74, 120), rgb(217, 189, 132), rgb(255, 233, 163), rgb(87, 96, 122), rgb(52, 58, 77), rgb(29, 31, 43)),
-    Momento(0.72f, rgb(58, 21, 48), rgb(210, 86, 44), rgb(255, 179, 71), rgb(92, 36, 51), rgb(56, 22, 34), rgb(29, 13, 19)),
-    Momento(1f, rgb(4, 3, 8), rgb(74, 13, 18), rgb(10, 6, 8), rgb(34, 9, 14), rgb(20, 6, 10), rgb(10, 3, 5)),
+    Momento(0f, *AMANHECER),
+    Momento(0.36f, rgb(43, 74, 120), rgb(217, 189, 132), rgb(255, 233, 163), rgb(87, 96, 122), rgb(52, 58, 77), rgb(29, 31, 43)),
+    Momento(0.68f, rgb(58, 21, 48), rgb(210, 86, 44), rgb(255, 179, 71), rgb(92, 36, 51), rgb(56, 22, 34), rgb(29, 13, 19)),
+    Momento(0.81f, *ECLIPSE),
+    Momento(0.87f, *ECLIPSE),
+    Momento(0.97f, *AMANHECER),
+    Momento(1f, *AMANHECER),
 )
+
+/** De 0 antes de [a] a 1 depois de [b], sem cantos. */
+private fun suave(a: Float, b: Float, v: Float): Float {
+    val k = ((v - a) / (b - a)).coerceIn(0f, 1f)
+    return k * k * (3 - 2 * k)
+}
 
 private val BAYER = floatArrayOf(0f, 8f, 2f, 10f, 12f, 4f, 14f, 6f, 3f, 11f, 1f, 9f, 15f, 7f, 13f, 5f)
     .map { it / 16f }.toFloatArray()
@@ -124,11 +136,11 @@ internal class Paisagem {
     }
 
     /** Arco ogival: dois círculos acima da linha de nascença, colunas retas abaixo. */
-    private fun dentroDoArco(x: Int, y: Int, folga: Int): Boolean = if (y >= 122) {
+    private fun dentroDoArco(x: Int, y: Int, folga: Int): Boolean = if (y >= NASCENCA) {
         x >= 6 + folga && x <= 123 - folga && y <= 188
     } else {
-        hypot((x - 6).toFloat(), (y - 122).toFloat()) <= 117 - folga &&
-            hypot((x - 123).toFloat(), (y - 122).toFloat()) <= 117 - folga
+        hypot((x - 6).toFloat(), (y - NASCENCA).toFloat()) <= 117 - folga &&
+            hypot((x - 123).toFloat(), (y - NASCENCA).toFloat()) <= 117 - folga
     }
 
     private fun desenharMapa() {
@@ -188,15 +200,21 @@ internal class Paisagem {
         paleta(p)
         val (alto, baixo, sol, longe, perto) = cores
         val castelo = cores[5]
-        val chegada = sin((p / 0.85f).coerceIn(0f, 1f) * PI.toFloat() / 2)
-        val sx = 20 + 38 * chegada
-        val sy = 156 - 82 * chegada
+        // O sol nasce à esquerda, a lua o alcança no alto e os dois seguem até se pôr.
+        val caminho = when {
+            p < 0.74f -> 0.04f + 0.46f * (p / 0.74f)
+            p < 0.86f -> 0.5f + 0.06f * ((p - 0.74f) / 0.12f)
+            else -> 0.56f + 0.48f * ((p - 0.86f) / 0.14f)
+        }
+        val atraso = if (p < 0.8f) caminho * (1 - suave(0.52f, 0.8f, p)) else -0.34f * suave(0.86f, 1f, p)
+        fun arcoX(u: Float) = 8 + 114 * u
+        fun arcoY(u: Float) = 170 - sin(PI.toFloat() * u.coerceIn(0f, 1f)) * 102
+        val sx = arcoX(caminho)
+        val sy = arcoY(caminho)
         val raio = 15f
-        // A lua sai de trás da moldura e desacelera até o sol.
-        val falta = 1 - ((p - 0.62f) / 0.38f).coerceIn(0f, 1f)
-        val lx = sx + 70 * falta * falta
-        val ly = sy - 30 * falta * falta
-        val total = ((p - 0.9f) / 0.1f).coerceIn(0f, 1f)
+        val lx = arcoX(caminho - atraso)
+        val ly = arcoY(caminho - atraso)
+        val total = suave(0.765f, 0.8f, p) * (1 - suave(0.86f, 0.885f, p))
         val corteDoCastelo = if (total > 0.5f) rgb(190, 50, 40) else sol
         val nevoa = mistura(baixo, rgb(190, 180, 190), 0.35f)
 
@@ -222,7 +240,7 @@ internal class Paisagem {
                                 c = if (dl < raio + 2) rgb(255, 235, 190) else rgb(226, 96, 58)
                             }
                         }
-                        if (p > 0.62f && dl <= raio) {
+                        if (p > 0.52f && dl <= raio) {
                             c = if (dl > raio - 1 && total > 0.2f) rgb(255, 208, 140) else rgb(7, 4, 8)
                         }
                     }
@@ -251,7 +269,8 @@ internal class Paisagem {
             }
         }
 
-        val brilho = ((p - 0.8f) / 0.2f).coerceIn(0f, 1f) + if (p < 0.1f) 1 - p * 10 else 0f
+        val brilho = ((p - 0.74f) / 0.08f).coerceIn(0f, 1f) * (1 - ((p - 0.9f) / 0.06f).coerceIn(0f, 1f)) +
+            if (p < 0.1f) 1 - p * 10 else 0f
         if (brilho > 0.1f) {
             estrelas.forEach { (x, y, fase) ->
                 if (mapa[y * W + x].toInt() == CEU && sin(t * 2 + fase * 3) > -0.3f) pontos[y * W + x] = rgb(235, 225, 200)
@@ -277,7 +296,10 @@ internal class Paisagem {
 
         /** Linha do pé da moldura e linha logo acima da ponta do arco. */
         const val PE = 186
-        const val TOPO = 10
+        const val TOPO = 30
+
+        /** Linha de onde os dois lados do arco começam a se curvar. */
+        private const val NASCENCA = 142
 
         /** Força do grave que a paisagem usa, suavizada para não piscar. */
         fun suavizar(anterior: Float, alvo: Float): Float = anterior + (alvo.coerceIn(0f, 1f).pow(2) - anterior) * 0.25f

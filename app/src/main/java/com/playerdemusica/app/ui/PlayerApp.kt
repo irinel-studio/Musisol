@@ -150,7 +150,7 @@ fun PlayerApp(
                     current == null || (syncing && current.allFolders.isEmpty()) -> "loading"
                     overlay == Overlay.Search -> "search"
                     overlay == Overlay.Playlists -> "playlists"
-                    else -> "grimorio"
+                    else -> "biblioteca"
                 }
                 AnimatedContent(
                     targetState = screen,
@@ -193,10 +193,13 @@ fun PlayerApp(
                             }
                         }
 
-                        else -> GrimorioScreen(
+                        else -> BibliotecaPixel(
                             library = lib,
                             bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                                if (nowPlaying != null) AlturaFogueira else 8.dp,
+                                if (nowPlaying != null) AlturaFogueira else 0.dp,
+                            // Coberta pelo player ou por outra tela, a biblioteca para de desenhar.
+                            coberta = expanded || showQueue || overlay == Overlay.Settings || overlay == Overlay.Sound,
+                            cenaViva = prefs.animations == 0,
                             onSearch = { overlay = Overlay.Search },
                             onSettings = { overlay = Overlay.Settings },
                             onManageLists = { overlay = Overlay.Playlists },
@@ -289,7 +292,7 @@ private fun Welcome(onAllow: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Text(
-            "Sua música, num grimório. Para começar, o app precisa ler os arquivos de áudio do aparelho. " +
+            "Sua música, num castelo que acompanha cada canção. Para começar, o app precisa ler os arquivos de áudio do aparelho. " +
                 "Nada sai do seu celular.",
             Modifier.padding(top = 12.dp).enter(2, entering),
             style = MaterialTheme.typography.bodyLarge,

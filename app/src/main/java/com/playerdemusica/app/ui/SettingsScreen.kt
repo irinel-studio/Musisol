@@ -675,7 +675,12 @@ private fun opcoes(library: Library): List<Opcao> {
         Opcao(a, "Atraso da paisagem", "Aumente se o fone Bluetooth atrasar.", "latencia sincronia") {
             Regua(prefs.visualizerDelayMs, 0..1000, { "$it ms" }, viewModel::setVisualizerDelay)
         },
-        Opcao(a, "Reduzir movimento", "Desliga a virada de página, a capa e a névoa.", "animacao acessibilidade") {
+        Opcao(a, "Animações", "Em Poucas, os cenários ficam parados. Bom para telefone fraco.", "animacao cenario desempenho lento") {
+            Fichas(listOf(0, 1, 2), prefs.animations, { listOf("Completas", "Poucas", "Nenhuma")[it] }) {
+                viewModel.set(Ajuste.ANIMATIONS, it)
+            }
+        },
+        Opcao(a, "Reduzir movimento", "Desliga as animações da tela e a capa de abertura.", "animacao acessibilidade") {
             Fichas(ReduceMotion.entries, prefs.reduceMotion, { it.label }, viewModel::setReduceMotion)
         },
         Opcao(

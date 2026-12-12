@@ -196,6 +196,9 @@ fun NowPlayingScreen(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                // Faixa preta do relógio e da bateria, como nos outros aplicativos.
+                .background(Color.Black)
+                .statusBarsPadding()
                 .background(Pedra)
                 .pointerInput(onClose) {
                     var arrastado = 0f
@@ -524,9 +527,9 @@ private fun EscudoQueGira(tocando: Boolean, onClick: () -> Unit) {
 private fun Tempos(momento: () -> Float, duracao: Long) {
     // Recompõe só quando o segundo muda, não a cada quadro.
     val passado by remember(duracao) { derivedStateOf { (momento() * duracao).toLong() / 1000 } }
-    val eclipse by remember { derivedStateOf { momento() >= 0.9f } }
+    val eclipse by remember { derivedStateOf { momento() >= 0.8f && momento() < 0.89f } }
     // Em degraus, para não recompor a cada quadro.
-    val aviso by remember { derivedStateOf { ((momento() - 0.8f) / 0.03f * 10).toInt().coerceIn(0, 10) / 10f } }
+    val aviso by remember { derivedStateOf { if (momento() > 0.89f) 0f else ((momento() - 0.72f) / 0.03f * 10).toInt().coerceIn(0, 10) / 10f } }
     val estilo = TextStyle(fontFamily = Texto, fontSize = 14.sp, color = Grimorio.Cinza, fontFeatureSettings = "tnum")
     Box(Modifier.fillMaxWidth()) {
         Text(formatTime(passado * 1000), Modifier.align(Alignment.CenterStart), style = estilo)

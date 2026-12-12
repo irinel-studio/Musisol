@@ -312,12 +312,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.marcaDoEclipse(
     lado: Float,
     sobra: Float,
 ) {
-    val perto = ((momento - 0.8f) / 0.1f).coerceIn(0f, 1f)
-    val total = momento >= 0.9f
+    val perto = if (momento > 0.89f) 0f else ((momento - 0.72f) / 0.08f).coerceIn(0f, 1f)
+    val total = momento >= 0.8f && momento < 0.88f
     val pulso = if (quadro < 0) 0.5f else 0.5f + 0.5f * sin(quadro * if (total) 0.07f else 0.17f)
     // Pontos três vezes mais finos que os da espada.
     val fino = lado / 3f
-    val centro = INICIO + (CURSO * 0.9f).roundToInt()
+    val centro = INICIO + (CURSO * 0.83f).roundToInt()
     fun ponto(cor: Color, x: Int, y: Int, h: Int = 1) {
         drawRect(cor, Offset(centro * lado + x * fino, sobra + (7 + y) * fino), Size(fino, h * fino))
     }

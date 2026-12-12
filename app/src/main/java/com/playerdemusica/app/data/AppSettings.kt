@@ -85,6 +85,8 @@ data class AppPrefs(
     /** Resolvido a partir de [reduceMotion] e do pedido do sistema. */
     val motionReduced: Boolean = false,
     val songOrder: Int = 0,
+    /** Quanto a biblioteca se move: 0 completas, 1 poucas (cenários parados), 2 nenhuma. */
+    val animations: Int = 0,
     val skipSilence: Boolean = false,
     val autoContinue: Boolean = false,
     val longResume: Boolean = true,
@@ -138,6 +140,7 @@ class AppSettings @Inject constructor(
     /** Ajustes simples, um para cada campo novo de [AppPrefs]. */
     object Ajuste {
         val SONG_ORDER = intPreferencesKey("song_order")
+        val ANIMATIONS = intPreferencesKey("animations")
         val SKIP_SILENCE = booleanPreferencesKey("skip_silence")
         val AUTO_CONTINUE = booleanPreferencesKey("auto_continue")
         val LONG_RESUME = booleanPreferencesKey("long_resume")
@@ -190,7 +193,8 @@ class AppSettings @Inject constructor(
         val choice = Effects.entries.getOrNull(preferences[Keys.EFFECTS] ?: -1) ?: defaults.effectsChoice
         val reduceMotion = ReduceMotion.entries.getOrNull(preferences[Keys.REDUCE_MOTION] ?: -1)
             ?: defaults.reduceMotion
-        val motionReduced = when (reduceMotion) {
+        val animations = preferences[Ajuste.ANIMATIONS] ?: defaults.animations
+        val motionReduced = animations == 2 || when (reduceMotion) {
             ReduceMotion.Always -> true
             ReduceMotion.Never -> false
             ReduceMotion.FollowSystem -> systemReduced
@@ -219,6 +223,7 @@ class AppSettings @Inject constructor(
             reduceMotion = reduceMotion,
             motionReduced = motionReduced,
             songOrder = preferences[Ajuste.SONG_ORDER] ?: defaults.songOrder,
+            animations = animations,
             skipSilence = preferences[Ajuste.SKIP_SILENCE] ?: defaults.skipSilence,
             autoContinue = preferences[Ajuste.AUTO_CONTINUE] ?: defaults.autoContinue,
             longResume = preferences[Ajuste.LONG_RESUME] ?: defaults.longResume,

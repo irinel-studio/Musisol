@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musisol em pixel art: dois caminhos</title>
+<style>
+/*FONTES*/
+*{box-sizing:border-box}
+body{margin:0;background:#1a1512;color:#e2d8c0;font:16px/1.45 Texto,serif;padding:18px 12px 40px}
+h1{font:700 22px Titulo,serif;margin:0 0 4px;text-align:center}
+.aviso{margin:0 auto 18px;max-width:640px;text-align:center;color:#b9a98a}
+.grade{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.coluna{width:360px;max-width:100%}
+h2{font:700 17px Titulo,serif;color:#f2d58a;margin:0}
+.coluna>p{margin:2px 0 10px;color:#b9a98a;min-height:46px;font-size:15px}
+canvas,.px{image-rendering:pixelated}
+.cel{height:720px;display:flex;flex-direction:column;background-color:#121015;border:3px solid #000;box-shadow:0 0 0 2px #7d5f2a;overflow:hidden}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px;font:700 20px Titulo,serif;color:#f2d58a}
+.topo span{display:flex;gap:10px}
+.topo canvas{width:28px;height:28px}
+.cena{display:block;width:100%;height:auto;flex:none}
+.abas{display:flex;gap:3px;padding:6px 6px 0;flex:none}
+.abas button{flex:1;min-height:52px;padding:4px 0 2px;border:0;cursor:pointer;background:#231c22;color:#8d8576;font:600 12px Texto,serif;display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #4a3b28}
+.abas button canvas{width:28px;height:28px;opacity:.65}
+.abas button[aria-selected=true]{background:#4a1516;color:#f2d58a;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #b9954a}
+.abas button[aria-selected=true] canvas{opacity:1}
+.lista{flex:1;overflow-y:auto;padding:8px;scrollbar-width:none}
+.quadro{border:12px solid transparent;border-image:var(--moldura) 6 fill/12px/0 stretch;image-rendering:pixelated}
+.linha{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;padding:3px 0}
+.linha+.linha{border-top:2px solid #00000066}
+.capa{flex:none;width:46px;height:46px;border:3px solid #000;box-shadow:0 0 0 2px #b9954a;margin:0 3px}
+.nome{flex:1;min-width:0;line-height:1.2}
+.nome b{display:block;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome small{color:#a99f8c;font-style:italic;font-size:14px}
+.tempo{font-size:14px;color:#a99f8c}
+.linha.toca b{color:#f2d58a}
+.barras{display:flex;gap:2px;align-items:flex-end;height:14px}
+.barras i{width:4px;background:#c02a2c;animation:b .7s steps(4) infinite alternate}
+.barras i:nth-child(2){animation-delay:-.4s}.barras i:nth-child(3){animation-delay:-.2s}
+@keyframes b{from{height:3px}to{height:14px}}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{min-width:0;text-align:center;cursor:pointer;line-height:1.2}
+.item .capa{display:block;width:100%;height:auto;aspect-ratio:1;margin:0 0 7px}
+.item b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:#a99f8c;font-style:italic}
+.item.toca b{color:#f2d58a}
+.item canvas{width:100%;display:block}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mini{flex:none;display:flex;align-items:center;gap:10px;height:76px;padding:0 10px;background:#0d0a0c;border-top:3px solid #b9954a}
+.mini canvas.fogo{width:56px;height:60px}
+.mini canvas.bt{width:36px;height:36px;cursor:pointer}
+.prog{height:6px;margin-top:5px;background:linear-gradient(90deg,#b32a26 40%,#3a2c28 40%);border:1px solid #000}
+@media (prefers-reduced-motion:reduce){.barras i{animation:none;height:9px}}
+</style>
+</head>
+<body>
+<h1>Musisol em pixel art</h1>
+<p class="aviso">Toque nas abas de cada celular e toque numa música. Os nomes e as capas são inventados: no app aparecem os seus, sem pixelar.</p>
+<div class="grade">
+  <div class="coluna"><h2>A · Inventário de RPG</h2><p>Painéis de pedra e dourado. Mesmo desenho em todas as abas, fácil de ler. É a que eu recomendo.</p><div class="cel" id="A"></div></div>
+  <div class="coluna"><h2>B · Lugares do castelo</h2><p>Cada aba é um lugar: salão, galeria, nichos, estante e masmorra.</p><div class="cel" id="B"></div></div>
+</div>
+<script>
+const acaso=n=>{const s=Math.sin(n*127.1+31.7)*43758.5453;return s-Math.floor(s)};
+function tela(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  return [c,(cor,a,b,l=1,t=1)=>{x.fillStyle=cor;x.fillRect(a,b,l,t)}]}
+function copia(c){const [n]=tela(c.width,c.height);n.getContext('2d').drawImage(c,0,0);return n}
+
+/* molduras em 9 pedaços */
+function moldura(fundo,claro,ouro){const [c,p]=tela(18,18);
+  p('#000',0,0,18,18);p(ouro,1,1,16,16);p('#000',3,3,12,12);p(claro,4,4,10,10);p(fundo,5,5,9,9);
+  [[1,1],[14,1],[1,14],[14,14]].forEach(([x,y])=>{p('#f2d58a',x,y,3,3);p('#8f1f22',x+1,y+1)});
+  return `url(${c.toDataURL()})`}
+/* parede de blocos */
+function parede(a,b,junta){const [c,p]=tela(48,32);p(junta,0,0,48,32);
+  for(let l=0;l<4;l++)for(let i=-1;i<3;i++){const x=i*24+(l%2)*12;p(a,x+1,l*8+1,22,6);p(b,x+1,l*8+1,22,1);
+    for(let k=0;k<5;k++)p(junta,x+2+Math.floor(acaso(l*9+i*3+k)*20),l*8+2+Math.floor(acaso(k+l*5+i)*5))}
+  return `url(${c.toDataURL()})`}
+
+/* ícones 14x14 */
+const D={
+ Canções:['..........##..','.....#######..','.....##...##..','.....#....##..','.....#.....#..','.....#.....#..','.....#.....#..','..####..####..','.#####.#####..','.#####.#####..','..###...###...'],
+ Álbuns:['...########...','..##########..','.###......###.','.##..####..##.','.##.##..##.##.','.##.##..##.##.','.##..####..##.','.###......###.','..##########..','...########...'],
+ Artistas:['.....####.....','....######....','....######....','.....####.....','......##......','...########...','..##########..','.############.','.############.','.############.'],
+ Listas:['.###########..','.#.........##.','.#.#######.##.','.#.........##.','.#.#######.##.','.#.........##.','.#.#####...##.','.#.........##.','.###########..'],
+ Pastas:['.#####........','.#####.#......','.############.','.#..........#.','.#..........#.','.#..........#.','.#..........#.','.############.'],
+ busca:['....####......','..##....##....','..#......#....','.#........#...','.#........#...','..#......#....','..##....##....','....########..','..........###.','...........###'],
+ ajustes:['......##......','..##.####.##..','..##########..','...###..###...','.###......###.','.###......###.','...###..###...','..##########..','..##.####.##..','......##......'],
+ toca:['...##.........','...####.......','...######.....','...########...','...##########.','...########...','...######.....','...####.......','...##.........'],
+ prox:['.##.....##....','.####...##....','.######.##....','.########.....','.######.##....','.####...##....','.##.....##....']
+};
+function icone(n,cor='#f2d58a'){const [c,p]=tela(16,16);const d=D[n],oy=Math.floor((16-d.length)/2);
+  d.forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='#'){p('#000',x+2,y+oy+1);}}));
+  d.forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='#'){p(cor,x+1,y+oy)}}));return c}
+
+/* capas de mentira, lisas, para mostrar que a capa real não é pixelada */
+const CAPAS=[['#7d1c18','#d9a441'],['#1d3a4a','#9fc5c0'],['#3b2a52','#e0a3b5'],['#1f4030','#d8cf8f'],['#5a3418','#f0c890'],['#2b2b33','#c9cfd8']].map(([a,b],i)=>{
+  const s=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='${a}'/>`+
+   [`<circle cx='20' cy='17' r='10' fill='${b}'/><path d='M0 40L14 24l10 8 6-5 10 13z' fill='#000a'/>`,`<path d='M0 26q10-8 20 0t20 0v14H0z' fill='${b}'/><circle cx='29' cy='11' r='5' fill='${b}'/>`,`<path d='M20 6l12 28H8z' fill='${b}'/><circle cx='20' cy='24' r='4' fill='${a}'/>`][i%3]+'</svg>';
+  return 'data:image/svg+xml,'+encodeURIComponent(s)});
+
+const MUS=[['A Torre Sem Sinos','Velas do Norte','3:42'],['Cinzas de Abril','Marta Corvo','4:10'],['Estrada de Sal','Os Vigias','2:58'],['O Último Lampião','Velas do Norte','5:03'],['Maré Baixa','Lira Funda','3:27'],['Ferro e Mel','Marta Corvo','4:44'],['Noite no Moinho','Os Vigias','3:15'],['Corvos ao Meio-Dia','Coro de Pedra','6:01'],['A Ponte Velha','Lira Funda','2:49'],['Sino Rachado','Coro de Pedra','3:58']];
+const ALB=[['Eclipse Lento','Velas do Norte'],['Sal e Ferro','Os Vigias'],['Jardim Fechado','Marta Corvo'],['Águas Fundas','Lira Funda'],['Claustro','Coro de Pedra'],['Lampiões','Velas do Norte']];
+const ART=['Velas do Norte','Marta Corvo','Os Vigias','Lira Funda','Coro de Pedra','Irmãos Brasa'];
+const LIS=[['Favoritas',24],['Para a estrada',41],['Noite calma',17],['Treino',33],['Chuva',12]];
+const PAS=[['Música',128],['Downloads',37],['WhatsApp Audio',9],['Gravações',4],['Viagem',52]];
+let atual=1;
+
+/* cenas do topo: 120x46 */
+function cena(tipo,q){const [c,p]=tela(120,46);
+  p('#1b1620',0,0,120,46);
+  for(let l=0;l<6;l++)for(let i=-1;i<8;i++){const x=i*18+(l%2)*9;p('#2a2330',x+1,l*7+1,16,5);p('#352d3d',x+1,l*7+1,16,1)}
+  p('#0d0a0c',0,41,120,5);p('#4a3b28',0,40,120,1);
+  const tocha=x=>{for(let y=12;y<27;y++)for(let i=x-10;i<x+11;i++)if(Math.hypot(i-x,y-18)<10&&(i+y)%2===0)p('rgba(200,100,40,.2)',i,y);
+    p('#5a3d24',x,21,2,9);p('#b9954a',x-1,21,4,1);const h=5+Math.floor(acaso(q+x)*3);p('#8f1f22',x-1,21-h,4,h);p('#e0662f',x,22-h,2,h-1);p('#f6c453',x,19,2,2)};
+  const arco=(x,l,t,cor)=>{p(cor,x,t+4,l,41-t-4);p(cor,x+2,t+2,l-4,2);p(cor,x+5,t,l-10,2)};
+  if(tipo==='Canções'){arco(44,32,7,'#b9954a');arco(46,28,9,'#0d0f24');for(let y=-4;y<5;y++)for(let x=-4;x<5;x++)if(x*x+y*y<=17&&(x-3)**2+(y+1)**2>14)p('#e2d8c0',66+x,17+y);
+    for(let i=0;i<9;i++)p('#f2d58a',48+Math.floor(acaso(i)*24),14+Math.floor(acaso(i+20)*16));p('#4a3b28',59,11,2,29);p('#4a3b28',46,26,28,1);tocha(22);tocha(96)}
+  if(tipo==='Álbuns'){[[6,8,22,26],[36,4,20,20],[64,10,24,24],[96,6,18,24]].forEach(([x,y,l,a],i)=>{p('#000',x-1,y-1,l+2,a+2);p('#b9954a',x,y,l,a);
+      p(['#7d1c18','#1d3a4a','#3b2a52','#1f4030'][i],x+2,y+2,l-4,a-4);p('#f0c890',x+l/2-3,y+5,6,6);p('#000a',x+2,y+a-9,l-4,7)});tocha(59)}
+  if(tipo==='Artistas'){[14,49,84].forEach((x,i)=>{arco(x,22,6,'#b9954a');arco(x+2,18,8,'#100c12');
+      p('#8d8576',x+8,17,6,7);p('#a9a292',x+9,16,4,1);p('#8d8576',x+6,25,10,11);p('#6a6372',x+10,26,2,10);p('#4a3b28',x+4,36,14,4)});tocha(42);tocha(77)}
+  if(tipo==='Listas'){[14,28,40].forEach((y,l)=>{p('#5a3d24',20,y,80,2);let x=23;for(let i=0;x<94;i++){const la=3+Math.floor(acaso(l*40+i)*4),al=7+Math.floor(acaso(i+l)*4);
+      p(['#7d1c18','#1d3a4a','#3b2a52','#1f4030','#5a3418'][(i+l)%5],x,y-al,la,al);p('#b9954a',x,y-al+2,la,1);x+=la+1}});p('#3b2a1c',18,3,2,37);p('#3b2a1c',100,3,2,37);tocha(8);tocha(110)}
+  if(tipo==='Pastas'){[16,50,84].forEach((x,i)=>{arco(x,22,9,'#4a4452');arco(x+2,18,11,i===1?'#050305':'#5a3d24');
+      if(i!==1){for(let k=x+6;k<x+20;k+=4)p('#3b2a1c',k,15,1,25);p('#8d8576',x+2,22,18,2);p('#8d8576',x+2,34,18,2);p('#b9954a',x+15,28,2,2)}
+      else{p('#e0662f',x+10,30,2,3);p('#f6c453',x+10,32,2,1)}});tocha(8);tocha(110)}
+  return c}
+
+function linhas(){return MUS.map((m,i)=>`<div class="linha${i===atual?' toca':''}" data-i="${i}"><img class="capa" src="${CAPAS[i%6]}" alt=""><div class="nome"><b>${m[0]}</b><small>${m[1]}</small></div>${i===atual?'<span class="barras"><i></i><i></i><i></i></span>':''}<span class="tempo">${m[2]}</span></div>`).join('')}
+function simples(lista,ic){return lista.map(([n,q])=>`<div class="linha"><span data-ic="${ic}"></span><div class="nome"><b>${n}</b><small>${q} músicas</small></div></div>`).join('')}
+
+/* objetos do estilo B */
+function medalhao(n,i){const [c,p]=tela(32,38);p('#000',4,6,24,30);p('#000',8,2,16,4);p('#b9954a',5,7,22,28);p('#b9954a',9,3,14,4);p(['#4a1516','#1d3a4a','#3b2a52'][i%3],7,9,18,24);p(['#4a1516','#1d3a4a','#3b2a52'][i%3],10,5,12,4);
+  p('#c9a27e',12,12,8,8);p(['#1f120b','#8a6238','#6a6372'][i%3],11,10,10,4);p('#000',14,16);p('#000',18,16);p('#2b2b33',9,23,14,10);p('#e2d8c0',15,23,2,6);return c}
+function tomo(i,n){const [c,p]=tela(160,22);const cor=['#7d1c18','#1d3a4a','#3b2a52','#1f4030','#5a3418'][i%5];
+  p('#000',0,0,160,22);p(cor,1,1,154,20);p('#e2d8c0',155,3,4,16);p('#00000055',1,17,154,4);p('#ffffff22',1,1,154,1);
+  [8,12,142,146].forEach(x=>p('#b9954a',x,1,2,20));return c}
+function porta(aberta){const [c,p]=tela(30,34);p('#4a4452',2,6,26,28);p('#4a4452',5,3,20,3);p('#4a4452',9,1,12,2);p(aberta?'#050305':'#5a3d24',5,8,20,26);p(aberta?'#050305':'#5a3d24',9,5,12,3);
+  if(!aberta){[10,15,20].forEach(x=>p('#3b2a1c',x,6,1,28));p('#8d8576',5,12,20,2);p('#8d8576',5,27,20,2);p('#b9954a',20,20,3,3)}else{p('#e0662f',13,24,4,6);p('#f6c453',14,27,2,3)}return c}
+
+function corpo(est,aba){
+  if(aba==='Canções')return `<div class="quadro">${linhas()}</div>`;
+  if(aba==='Álbuns')return `<div class="dupla">${ALB.map((a,i)=>`<div class="item quadro${i===0?' toca':''}"><img class="capa" src="${CAPAS[i]}" alt=""><b>${a[0]}</b><small>${a[1]}</small></div>`).join('')}</div>`;
+  if(aba==='Artistas')return est==='A'
+    ?`<div class="quadro">${ART.map((n,i)=>`<div class="linha"><span data-med="${i}"></span><div class="nome"><b>${n}</b><small>${3+i*4} músicas</small></div></div>`).join('')}</div>`
+    :`<div class="tres">${ART.map((n,i)=>`<div class="item"><span data-med="${i}" data-grande></span><b>${n.split(' ')[0]}</b><small>${n.split(' ').slice(1).join(' ')}</small></div>`).join('')}</div>`;
+  if(aba==='Listas')return est==='A'?`<div class="quadro">${simples(LIS,'Listas')}</div>`
+    :LIS.map(([n,q],i)=>`<div class="item" style="position:relative;margin-bottom:10px"><span data-tomo="${i}"></span><b style="position:absolute;left:36px;right:36px;top:50%;transform:translateY(-50%);text-shadow:1px 1px 0 #000">${n} · ${q}</b></div>`).join('');
+  return est==='A'?`<div class="quadro">${simples(PAS,'Pastas')}</div>`
+    :`<div class="tres">${PAS.map(([n,q],i)=>`<div class="item"><span data-porta="${i}"></span><b>${n}</b><small>${q} músicas</small></div>`).join('')}</div>`;
+}
+
+const ABAS=['Canções','Álbuns','Artistas','Listas','Pastas'],estado={A:'Canções',B:'Canções'},vivos={};
+function monta(est){
+  const el=document.getElementById(est),aba=estado[est];
+  el.style.setProperty('--moldura',est==='A'?moldura('#221b24','#3a2f3e','#b9954a'):moldura('#1d130e','#3b2a1c','#8a6238'));
+  el.style.backgroundImage=est==='A'?parede('#17131a','#1f1a23','#0e0b10'):parede('#221d29','#2d2635','#121015');
+  el.style.backgroundSize='144px 96px';
+  el.innerHTML=`<div class="topo">Musisol<span><i data-ic="busca"></i><i data-ic="ajustes"></i></span></div>
+   ${est==='B'?'<div data-cena></div>':''}
+   <div class="abas" role="tablist">${ABAS.map(a=>`<button role="tab" aria-selected="${a===aba}" data-aba="${a}"><i data-ic="${a}"></i>${a}</button>`).join('')}</div>
+   <div class="lista">${corpo(est,aba)}</div>
+   <div class="mini"><canvas class="fogo" width="30" height="32"></canvas><div class="nome"><b>${MUS[atual][0]}</b><small>${MUS[atual][1]}</small><div class="prog"></div></div><i data-ic="toca" class="bt"></i><i data-ic="prox" class="bt"></i></div>`;
+  el.querySelectorAll('[data-ic]').forEach(s=>{const c=icone(s.dataset.ic);if(s.classList.contains('bt'))c.className='bt';if(s.closest('.linha')){c.style.cssText='width:40px;height:40px;margin:0 4px;flex:none'}s.replaceWith(c)});
+  el.querySelectorAll('[data-med]').forEach(s=>{const i=+s.dataset.med,c=medalhao(ART[i],i);if(!('grande' in s.dataset))c.style.cssText='width:46px;height:55px;flex:none';s.replaceWith(c)});
+  el.querySelectorAll('[data-tomo]').forEach(s=>s.replaceWith(tomo(+s.dataset.tomo)));
+  el.querySelectorAll('[data-porta]').forEach(s=>s.replaceWith(porta(+s.dataset.porta===0)));
+  const slot=el.querySelector('[data-cena]');if(slot){const c=cena(aba,0);c.className='cena';slot.replaceWith(c);vivos.cena=c}
+  el.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{estado[est]=b.dataset.aba;monta(est);fogo()});
+  el.querySelectorAll('[data-i]').forEach(l=>l.onclick=()=>{const t=el.querySelector('.lista').scrollTop;atual=+l.dataset.i;['A','B'].forEach(monta);el.ownerDocument.getElementById(est).querySelector('.lista').scrollTop=t;fogo()});
+}
+let q=0;
+function fogo(){
+  document.querySelectorAll('canvas.fogo').forEach(c=>{const x=c.getContext('2d'),p=(cor,a,b,l=1,t=1)=>{x.fillStyle=cor;x.fillRect(a,b,l,t)};x.clearRect(0,0,30,32);
+    p('#f3f6fa',14,3,1,24);p('#c9a24e',10,8,10,2);p('#c9a24e',14,2,2,2);
+    for(let i=7;i<=23;i++){const h=Math.max(2,14-Math.abs(i-15)*1.6+Math.floor(acaso(q*31+i)*6))|0;p('#8f1f22',i,28-h,1,h);p('#e0662f',i,28-(h*.66|0),1,h*.66|0);p('#f6c453',i,28-(h*.33|0),1,h*.33|0)}
+    p('#5a3d24',6,27,18,3);p('#8a5f38',8,27,14,1)});
+  if(vivos.cena&&vivos.cena.isConnected){const n=cena(estado.B,q);vivos.cena.getContext('2d').drawImage(n,0,0)}
+}
+monta('A');monta('B');fogo();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!document.hidden){q++;fogo()}},160);
+</script>
+</body>
+</html>

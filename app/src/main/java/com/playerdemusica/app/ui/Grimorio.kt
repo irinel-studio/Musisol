@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.data.AppSettings
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.Track
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.playerdemusica.app.data.searchKey
 import java.text.Collator
 
@@ -231,7 +232,8 @@ internal fun GrimorioScreen(
 
     LaunchedEffect(livro.atual) { guardada = livro.atual }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Grimorio.Fundo)) {
+    // O livro começa abaixo da barra de status: encostadas no alto, as fitas puxavam o painel do celular.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Grimorio.Fundo).statusBarsPadding().padding(top = 8.dp)) {
         val alturaFolha = maxHeight - 48.dp - bottomInset
         val medidas = remember(alturaFolha, escala) { Medidas(alturaFolha, escala) }
         val capitulos = remember(library, ordem, generos, medidas) {

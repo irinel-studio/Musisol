@@ -56,6 +56,7 @@ h2{margin:0;height:40px;text-align:center;font:700 24px/40px Titulo,serif;color:
 .capitulo{text-align:center}
 .capitulo .cara{display:flex;justify-content:center;margin:2px 0 6px}
 .capitulo .cara canvas{width:96px;height:96px}
+.ogiva .capitulo .cara canvas{width:84px;height:108px}
 .capitulo h3{margin:0 0 4px;font:700 21px/1.25 Titulo,serif;color:var(--rubrica);text-wrap:balance}
 .capitulo p{margin:0 0 8px;font:italic 15px Texto,serif;color:var(--fraca)}
 .faixa{display:flex;justify-content:space-between;height:46px;align-items:center;border-bottom:1px dotted #2a190e66;font:700 17px Texto,serif;text-align:left}
@@ -153,7 +154,7 @@ function medalhao(cv,v){cv.width=24;cv.height=24;const c=cv.getContext('2d'),d=(
   bardo(c,v,4,6,(x,y)=>d(x,y)<=9.2);
   [[11,0],[11,22],[0,11],[22,11]].forEach(([x,y])=>{c.fillStyle='#7d1c18';c.fillRect(x,y,2,2);ponto(c,'#ff8a70',x,y)})}
 /* B: a mesma janela em ogiva das capas. */
-function janela(cv,v){cv.width=21;cv.height=27;const c=cv.getContext('2d'),arco=(x,y,f)=>x>=f&&x<=20-f&&y<=26-f&&(y>=13||(Math.hypot(x-0,y-13)<=20.5-f&&Math.hypot(x-20,y-13)<=20.5-f));
+function janela(cv,v){cv.width=21;cv.height=27;const c=cv.getContext('2d'),arco=(x,y,f)=>x>=f&&x<=20-f&&y>=0&&y<=26-f&&(y>=13||(Math.hypot(x-13.5,y-13)<=13.6-f&&Math.hypot(x-6.5,y-13)<=13.6-f));
   for(let y=0;y<27;y++)for(let x=0;x<21;x++){if(!arco(x,y,0))continue;ponto(c,!arco(x,y,1)?'#1d0f07':!arco(x,y,2)?(x<10?'#f2d58a':'#b9954a'):!arco(x,y,3)?'#1d0f07':FUNDOS[v],x,y)}
   bardo(c,v,2,10,(x,y)=>arco(x,y,3))}
 

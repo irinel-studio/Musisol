@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botões do player: espadas e escudo</title>
+<style>
+  body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Georgia,serif;padding:20px 14px 40px}
+  main{max-width:480px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:18px;margin:0;color:#e2bd68}
+  p{margin:0 0 14px;color:#b9a98a;font-size:14px}
+  section{border:1px solid #4a3b28;padding:12px;margin-bottom:18px}
+  .fila{display:flex;justify-content:space-evenly;align-items:center;height:96px;background:#0d0a0c}
+  button{background:none;border:0;padding:0;cursor:pointer;display:flex}
+  button:active{transform:scale(.9)}
+  canvas{image-rendering:pixelated}
+  .e{width:90px;height:48px}.s{width:62px;height:72px}
+  .zoom{margin-top:10px;background:#0d0a0c;display:flex;justify-content:space-evenly;align-items:center;padding:14px 0}
+  .zoom .e{width:150px;height:80px}.zoom .s{width:110px;height:132px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Espadas e escudo</h1>
+  <p>Cada modelo aparece no tamanho do celular e, embaixo, ampliado. Toque no escudo para alternar entre tocar e pausar.</p>
+  <div id="g"></div>
+</main>
+<script>
+let tocando=true,quadro=0;
+const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const pontilha=(x,y,f)=>f>(bayer[(y&3)*4+(x&3)]+.5)/16;
+
+/* Uma grade de pontos: desenha na memória, contorna e só então vai para a tela. */
+function grade(w,h){
+  const g=Array(w*h).fill(null);
+  const p=(cor,x,y,l=1,a=1)=>{for(let j=y;j<y+a;j++)for(let i=x;i<x+l;i++)if(i>=0&&i<w&&j>=0&&j<h)g[j*w+i]=cor};
+  const contorno=cor=>{const borda=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!g[y*w+x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<w&&y+dy>=0&&y+dy<h&&g[(y+dy)*w+x+dx]))borda.push(y*w+x);borda.forEach(i=>g[i]=cor)};
+  const mostrar=(c,espelho,fundo)=>{c.clearRect(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const cor=g[y*w+x]||(fundo&&fundo(x,y));if(cor){c.fillStyle=cor;c.fillRect(espelho?w-1-x:x,y,1,1)}}};
+  return{g,p,contorno,mostrar};
+}
+
+/* ── Como está hoje ── */
+function espadaHoje(c,espelho){
+  const t=grade(30,16),p=t.p;
+  p('#c9a24e',0,6,3,4);p('#5a3a22',3,7,6,2);p('#c9a24e',9,2,3,12);p('#8e96a3',12,5,12,6);p('#dfe4ea',12,6,12,2);p('#8e96a3',24,6,2,4);p('#dfe4ea',26,7,3,2);
+  t.mostrar(c,espelho);
+}
+function escudoHoje(c){
+  const t=grade(20,23),p=t.p;
+  for(let y=0;y<23;y++){const m=y<13?10:Math.max(1,Math.round(10-(y-12)*.95));p('#c9a24e',10-m,y,m*2,1);if(y>1&&m>2)p(y%2?'#6d1418':'#7d1c1f',12-m,y,m*2-4,1)}
+  if(tocando){p('#f3e6c4',6,6,3,9);p('#f3e6c4',11,6,3,9)}
+  else for(let i=0;i<7;i++)p('#f3e6c4',7+i,5+Math.floor((i*3+3)/4),1,Math.max(1,11-Math.round(i*1.5)));
+  t.mostrar(c);
+}
+
+/* ── Espada nova, apontando para a direita ── */
+function montarEspada(enfeitada){
+  const t=grade(60,32),p=t.p,m=16;
+  // pomo redondo com rubi
+  for(let y=-5;y<=5;y++)for(let x=-4;x<=4;x++)if(x*x*1.3+y*y<=24)p(y<-1?'#f0cf7a':y<3?'#c9a24e':'#7d5f2a',5+x,m+y);
+  p('#b32a26',4,m-1,3,3);p('#ff8a70',4,m-1);
+  // punho enrolado em couro
+  for(let x=10;x<20;x++)for(let y=m-3;y<m+3;y++)p((x+y)%4<2?'#8a6238':'#4a2f1c',x,y);
+  p('#c9a24e',9,m-4,2,8);
+  // guarda com as pontas viradas para a lâmina
+  p('#c9a24e',20,4,4,24);p('#f0cf7a',20,4,1,24);p('#7d5f2a',23,4,1,24);
+  [[4,1],[27,-1]].forEach(([y,d])=>{p('#c9a24e',24,y,3,2);p('#f0cf7a',27,y-d,2,2);p('#c9a24e',19,y-d,2,2)});
+  p('#1f140c',20,m-3,4,6);p('#b32a26',21,m-2,2,4);p('#ff8a70',21,m-2);
+  // lâmina: fio claro em cima, escuro embaixo, sulco no meio e ponta
+  for(let x=24;x<=58;x++){
+    const meia=x<=47?5:Math.max(1,Math.round(5-(x-47)*.42));
+    p('#dfe4ea',x,m-meia,1,meia);p('#8e96a3',x,m,1,meia);p('#ffffff',x,m-meia);p('#5f6675',x,m+meia-1);
+  }
+  p('#aab1bd',24,m-1,20,1);p('#5f6675',24,m,20,1);
+  if(enfeitada){
+    // runas douradas no sulco
+    [28,33,38].forEach(x=>{p('#d9b45c',x,m-2,1,4);p('#d9b45c',x+1,m-1);p('#d9b45c',x+2,m-2)});
+    // um brilho que corre pela lâmina
+    const b=24+(quadro%40);
+    if(b<54)for(let i=0;i<8;i++){const x=b+Math.floor(i/2),y=m-4+i;if(t.g[y*60+x])p('#ffffff',x,y,2,1)}
+  }
+  t.contorno('#140c08');
+  return t;
+}
+
+/* ── Escudo novo ── */
+function montarEscudo(enfeitado){
+  const t=grade(40,48),p=t.p;
+  const meia=y=>y<24?19:Math.max(1,Math.round(19-Math.pow((y-23)/22,1.6)*18));
+  for(let y=1;y<46;y++){
+    const m=meia(y);
+    p(y<16?'#f0cf7a':y<32?'#c9a24e':'#7d5f2a',20-m,y,m*2,1);
+    if(y>=4&&m>4){
+      const i=m-3;
+      p('#8f1f22',20-i,y,i,1);p('#6d1418',20,y,i,1);
+      if(enfeitado)for(let x=20-i;x<20+i;x++)if(pontilha(x,y,(y-18)/34))p('#4a0e12',x,y);
+    }
+  }
+  // filete interno e rebites
+  for(let y=4;y<44;y++){const i=meia(y)-3;if(i>1){p('#2a0a0c',20-i,y);p('#2a0a0c',19+i,y)}}
+  p('#2a0a0c',4,4,32,1);
+  [[3,3],[18,2],[34,3],[3,21],[34,21],[18,41]].forEach(([x,y])=>{p('#4a3414',x,y,3,3);p('#fff0c8',x,y);p('#c9a24e',x+1,y+1)});
+  // o sinal de pausar ou tocar, em osso, com sombra
+  const sinal=(cor,dx,dy)=>{
+    if(tocando){p(cor,12+dx,12+dy,6,18);p(cor,22+dx,12+dy,6,18)}
+    else for(let x=0;x<16;x++){const a=Math.max(2,Math.round(20-x*1.2));p(cor,14+x+dx,21-Math.floor(a/2)+dy,1,a)}
+  };
+  sinal('#2a0a0c',1,2);sinal('#f3e6c4',0,0);
+  if(tocando){p('#ffffff',12,12,6,1);p('#ffffff',22,12,6,1);p('#b9a98a',17,13,1,17);p('#b9a98a',27,13,1,17)}
+  t.contorno('#140c08');
+  return t;
+}
+const brasa=(cx,cy,raio)=>(x,y)=>tocando&&pontilha(x,y,(1-Math.hypot(x-cx,y-cy)/raio)*.8)?'rgba(190,80,35,.32)':null;
+
+const modelos=[
+  ['Hoje','Como está no app agora.',(c,e)=>espadaHoje(c,e),c=>escudoHoje(c),[30,16],[20,23]],
+  ['A · Aço e ouro','Mesmo formato, com pontos menores, contorno, rubis e rebites.',(c,e)=>montarEspada(false).mostrar(c,e),c=>montarEscudo(false).mostrar(c),[60,32],[40,48]],
+  ['B · Combinando com a fogueira','A A com runas, brilho na lâmina e a luz pontilhada enquanto toca.',(c,e)=>montarEspada(true).mostrar(c,e),c=>montarEscudo(true).mostrar(c,false,brasa(19.5,22,30)),[60,32],[40,48]],
+];
+const telas=[];
+modelos.forEach(([nome,texto,espada,escudo,te,ts])=>{
+  const linha=cl=>`<div class="${cl}"><button aria-label="Anterior"><canvas class="e"></canvas></button><button aria-label="Tocar ou pausar" data-t><canvas class="s"></canvas></button><button aria-label="Próxima"><canvas class="e"></canvas></button></div>`;
+  const s=document.createElement('section');
+  s.innerHTML=`<h2>${nome}</h2><p>${texto}</p>${linha('fila')}${linha('zoom')}`;
+  document.getElementById('g').appendChild(s);
+  s.querySelectorAll('.fila,.zoom').forEach(l=>l.querySelectorAll('canvas').forEach((cv,i)=>{
+    const [w,h]=i===1?ts:te;cv.width=w;cv.height=h;const c=cv.getContext('2d');
+    telas.push(i===1?()=>escudo(c):()=>espada(c,i===0));
+  }));
+});
+const pintar=()=>telas.forEach(f=>f());
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tocando=!tocando;pintar()});
+pintar();
+setInterval(()=>{if(tocando){quadro++;pintar()}},90);
+</script>
+</body>
+</html>

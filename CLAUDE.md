@@ -10,7 +10,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.13.0); `versionCode` vem do número da build.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.14.0); `versionCode` vem do número da build.
 - Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
 
 ## Regras que não podem ser quebradas
@@ -41,6 +41,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - `ui/`: `Theme.kt` (paleta solar, `Radii`, `Motion3`), `Glass.kt` (`glass` com desfoque para o que flutua,
   `frost` sem desfoque para o conteúdo), `Effects.kt` (céu e sol planos, `ArtBackdrop`, espectro, `Motion`), `SunArc.kt` (sol do progresso no player),
   `Components.kt` (`pressable`, `enter`, `Segmented`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
+  Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt`/`Dobra.kt` (virada), `Pergaminho.kt` (texturas e pixel), `Capa.kt`.
 - `ui/SettingsScreen.kt`: busca + seis categorias (Reprodução, Som, Fone e carro, Biblioteca, Aparência, Dados e privacidade);
   opções novas em `AppPrefs` (seek, Anterior, velocidade, tom, ReplayGain, retomar no fone, reduzir movimento).
 - `TrackRows.kt` tem `ListEmptyState` (estado vazio padrão); `LibraryScreen.kt` tem a ordenação (só na sessão da tela).
@@ -60,7 +61,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 
 ## Estado e pendências
 
-- Trabalho na `main`. Versão 0.13.0 ainda com o visual antigo; redesenho dark fantasy aprovado em amostra.
+- Trabalho na `main`. 0.14.0: grimório pronto; busca, fila, player e ajustes ainda no visual antigo.
   Ordem, uma parte por versão: grimório, player, demais abas, ajustes existentes, ajustes novos (selo NOVO
   na amostra). O usuário testa no aparelho.
 - Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.

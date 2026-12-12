@@ -98,7 +98,7 @@ fun NowPlayingScreen(
     )
     // Sobre a capa desfocada o texto é sempre claro, em qualquer tema.
     PlayerTheme(dark = true) {
-    ArtBackdrop(modifier) {
+    ArtBackdrop(modifier, showSun = false) {
     Column(
         Modifier
             .fillMaxSize()
@@ -127,7 +127,7 @@ fun NowPlayingScreen(
             GlassIconButton(R.drawable.ic_down, "Fechar player", size = 48.dp, onClick = onClose)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "TOCANDO DE",
+                    "Tocando de",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -140,6 +140,11 @@ fun NowPlayingScreen(
                 )
             }
             GlassIconButton(R.drawable.ic_equalizer, "Equalizador", onClick = onOpenEqualizer)
+        }
+
+        // Na letra o espaço é do texto; o arco volta com a capa.
+        if (!showLyrics) {
+            SunArc(state, player, colors.accent, Modifier.padding(top = 8.dp))
         }
 
         AnimatedContent(
@@ -191,7 +196,7 @@ fun NowPlayingScreen(
                 Text(
                     state.title,
                     Modifier.basicMarquee(),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     maxLines = 1,
                 )
                 Text(

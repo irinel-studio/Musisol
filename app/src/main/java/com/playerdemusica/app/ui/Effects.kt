@@ -193,13 +193,15 @@ fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Mo
  * Tudo estático e vetorial: sem shader, sem brilho, sem custo por quadro.
  */
 @Composable
-fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion): Modifier {
+fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion, showSun: Boolean = true): Modifier {
     val top = if (dark) Color(0xFF2E1D14) else Color(0xFFFBE2C0)
     val bottom = if (dark) Night else Mist
     val sun = colors.accent
     return drawBehind {
         drawRect(Brush.verticalGradient(listOf(top, bottom), endY = size.height * 0.6f))
         drawRect(bottom, topLeft = Offset(0f, size.height * 0.6f), size = Size(size.width, size.height * 0.4f))
+        // No player o sol é o do arco de progresso; aqui fica só o céu.
+        if (!showSun) return@drawBehind
         val center = Offset(size.width * 0.84f, size.height * 0.02f)
         val disc = size.width * 0.26f
         drawCircle(sun.copy(alpha = if (dark) 0.85f else 0.8f), disc, center)
@@ -218,9 +220,9 @@ val LocalArtwork = compositionLocalOf<Bitmap?> { null }
  * Fundo do player: a cor da capa, bem escura e lisa. Sem desfoque da imagem nem brilhos.
  */
 @Composable
-fun ArtBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun ArtBackdrop(modifier: Modifier = Modifier, showSun: Boolean = true, content: @Composable BoxScope.() -> Unit) {
     val colors = LocalArtColors.current
-    Box(modifier.fillMaxSize().solarBackground(colors, dark = true, motion = LocalMotion.current)) {
+    Box(modifier.fillMaxSize().solarBackground(colors, dark = true, motion = LocalMotion.current, showSun = showSun)) {
         content()
     }
 }

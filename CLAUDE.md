@@ -10,7 +10,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - Validar: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado.
-- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.10.0); `versionCode` vem do número da build.
+- Subir `versionName` em `app/build.gradle.kts` a cada entrega (atual: 0.13.0); `versionCode` vem do número da build.
 - Código escrito sem compilar costuma falhar na primeira build (imports, assinaturas): é normal, corrigir pelo log.
 
 ## Regras que não podem ser quebradas
@@ -39,7 +39,7 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 - `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, timer, fade, equalizador,
   retomada, widget, Android Auto), `AudioLevels` (análise do som para os efeitos).
 - `ui/`: `Theme.kt` (paleta solar, `Radii`, `Motion3`), `Glass.kt` (`glass` com desfoque para o que flutua,
-  `frost` sem desfoque para o conteúdo), `Effects.kt` (sol AGSL, capa desfocada, ondas, `Motion`),
+  `frost` sem desfoque para o conteúdo), `Effects.kt` (céu e sol planos, `ArtBackdrop`, espectro, `Motion`), `SunArc.kt` (sol do progresso no player),
   `Components.kt` (`pressable`, `enter`, `Segmented`, `PillButton`, `MorphIcon`...), uma tela por arquivo.
 - `ui/SettingsScreen.kt`: busca + seis categorias (Reprodução, Som, Fone e carro, Biblioteca, Aparência, Dados e privacidade);
   opções novas em `AppPrefs` (seek, Anterior, velocidade, tom, ReplayGain, retomar no fone, reduzir movimento).
@@ -56,7 +56,9 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 
 ## Estado e pendências
 
-- Versão 0.10.0: visual "papel e tinta" (superfícies planas, serifa nos títulos, um só destaque, sem brilhos); aguardando build. Nada testado em aparelho ainda.
+- Versão 0.13.0: direção "hora dourada editorial" aprovada pelo usuário: tema escuro, lista densa, sol marcante,
+  Newsreader nos títulos, vidro só na barra de baixo e no mini player. Uma tela por versão:
+  biblioteca (0.12.0) e player (0.13.0) feitos; falta Ajustes. O usuário testa no aparelho.
 - Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
 - Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

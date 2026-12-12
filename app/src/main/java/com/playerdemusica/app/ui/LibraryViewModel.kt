@@ -80,6 +80,8 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
+    fun rescan() = run("Não foi possível reler a biblioteca", "Biblioteca relida") { repository.sync() }
+
     /** Roda uma ação e avisa o usuário se ela falhar. */
     private fun run(failure: String, success: String? = null, action: suspend () -> Unit) {
         viewModelScope.launch {

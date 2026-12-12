@@ -483,6 +483,14 @@ private fun opcoes(library: Library): List<Opcao> {
             Regua(prefs.pitchSemitones, -6..6, { if (it == 0) "normal" else comSinal(it) }, viewModel::setPitchSemitones)
         },
         Opcao(
+            r, "Pausar e tocar suave", "O volume desce e sobe em vez de cortar.", "fade transicao",
+            chave = chave(prefs.softPause) { viewModel.set(Ajuste.SOFT_PAUSE, it) },
+        ),
+        Opcao(
+            r, "Parar ao fechar o app", "Ao tirar dos recentes, a música para.", "encerrar segundo plano",
+            chave = chave(prefs.stopOnClose) { viewModel.set(Ajuste.STOP_ON_CLOSE, it) },
+        ),
+        Opcao(
             r, "Continuar quando a fila acabar", "Toca outras da mesma pasta.",
             chave = chave(prefs.autoContinue) { viewModel.set(Ajuste.AUTO_CONTINUE, it) },
         ),
@@ -652,6 +660,9 @@ private fun opcoes(library: Library): List<Opcao> {
         },
         Opcao(b, "Pasta de letras", "Arquivos .lrc.", "lyrics") {
             Botao(if (prefs.lyricsFolder == null) "Escolher pasta" else "Trocar pasta") { pastaDeLetras.launch(null) }
+        },
+        Opcao(b, "Reler a biblioteca", "Se uma música nova não apareceu.", "atualizar recarregar escanear") {
+            Botao("Reler agora", viewModel::rescan)
         },
         Opcao(b, "Guardar minhas listas", "Um arquivo com as listas e favoritas.", "backup copia exportar") {
             Botao("Guardar cópia") { guardar.launch("musisol-listas.json") }

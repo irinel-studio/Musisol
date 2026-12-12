@@ -19,6 +19,7 @@ import android.util.Size
 import androidx.core.os.bundleOf
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
@@ -81,6 +82,63 @@ class PlaybackService : MediaLibraryService() {
     private var sleepJob: Job? = null
     private var fadeJob: Job? = null
     private var fadeSeconds = 0
+    private var pauseJob: Job? = null
+
+    /** Quanto o volume está abaixado por causa de um pausar ou tocar suave. */
+    private var pauseFade = 1f
+
+    /** O que a notificação, o fone e o app controlam: o player com pausar e tocar suaves. */
+    private inner class SoftPlayer : ForwardingPlayer(player) {
+        override fun play() = softPlay()
+
+        override fun pause() = softPause()
+
+        override fun setPlayWhenReady(playWhenReady: Boolean) {
+            if (playWhenReady) softPlay() else softPause()
+        }
+    }
+
+    private fun softPlay() {
+        pauseJob?.cancel()
+        pauseJob = null
+        if (!prefs.softPause) {
+            setPauseFade(1f)
+            player.play()
+            return
+        }
+        if (!player.isPlaying) setPauseFade(0f)
+        player.play()
+        pauseJob = scope.launch { rampPauseFade(1f) }
+    }
+
+    private fun softPause() {
+        pauseJob?.cancel()
+        pauseJob = null
+        if (!prefs.softPause || !player.isPlaying) {
+            player.pause()
+            setPauseFade(1f)
+            return
+        }
+        pauseJob = scope.launch {
+            rampPauseFade(0f)
+            player.pause()
+            setPauseFade(1f)
+        }
+    }
+
+    private suspend fun rampPauseFade(target: Float) {
+        val start = pauseFade
+        for (step in 1..SOFT_STEPS) {
+            delay(SOFT_STEP_MS)
+            setPauseFade(start + (target - start) * step / SOFT_STEPS)
+        }
+    }
+
+    private fun setPauseFade(value: Float) {
+        if (pauseFade == value) return
+        pauseFade = value
+        updateFade()
+    }
     private var widgetJob: Job? = null
 
     /** Volume de cada faixa pelo ReplayGain (só atenua, pois o volume do player vai até 1). */
@@ -159,7 +217,7 @@ class PlaybackService : MediaLibraryService() {
                 .build(),
         )
 
-        session = MediaLibrarySession.Builder(this, player, SessionCallback())
+        session = MediaLibrarySession.Builder(this, SoftPlayer(), SessionCallback())
             .setSessionActivity(openApp)
             .setBitmapLoader(bitmaps)
             .build()
@@ -205,6 +263,12 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (prefs.stopOnClose) {
+            saveQueue()
+            player.pause()
+            stopSelf()
+            return
+        }
         if (!player.playWhenReady ||
             player.mediaItemCount == 0 ||
             player.playbackState == Player.STATE_ENDED
@@ -429,7 +493,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Único ponto que escreve em [Player.setVolume]: fade x ganho do ReplayGain. */
     private fun applyVolume(fade: Float) {
-        player.volume = (fade * replayGain * sleepFade).coerceIn(0f, 1f)
+        player.volume = (fade * replayGain * sleepFade * pauseFade).coerceIn(0f, 1f)
     }
 
     /** Velocidade e tom valem para cada música; o tom é independente da velocidade. */
@@ -686,6 +750,8 @@ class PlaybackService : MediaLibraryService() {
     private companion object {
         const val WIDGET_ART_PX = 200
         const val FADE_OUT_MS = 60_000L
+        const val SOFT_STEPS = 10
+        const val SOFT_STEP_MS = 25L
         const val LONG_AUDIO_MS = 10 * 60_000L
         const val SHAKE_FORCE = 2.4f
 

@@ -107,6 +107,8 @@ data class AppPrefs(
     val coverOnStart: Boolean = true,
     val online: Boolean = true,
     val countPlays: Boolean = true,
+    val softPause: Boolean = true,
+    val stopOnClose: Boolean = false,
 )
 
 @Singleton
@@ -158,6 +160,8 @@ class AppSettings @Inject constructor(
         val COVER_ON_START = booleanPreferencesKey("cover_on_start")
         val ONLINE = booleanPreferencesKey("online_allowed")
         val COUNT_PLAYS = booleanPreferencesKey("count_plays")
+        val SOFT_PAUSE = booleanPreferencesKey("soft_pause")
+        val STOP_ON_CLOSE = booleanPreferencesKey("stop_on_close")
     }
 
     suspend fun <T> set(key: Preferences.Key<T>, value: T) {
@@ -237,6 +241,8 @@ class AppSettings @Inject constructor(
             coverOnStart = preferences[Ajuste.COVER_ON_START] ?: defaults.coverOnStart,
             online = preferences[Ajuste.ONLINE] ?: defaults.online,
             countPlays = preferences[Ajuste.COUNT_PLAYS] ?: defaults.countPlays,
+            softPause = preferences[Ajuste.SOFT_PAUSE] ?: defaults.softPause,
+            stopOnClose = preferences[Ajuste.STOP_ON_CLOSE] ?: defaults.stopOnClose,
         )
     }
 

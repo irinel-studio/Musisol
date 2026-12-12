@@ -55,6 +55,18 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
     var current by remember { mutableIntStateOf(player.currentMediaItemIndex) }
     var dragIndex by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    var salvando by remember { mutableStateOf(false) }
+    val viewModel = LocalLibrary.current
+
+    if (salvando) {
+        TextInputDialog(
+            title = "Salvar fila como lista",
+            initial = "",
+            confirm = "Salvar",
+            onConfirm = { nome -> viewModel.createPlaylist(nome, items.mapNotNull { it.mediaId.toLongOrNull() }) },
+            onDismiss = { salvando = false },
+        )
+    }
 
     fun reload() {
         items.clear()
@@ -87,7 +99,9 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
             .pointerInput(Unit) { detectTapGestures {} }
             .safeDrawingPadding(),
     ) {
-        Header("Fila", onBack = onClose)
+        Header("Fila", onBack = onClose) {
+            if (items.isNotEmpty()) BotaoMoldura(R.drawable.ic_add, "Salvar fila como lista") { salvando = true }
+        }
         Text(
             "Arraste a alça para reordenar. Toque numa música para tocar.",
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

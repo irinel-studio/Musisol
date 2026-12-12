@@ -8,7 +8,7 @@ por voz: interprete com boa vontade.
 
 ## Onde o projeto está
 
-Versão **0.17.2**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
+Versão **0.17.4**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
 O usuário testa no celular e reporta os problemas; corrigir um por um, uma entrega por vez.
 
 Pronto: grimório (canções, álbuns, artistas, listas, pastas), capa de abertura, fogueira (mini-player),
@@ -68,7 +68,7 @@ descrevem partes do visual antigo: em caso de conflito, vale este arquivo e o c�
   `AudioLevels` (análise do som para os efeitos visuais, equilíbrio e mono).
 - `ui/`:
   - Pixel: `Fogueira.kt` (mini player) e `Armas.kt` (espadas e escudo); amostras aprovadas em
-    `docs/mockups/fogueira.html` (modelo C) e `botoes.html` (modelo B).
+    `docs/mockups/fogueira.html` (modelo C) e `botoes.html` (modelo B). `Estandartes.kt` (capítulos do livro) segue `fitas.html`, modelo B.
   - Base: `PlayerApp.kt` (navegação), `Theme.kt` (pergaminho e noite), `FolhaSolta.kt` (moldura das telas fora
     da biblioteca), `Pergaminho.kt` (cores, fontes, texturas e pixel), `Components.kt`, `Effects.kt` (`Motion`).
   - Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt` e `Dobra.kt` (virada), `Capa.kt`,

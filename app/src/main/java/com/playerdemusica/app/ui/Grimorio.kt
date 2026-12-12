@@ -1,7 +1,6 @@
 package com.playerdemusica.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +82,7 @@ internal class Capitulo(
 
 /** Quantos itens cabem numa folha, conforme a altura da tela e o tamanho da fonte. */
 internal class Medidas(altura: Dp, escala: Float) {
-    private val util = altura - 128.dp
+    private val util = altura - 154.dp
     private val fator = escala.coerceAtLeast(1f)
 
     val musica = 76.dp * fator
@@ -199,15 +197,6 @@ private val PaginaSaver = listSaver<Pagina, String>(
     restore = { Pagina(it[0].toInt(), it[1].ifEmpty { null }, it[2].toInt()) },
 )
 
-private val FitaShape = GenericShape { size, _ ->
-    moveTo(0f, 0f)
-    lineTo(size.width, 0f)
-    lineTo(size.width, size.height)
-    lineTo(size.width / 2f, size.height - size.width * 0.18f)
-    lineTo(0f, size.height)
-    close()
-}
-
 /** A biblioteca inteira em forma de livro. */
 @Composable
 internal fun GrimorioScreen(
@@ -298,7 +287,7 @@ internal fun GrimorioScreen(
             )
         }
 
-        Fitas(livro.destino?.fita ?: livro.atual.fita) { fita ->
+        Estandartes(livro.destino?.fita ?: livro.atual.fita) { fita ->
             val atual = livro.atual
             livro.folhear(scope, Pagina(fita, null, 0), frente = fita >= atual.fita, suave = suave)
         }
@@ -323,39 +312,6 @@ private fun Lombada(modifier: Modifier) {
             drawRect(Color(0xFFCBB489), Offset(x, 16.dp.toPx()), Size(2.dp.toPx(), size.height - 24.dp.toPx()))
             drawRect(Color(0xFF8A7350), Offset(x + 2.dp.toPx(), 16.dp.toPx()), Size(1.dp.toPx(), size.height - 24.dp.toPx()))
             x += 3.dp.toPx()
-        }
-    }
-}
-
-/** Marcadores de tecido: puxar um deles folheia até o capítulo. */
-@Composable
-private fun Fitas(escolhida: Int, onEscolher: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 26.dp, end = 18.dp).height(80.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Fita.entries.forEachIndexed { i, fita ->
-            val ativa = i == escolhida
-            val altura by animateDpAsState(if (ativa) 78.dp else 52.dp, Motion3.bouncy(), label = "fita")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .semantics { this.selected = ativa }
-                    .pressable({ onEscolher(i) }, label = fita.rotulo, role = Role.Tab, haptic = true)
-                    .width(64.dp)
-                    .height(altura.coerceAtLeast(40.dp))
-                    .clip(FitaShape)
-                    .background(if (ativa) fita.cor else fita.cor.copy(alpha = 0.75f)),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Text(
-                    fita.rotulo,
-                    Modifier.padding(bottom = 16.dp),
-                    style = TextStyle(fontFamily = Titulo, fontSize = 10.sp, color = Color(0xFFF3E6C4)),
-                    maxLines = 1,
-                )
-            }
         }
     }
 }

@@ -383,7 +383,7 @@ internal fun PaginaDoLivro(
     val itens = capitulo.pagina(pagina.numero)
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 14.dp, top = 24.dp, bottom = 14.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 14.dp, top = 50.dp, bottom = 14.dp)) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (raiz) Ferramenta(R.drawable.ic_search, "Buscar", onSearch) else Ferramenta(R.drawable.ic_back, "Voltar", onVoltar)
                 Text(

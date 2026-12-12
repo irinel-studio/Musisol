@@ -1,0 +1,62 @@
+package com.playerdemusica.app.ui.pixel
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Desenha cada cenário do começo ao fim de uma música, para um erro de desenho não derrubar o app. */
+class CenasTest {
+    private fun percorrer(cena: Cena, duracao: Float) {
+        cena.duracao = duracao
+        var t = 0f
+        val passos = 400
+        for (i in 0..passos) {
+            val p = i / passos.toFloat()
+            t += .37f
+            cena.t = t
+            cena.p = p
+            cena.segundo = duracao * p
+            cena.tocando = i % 50 != 0
+            cena.batida = (i % 7) / 6f
+            cena.pintar()
+        }
+        assertTrue(cena.d.all { it ushr 24 == 255 })
+        assertTrue(cena.d.toHashSet().size > 16)
+    }
+
+    private fun conferir(nova: () -> Cena) {
+        percorrer(nova(), 215f)
+        percorrer(nova(), 40f)
+        percorrer(nova(), 0f)
+    }
+
+    @Test
+    fun castelo() = conferir { Castelo() }
+
+    @Test
+    fun galeria() = conferir { Galeria() }
+
+    @Test
+    fun salao() = conferir { Salao() }
+
+    @Test
+    fun estudo() = conferir { Estudo() }
+
+    @Test
+    fun tesouro() = conferir { Tesouro() }
+
+    /** O roteiro do salão segundo a segundo, para passar por todas as poses dos músicos. */
+    @Test
+    fun musicos() {
+        val salao = Salao()
+        salao.duracao = 300f
+        var s = 0f
+        while (s <= 300f) {
+            salao.segundo = s
+            salao.p = s / 300f
+            salao.t = s
+            salao.tocando = true
+            salao.pintar()
+            s += .13f
+        }
+    }
+}

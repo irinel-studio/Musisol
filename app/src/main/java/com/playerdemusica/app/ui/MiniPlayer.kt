@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,9 +36,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 /** Altura do mini player, sem contar a barra de navegação do sistema. */
@@ -48,33 +45,6 @@ internal val AlturaFogueira = 86.dp
 /** Desenha um bloco numa grade de pixels. */
 private fun DrawScope.bloco(cor: Long, x: Int, y: Int, largura: Int, altura: Int, lado: Float) {
     drawRect(Color(cor), Offset(x * lado, y * lado), Size(largura * lado, altura * lado))
-}
-
-/** A fogueira com a espada cravada; as chamas só se mexem tocando e com o app à vista. */
-@Composable
-private fun Fogueira(acesa: Boolean, modifier: Modifier) {
-    var quadro by remember { mutableIntStateOf(0) }
-    LaunchedEffect(acesa) {
-        while (acesa) {
-            delay(110)
-            quadro++
-        }
-    }
-    Canvas(modifier) {
-        val lado = size.width / 20f
-        bloco(0xFF5A4632, 4, 18, 12, 2, lado)
-        bloco(0xFF7A5A3A, 6, 17, 8, 1, lado)
-        bloco(0xFFC9CFD8, 10, 2, 1, 14, lado)
-        bloco(0xFFC9A24E, 8, 5, 5, 1, lado)
-        val random = Random(quadro)
-        for (x in 5..14) {
-            val alto = (8 - abs(x - 9) + random.nextInt(4)).coerceAtLeast(1)
-            bloco(0xFF8F1F22, x, 17 - alto, 1, alto, lado)
-            bloco(0xFFE0662F, x, 17 - alto * 2 / 3, 1, alto * 2 / 3, lado)
-            bloco(0xFFF6C453, x, 17 - alto / 3, 1, alto / 3, lado)
-        }
-        repeat(4) { bloco(0xFFF6C453, 4 + random.nextInt(12), random.nextInt(8), 1, 1, lado) }
-    }
 }
 
 /** Escudo que toca e pausa. */
@@ -153,7 +123,7 @@ fun MiniPlayer(
             Modifier.fillMaxWidth().height(AlturaFogueira).padding(start = 10.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Fogueira(acesa, Modifier.size(58.dp, 61.dp))
+            Fogueira(viva = state.playing, mexe = acesa, Modifier.size(58.dp, 61.dp))
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(
                     state.title,

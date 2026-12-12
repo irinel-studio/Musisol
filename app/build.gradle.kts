@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         // Cresce a cada build, para o Android aceitar a atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "1.1.0"
+        versionName = "1.2.0"
     }
 
     if (keystorePath != null) {
@@ -36,6 +36,15 @@ android {
         // Vale para todo o projeto: debug, release e qualquer tipo criado depois.
         buildTypes.configureEach {
             signingConfig = fixed
+        }
+    }
+
+    buildTypes {
+        // A versão que se usa no celular: código enxugado e sem as travas de depuração, bem mais fluida.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 

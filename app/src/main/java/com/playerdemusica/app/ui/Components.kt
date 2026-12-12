@@ -193,63 +193,6 @@ fun PillButton(
     }
 }
 
-/** Controle segmentado com indicador que desliza. */
-@Composable
-fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val shape = RoundedCornerShape(Radii.pill)
-    BoxWithConstraints(
-        modifier
-            .height(40.dp)
-            .papel(shape),
-    ) {
-        val width = maxWidth / options.size
-        // Posição do indicador em "segmentos" e deslocamento lido só em graphicsLayer: sem recompor por quadro.
-        val slide by animateFloatAsState(selected.toFloat(), Motion3.snappy(), label = "segment")
-        val segmentPx = with(LocalDensity.current) { width.toPx() }
-        // Indicador a 4 dp da borda do trilho de 40 dp (raio 20 na prática): 20 - 4 = 16, concêntrico.
-        val indicatorShape = RoundedCornerShape(Radii.row)
-        Box(
-            Modifier
-                .graphicsLayer { translationX = slide * segmentPx }
-                .width(width)
-                .fillMaxHeight()
-                .padding(4.dp),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(indicatorShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
-                    .border(0.75.dp, Color.Transparent, indicatorShape),
-            )
-        }
-        // As opções ocupam a altura toda do trilho: a área de toque fica com 40 dp.
-        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-            options.forEachIndexed { index, option ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressable({ onSelect(index) }, label = option, role = Role.Tab),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        option,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (index == selected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** Três barrinhas dançando: indica a música que está tocando. */
 @Composable
 fun PlayingBars(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
@@ -277,69 +220,6 @@ fun PlayingBars(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
                     .background(color),
             )
         }
-    }
-}
-
-/** Desfoque usado na troca de ícone. */
-private val MorphBlur = 8.dp
-
-/**
- * Troca de ícone: o antigo encolhe, perde opacidade e desfoca enquanto o novo surge
- * por trás, sem pular de um para outro. Interrompível: uma nova troca parte do ponto atual.
- */
-@Composable
-fun MorphIcon(@DrawableRes icon: Int, description: String, tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    var shown by remember { mutableIntStateOf(icon) }
-    var outgoing by remember { mutableIntStateOf(icon) }
-    val progress = remember { Animatable(1f) }
-    val blurPx = with(LocalDensity.current) { MorphBlur.toPx() }
-    LaunchedEffect(icon) {
-        if (icon != shown) {
-            outgoing = shown
-            shown = icon
-            progress.snapTo(0f)
-            progress.animateTo(1f, Motion3.quick())
-            outgoing = icon
-        }
-    }
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        if (outgoing != shown) {
-            Icon(
-                painterResource(outgoing),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(size).graphicsLayer {
-                    val p = progress.value
-                    alpha = 1f - p
-                    val s = 1f - 0.4f * p
-                    scaleX = s
-                    scaleY = s
-                    blurLayer(blurPx * p)
-                },
-            )
-        }
-        Icon(
-            painterResource(shown),
-            contentDescription = description,
-            tint = tint,
-            modifier = Modifier.size(size).graphicsLayer {
-                val p = progress.value
-                alpha = p
-                val s = 0.6f + 0.4f * p
-                scaleX = s
-                scaleY = s
-                blurLayer(blurPx * (1f - p))
-            },
-        )
-    }
-}
-
-/** Desfoque por RenderEffect (Android 12+); antes disso, sem desfoque. */
-private fun GraphicsLayerScope.blurLayer(radiusPx: Float) {
-    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radiusPx > 0.5f) {
-        BlurEffect(radiusPx, radiusPx)
-    } else {
-        null
     }
 }
 

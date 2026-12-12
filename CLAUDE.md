@@ -26,18 +26,19 @@ Está na amostra e **ainda não foi feito** (não há opção falsa nos ajustes)
 (crossfade), várias filas, estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
 para trocar de música, despertar com música.
 
-Sobras para limpar quando couber: `res/font/newsreader.ttf` e `docs/OFL-Newsreader.txt` sem uso;
-`Segmented` e `MorphIcon` em `Components.kt` sem uso. `SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda
-descrevem partes do visual antigo: em caso de conflito, vale este arquivo e o código.
+`SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda descrevem partes do visual antigo: em caso de conflito,
+vale este arquivo e o código.
 
 ## Build e entrega
 
-- **A build roda só no GitHub Actions** (`irinel-studio/PlayerDeMusica`, privado). Não instale Gradle,
+- **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, privado; a pasta local continua `PlayerDeMusica`). Não instale Gradle,
   Android Studio nem ferramentas no PC do usuário. Não há Gradle wrapper no repositório.
 - Ciclo: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
-- O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug` e publica o APK assinado no artefato
-  `Musisol-debug`. Entregue ao usuário o link da execução.
+- O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` e publica dois APKs
+  assinados: `Musisol` (release, enxugado pelo R8, o que o usuário usa) e `Musisol-debug` (reserva para
+  comparar). Entregue ao usuário o link da execução. Biblioteca com reflexão ou código nativo precisa de regra
+  em `app/proguard-rules.pro`.
 - Subir `versionName` em `app/build.gradle.kts` a cada entrega; `versionCode` vem do número da build.
 - Código escrito sem compilar pode falhar na primeira build (imports, assinaturas): corrigir pelo log.
 - Só diga que algo funciona no aparelho se o usuário testou; build verde prova apenas que compila e passa nos testes.

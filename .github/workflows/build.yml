@@ -35,11 +35,19 @@ jobs:
             echo "::warning::Chave de assinatura não configurada: o código é compilado, mas nenhum APK é publicado."
           fi
 
-      - run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
       # Só publica APK assinado com a chave fixa.
+      - uses: actions/upload-artifact@v6
+        if: env.ANDROID_KEYSTORE_FILE != ''
+        with:
+          name: Musisol
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      # Reserva: se algo falhar só na versão enxugada, dá para comparar com esta.
       - uses: actions/upload-artifact@v6
         if: env.ANDROID_KEYSTORE_FILE != ''
         with:

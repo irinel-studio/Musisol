@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ícones do Musisol</title>
+<style>
+body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Georgia,serif;padding:20px}
+h1{font-size:22px;color:#e2bd68;margin:0 0 4px}
+p{margin:0 0 18px;color:#b9a98a}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;max-width:1040px}
+article{border:1px solid #4a3b28;padding:16px;text-align:center}
+h2{margin:0 0 12px;font-size:17px;color:#e2bd68}
+canvas{image-rendering:pixelated;display:block}
+.grande{width:168px;height:168px;border-radius:50%;margin:0 auto 14px}
+.peq{display:flex;justify-content:center;gap:14px;align-items:center}
+.peq canvas{width:56px;height:56px;border-radius:30%}
+.peq canvas+canvas{width:40px;height:40px;border-radius:50%}
+.peq span{font:13px sans-serif;color:#cfc4b0}
+article p{margin:12px 0 0;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Qual será o ícone do Musisol?</h1>
+<p>Quatro opções em pixel art, no mesmo estilo do aplicativo. Cada uma aparece grande, no tamanho da tela inicial (quadrado arredondado) e pequena (redonda).</p>
+<div class="grade" id="grade"></div>
+<script>
+const N=36,bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const pont=(x,y,f)=>f>(bayer[(y&3)*4+(x&3)]+.5)/16;
+function tela(desenho){const g=document.createElement('canvas');g.width=g.height=N;const c=g.getContext('2d');
+  const p=(x,y,k)=>{c.fillStyle=k;c.fillRect(x|0,y|0,1,1)},q=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
+  desenho(p,q);return g}
+/* desenha um mapa de letras com contorno escuro */
+function mapa(p,l,x0,y0,cores,contorno='#160c08'){const cheio=(x,y)=>l[y]&&l[y][x]&&l[y][x]!=='.';
+  for(let y=-1;y<=l.length;y++)for(let x=-1;x<=l[0].length;x++){
+    if(cheio(x,y))p(x0+x,y0+y,cores[l[y][x]]);
+    else if(contorno&&(cheio(x-1,y)||cheio(x+1,y)||cheio(x,y-1)||cheio(x,y+1)))p(x0+x,y0+y,contorno)}}
+function fundo(p,centro,borda,raio=17){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-17.5,y-17.5)/raio;
+  p(x,y,pont(x,y,1-d)?centro:borda)}}
+
+const nota=['....XXXXXXX','....XXXXXXX','....XX...XX','....XX...XX','....XX...XX','....XX...XX','.XXXXX.XXXX','XXXXXXXXXXX','XXXX.......'+'','.XX........'].map(s=>s.padEnd(11,'.'));
+nota[7]='XXXXXX.XXXX';nota[8]='XXXXX...XX.';nota[9]='.XXX.......';
+
+const notinha=['...XXXXXX','...XXXXXX','...XX..XX','...XX..XX','...XX..XX','.XXXX.XXX','XXXXXXXXX','XXXX.XXX.','.XX......'];
+
+const escudo=tela((p)=>{fundo(p,'#3a2113','#150d09');
+  const meia=y=>y<15?8.6:8.6*Math.sqrt(Math.max(0,1-((y-15)/12.4)**2));
+  for(let y=8;y<=27;y++){const h=meia(y);for(let x=0;x<N;x++){const d=Math.abs(x-17.5);if(d>h)continue;
+    const b=Math.min(h-d,y-8);p(x,y,b<1?'#160c08':b<2?'#f2d58a':b<2.6?'#b9954a':pont(x,y,(x<18?.45:.15))?'#b32a26':'#7d1c18')}}
+  mapa(p,notinha,13,12,{X:'#fff0c4'})});
+
+const fogueira=tela((p,q)=>{fundo(p,'#4a2012','#121015',15);
+  /* espada fincada */
+  q(17,6,2,18,'#cfd6e0');q(18,6,1,18,'#8d96a6');q(14,11,8,2,'#d9b45c');q(17,8,2,3,'#5a3a22');q(17,6,2,2,'#f2d58a');
+  const chama=(cor,larg,alt,des)=>{for(let x=-larg;x<larg;x++){const t=1-Math.abs(x+.5)/(larg+.5);const h=Math.round(alt*t+((x*7+des)%3));q(18+x,26-h,1,h,cor)}};
+  chama('#8f1f22',8,11,1);chama('#d9641e',6,9,2);chama('#f6c453',4,6,0);chama('#fff2b8',2,3,1);
+  q(9,26,18,2,'#4a2c18');q(11,28,14,1,'#2a180d');q(8,26,2,2,'#8a6a2a');q(26,26,2,2,'#8a6a2a');
+  [[12,13],[23,11],[25,17],[10,19]].forEach(([x,y])=>p(x,y,'#f6c453'))});
+
+const eclipse=tela((p,q)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)p(x,y,pont(x,y,(y-8)/18)?'#c4573a':'#2a1840');
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x-17.5,dy=y-14,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),r=6.6+2*Math.abs(Math.sin(a*6));
+    if(d<=5){p(x,y,d>4?'#fff0c4':'#0a0608')}else if(d<r)p(x,y,d<6.2?'#ffd08c':pont(x,y,1-(d-6)/4)?'#f2793a':'#8a2f3a')}
+  /* castelo na frente */
+  const k='#0f0a10';for(let x=0;x<N;x++)q(x,Math.round(27-2*Math.sin(x/35*Math.PI)),1,12,k);
+  q(10,22,3,5,k);p(11,21,k);p(11,20,k);q(14,23,8,3,k);[14,16,18,20].forEach(x=>p(x,22,k));q(23,21,3,5,k);p(24,20,k);p(24,19,k);
+  [[11,23],[17,24],[18,24],[24,22]].forEach(([x,y])=>p(x,y,'#f2b24e'))});
+
+const livro=tela((p,q)=>{fundo(p,'#2c3550','#121015');
+  q(11,9,15,19,'#160c08');q(12,10,13,17,'#6b1a14');q(12,10,2,17,'#47100d');
+  q(24,11,1,15,'#e4d0a0');q(13,26,11,1,'#cbb489');
+  [[14,11],[22,11],[14,24],[22,24]].forEach(([x,y])=>p(x,y,'#f2d58a'));
+  mapa(p,notinha,14,14,{X:'#f2d58a'},null);
+  q(25,17,2,3,'#b9954a')});
+
+const opcoes=[['A · Escudo',escudo,'O botão de tocar, com uma nota. O mais simples de reconhecer pequeno.'],
+  ['B · Fogueira',fogueira,'A fogueira com a espada, a mesma do mini player.'],
+  ['C · Eclipse',eclipse,'O sol de “Musisol” em eclipse sobre o castelo, como no player.'],
+  ['D · Grimório',livro,'O livro de couro com a nota dourada, como a capa de abertura.']];
+/* o Android mostra só o miolo (24 dos 36 pontos) */
+function recorte(img){const g=document.createElement('canvas');g.width=g.height=24;g.getContext('2d').drawImage(img,-6,-6);return g}
+opcoes.forEach(([nome,img,texto])=>{const a=document.createElement('article');a.innerHTML=`<h2>${nome}</h2>`;
+  const g=recorte(img);g.className='grande';a.appendChild(g);const d=document.createElement('div');d.className='peq';d.append(recorte(img),recorte(img));a.appendChild(d);
+  a.insertAdjacentHTML('beforeend',`<p>${texto}</p>`);document.getElementById('grade').appendChild(a)});
+</script>
+</body>
+</html>

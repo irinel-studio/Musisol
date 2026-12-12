@@ -57,7 +57,7 @@ internal val Texto = FontFamily(
         R.font.eb_garamond,
         FontWeight.Normal,
         FontStyle.Italic,
-        FontVariation.Settings(FontVariation.weight(400)),
+        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
     ),
 )
 

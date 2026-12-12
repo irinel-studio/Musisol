@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /** Desenhada uma vez só: abrir uma tela não refaz o pergaminho. */
-private val papelDaFolha by lazy { pergaminho() }
+internal val papelDaFolha by lazy { pergaminho() }
 
 /** Uma folha de pergaminho sobre o couro: a moldura das telas que não são capítulos. */
 @Composable

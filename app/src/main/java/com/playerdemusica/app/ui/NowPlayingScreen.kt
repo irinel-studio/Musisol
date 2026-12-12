@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,7 +59,6 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -77,7 +74,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import com.playerdemusica.app.R
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlinx.coroutines.launch
 import com.playerdemusica.app.playback.SLEEP_END_OF_TRACK
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -118,6 +120,10 @@ fun NowPlayingScreen(
     var quadro by remember { mutableIntStateOf(0) }
     val volta = remember { Animatable(0f) }
     var faixaAnterior by remember { mutableStateOf(state.mediaId) }
+    var indiceAnterior by remember { mutableIntStateOf(player.currentMediaItemIndex) }
+    var paraTras by remember { mutableStateOf(false) }
+    var folhaSolta by remember { mutableStateOf<ImageBitmap?>(null) }
+    val virada = remember { Animatable(0f) }
     val tocando by rememberUpdatedState(state.playing)
     val duracao by rememberUpdatedState(state.durationMs)
     val ciclo by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
@@ -127,7 +133,17 @@ fun NowPlayingScreen(
     LaunchedEffect(state.mediaId) {
         if (faixaAnterior != state.mediaId) {
             faixaAnterior = state.mediaId
+            val indice = player.currentMediaItemIndex
+            paraTras = indice < indiceAnterior
+            indiceAnterior = indice
             if (!parado) {
+                // A cena antiga vira a folha que se vai, por cima da nova.
+                folhaSolta = cenario.copia()
+                launch {
+                    virada.snapTo(0f)
+                    virada.animateTo(1f, tween(700, easing = CubicBezierEasing(0.6f, 0f, 0.3f, 1f)))
+                    folhaSolta = null
+                }
                 volta.snapTo(momento)
                 volta.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
             }
@@ -220,24 +236,30 @@ fun NowPlayingScreen(
             } else {
                 Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Paisagem da música" }) {
                     quadro // redesenha a cada quadro pintado, sem recompor
-                    // Preenche a largura; em telas baixas encolhe para a ponta do arco continuar visível.
-                    val escala = min(size.width / Paisagem.LARGURA, size.height / (Paisagem.PE - Paisagem.TOPO))
-                    val largura = (Paisagem.LARGURA * escala).toInt()
-                    val topo = (size.height - Paisagem.PE * escala).toInt()
-                    drawImage(
-                        cenario.imagem,
-                        srcSize = IntSize(Paisagem.LARGURA, Paisagem.PE),
-                        dstOffset = IntOffset((size.width.toInt() - largura) / 2, topo),
-                        dstSize = IntSize(largura, (Paisagem.PE * escala).toInt()),
-                        filterQuality = FilterQuality.None,
-                    )
+                    gravura(cenario.imagem)
+                }
+                folhaSolta?.let { antiga ->
+                    Canvas(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val v = virada.value
+                            // Para a frente a folha gira na margem esquerda; voltando, na direita.
+                            transformOrigin = TransformOrigin(if (paraTras) 1f else 0f, 0.5f)
+                            rotationY = (if (paraTras) 105f else -105f) * v
+                            cameraDistance = 16f * density
+                            alpha = 1f - ((v - 0.75f) / 0.25f).coerceIn(0f, 1f)
+                        },
+                    ) {
+                        drawRect(Pedra)
+                        gravura(antiga)
+                        drawRect(Color.Black.copy(alpha = 0.55f * virada.value))
+                    }
                 }
                 Anuncio(state.mediaId, state.title, Modifier.align(Alignment.Center))
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp)) {
-                BotaoDeCanto(R.drawable.ic_down, "Fechar player", onClose)
+                BotaoDeCanto(PIXEL_BAIXO, "Fechar player", onClose)
                 Box(Modifier.weight(1f))
-                BotaoDeCanto(R.drawable.ic_equalizer, "Equalizador", onOpenEqualizer)
+                BotaoDeCanto(PIXEL_EQUALIZADOR, "Equalizador", onOpenEqualizer)
             }
         }
 
@@ -270,11 +292,10 @@ fun NowPlayingScreen(
                     ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painterResource(if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline),
-                        contentDescription = null,
-                        tint = if (favorite) Color(0xFFC23A34) else Grimorio.Cinza,
-                        modifier = Modifier.size(24.dp),
+                    IconePixel(
+                        if (favorite) PIXEL_CORACAO else PIXEL_CORACAO_VAZIO,
+                        if (favorite) Color(0xFFC23A34) else Grimorio.Cinza,
+                        Modifier.size(24.dp),
                     )
                 }
             }
@@ -322,7 +343,15 @@ fun NowPlayingScreen(
                 Arma("Próxima", { player.seekToNext() }) { Espada(state.playing, Modifier.size(90.dp, 48.dp)) }
             }
 
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .drawBehind { tabuas() }
+                    .border(1.dp, Color(0xFF8A6A2A))
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Casa("Acaso", DADO, state.shuffle) { player.shuffleModeEnabled = !state.shuffle }
                 Casa(
                     if (state.repeatMode == Player.REPEAT_MODE_ONE) "Uma só" else "Repetir",
@@ -344,6 +373,35 @@ fun NowPlayingScreen(
     }
 
     if (temporizador) PlayerTheme(dark = true) { SleepTimerDialog { temporizador = false } }
+}
+
+/** Preenche a largura; em telas baixas encolhe para a ponta do arco continuar visível. */
+private fun DrawScope.gravura(imagem: ImageBitmap) {
+    val escala = min(size.width / Paisagem.LARGURA, size.height / (Paisagem.PE - Paisagem.TOPO))
+    val largura = (Paisagem.LARGURA * escala).toInt()
+    val topo = (size.height - Paisagem.PE * escala).toInt()
+    drawImage(
+        imagem,
+        srcSize = IntSize(Paisagem.LARGURA, Paisagem.PE),
+        dstOffset = IntOffset((size.width.toInt() - largura) / 2, topo),
+        dstSize = IntSize(largura, (Paisagem.PE * escala).toInt()),
+        filterQuality = FilterQuality.None,
+    )
+}
+
+/** Tábuas de madeira atrás do inventário. */
+private fun DrawScope.tabuas() {
+    drawRect(Color(0xFF352013))
+    val veio = 4.dp.toPx()
+    var y = veio
+    var i = 0
+    while (y < size.height) {
+        drawRect(if (i % 2 == 0) Color(0xFF41281A) else Color(0xFF29180D), Offset(0f, y), Size(size.width, veio / 2))
+        y += veio * 1.5f
+        i++
+    }
+    val tabua = size.width / 5
+    for (n in 1 until 5) drawRect(Color(0x99000000), Offset(n * tabua, 0f), Size(1.5.dp.toPx(), size.height))
 }
 
 /** O nome da faixa surge grande, como o nome de um lugar novo, e some. */
@@ -377,9 +435,14 @@ private fun Anuncio(faixa: String, titulo: String, modifier: Modifier) {
 }
 
 @Composable
-private fun BotaoDeCanto(icone: Int, descricao: String, onClick: () -> Unit) {
+private fun BotaoDeCanto(icone: List<String>, descricao: String, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).pressable(onClick, label = descricao), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icone), contentDescription = descricao, tint = Grimorio.Osso, modifier = Modifier.size(24.dp))
+        Box(
+            Modifier.size(44.dp).background(Grimorio.Noite.copy(alpha = 0.85f)).border(1.dp, Grimorio.Ouro),
+            contentAlignment = Alignment.Center,
+        ) {
+            IconePixel(icone, Grimorio.Osso, Modifier.size(22.dp))
+        }
     }
 }
 
@@ -518,14 +581,14 @@ private val Apagado = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturat
 private fun Casa(rotulo: String, linhas: List<String>, ativa: Boolean, onClick: () -> Unit) {
     val item = remember(linhas) { pixels(linhas, CORES_DOS_ITENS) }
     Column(
-        Modifier.width(66.dp).pressable(onClick, label = rotulo, pressedScale = 0.86f, haptic = true),
+        Modifier.width(62.dp).pressable(onClick, label = rotulo, pressedScale = 0.86f, haptic = true),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
                 .size(52.dp, 50.dp)
                 .background(Color(0xFF19161C))
-                .border(2.dp, if (ativa) Grimorio.Ouro else Color(0xFF4B4350))
+                .border(2.dp, if (ativa) Grimorio.OuroClaro else Color(0xFF8A6A2A))
                 .padding(2.dp)
                 .border(2.dp, Color.Black),
             contentAlignment = Alignment.Center,
@@ -546,7 +609,8 @@ private fun Casa(rotulo: String, linhas: List<String>, ativa: Boolean, onClick: 
             style = TextStyle(
                 fontFamily = Titulo,
                 fontSize = 10.sp,
-                color = if (ativa) Color(0xFFF0C96A) else Grimorio.Cinza,
+                color = if (ativa) Color(0xFFF0C96A) else Color(0xFFE8DCC0),
+                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(0f, 2f)),
             ),
             maxLines = 1,
         )
@@ -590,10 +654,8 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
         )
     }
 
-    AlertDialog(
+    CaixaDoLivro(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(Radii.bar),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         title = { Text("Parar de tocar em…") },
         text = {
             Column {

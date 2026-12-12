@@ -33,8 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -435,7 +433,7 @@ private fun opcoes(library: Library): List<Opcao> {
     }
 
     if (apagar) {
-        AlertDialog(
+        CaixaDoLivro(
             onDismissRequest = { apagar = false },
             title = { Text("Apagar as contagens?") },
             text = { Text("\"Mais tocadas\" e \"Recentes\" recomeçam do zero. Favoritas e listas continuam. Não dá para desfazer.") },

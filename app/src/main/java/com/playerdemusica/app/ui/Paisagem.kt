@@ -1,6 +1,7 @@
 package com.playerdemusica.app.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.PI
 import kotlin.math.abs
@@ -178,6 +179,9 @@ internal class Paisagem {
     }
 
     private fun m(i: Int) = if (i in mapa.indices) mapa[i].toInt() else CEU
+
+    /** A cena como está agora, para a folha que vira quando a música troca. */
+    fun copia(): ImageBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
 
     /** [p] é o momento da música (0 a 1), [t] o tempo das animações e [batida] a força do grave. */
     fun pintar(p: Float, t: Float, batida: Float) {

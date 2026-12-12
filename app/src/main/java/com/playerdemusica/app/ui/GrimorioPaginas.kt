@@ -8,6 +8,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +43,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,12 +51,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.playerdemusica.app.R
 import com.playerdemusica.app.data.Track
 
 private val TituloPagina = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 23.sp, color = Grimorio.Rubrica)
-private val Nome = TextStyle(fontFamily = Texto, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Grimorio.Tinta)
-private val Sub = TextStyle(fontFamily = Texto, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = Grimorio.TintaFraca)
+internal val Nome = TextStyle(fontFamily = Texto, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Grimorio.Tinta)
+internal val Sub = TextStyle(fontFamily = Texto, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = Grimorio.TintaFraca)
 private val Pequeno = TextStyle(fontFamily = Titulo, fontSize = 12.sp, color = Grimorio.Rubrica)
 
 /** Janela em ogiva. */
@@ -137,6 +138,19 @@ private fun LinhaMusica(item: Item.Musica, capitulo: Capitulo, altura: Dp) {
         Modifier
             .fillMaxWidth()
             .height(altura)
+            // A música que toca ganha um banho de tinta; todas, uma linha pontilhada depois da capa.
+            .drawBehind {
+                if (tocando) {
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Grimorio.Rubrica.copy(alpha = 0.13f), Color.Transparent)))
+                }
+                drawLine(
+                    Grimorio.Tinta.copy(alpha = 0.32f),
+                    Offset(94.dp.toPx(), size.height),
+                    Offset(size.width, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx())),
+                )
+            }
             .pressable(
                 { playback.play(capitulo.faixas, item.posicao) },
                 label = "Tocar ${item.faixa.title}",
@@ -150,21 +164,28 @@ private fun LinhaMusica(item: Item.Musica, capitulo: Capitulo, altura: Dp) {
             if (letra != null) {
                 Box(
                     Modifier
-                        .size(40.dp, 48.dp)
+                        .size(32.dp, 38.dp)
                         .background(Grimorio.Rubrica)
                         .border(2.dp, Color(0xFFB08A3A))
                         .padding(3.dp)
                         .border(1.dp, Color(0xFFD9B45C)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(letra.toString(), style = TituloPagina.copy(fontSize = 28.sp, color = Grimorio.OuroClaro))
+                    Text(letra.toString(), style = TituloPagina.copy(fontSize = 21.sp, color = Grimorio.OuroClaro))
                 }
             } else {
-                Text(romano(item.posicao + 1), style = Pequeno, maxLines = 1)
+                // Números longos encolhem em vez de serem cortados.
+                BasicText(
+                    romano(item.posicao + 1),
+                    Modifier.fillMaxWidth(),
+                    style = Pequeno.copy(color = Grimorio.TintaFraca, textAlign = TextAlign.End),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+                )
             }
         }
         Spacer(Modifier.width(8.dp))
-        CapaGotica(item.faixa, 34.dp, 48.dp, 128)
+        CapaGotica(item.faixa, 36.dp, 50.dp, 128)
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(
                 item.faixa.title,
@@ -317,9 +338,9 @@ private fun LinhaPasta(item: Item.Pasta, altura: Dp, onAbrir: () -> Unit) {
 }
 
 @Composable
-private fun Ferramenta(icone: Int, descricao: String, onClick: () -> Unit) {
+private fun Ferramenta(icone: List<String>, descricao: String, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).pressable(onClick, label = descricao), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icone), contentDescription = descricao, tint = Grimorio.Tinta, modifier = Modifier.size(22.dp))
+        IconePixel(icone, Grimorio.Tinta, Modifier.size(22.dp))
     }
 }
 
@@ -385,7 +406,7 @@ internal fun PaginaDoLivro(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 14.dp, top = 50.dp, bottom = 14.dp)) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (raiz) Ferramenta(R.drawable.ic_search, "Buscar", onSearch) else Ferramenta(R.drawable.ic_back, "Voltar", onVoltar)
+                if (raiz) Ferramenta(PIXEL_LUPA, "Buscar", onSearch) else Ferramenta(PIXEL_VOLTAR, "Voltar", onVoltar)
                 Text(
                     capitulo.titulo,
                     Modifier.weight(1f),
@@ -394,8 +415,9 @@ internal fun PaginaDoLivro(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Ferramenta(R.drawable.ic_tune, "Ajustes", onSettings)
+                Ferramenta(PIXEL_ENGRENAGEM, "Ajustes", onSettings)
             }
+            Filete()
             Row(
                 Modifier.fillMaxWidth().height(40.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -403,12 +425,10 @@ internal fun PaginaDoLivro(
             ) {
                 when {
                     !raiz || fita == Fita.Cancoes -> {
-                        if (raiz) Elo(ordem.rotulo, onOrdem) else Elo("tocar tudo") { playback.play(capitulo.faixas, 0) }
-                        Text("◆", style = Pequeno.copy(fontSize = 8.sp))
-                        Elo("ao acaso") { playback.shuffle(capitulo.faixas) }
+                        if (raiz) Acao(ordem.rotulo, onOrdem) else Acao("tocar tudo") { playback.play(capitulo.faixas, 0) }
+                        Acao("ao acaso") { playback.shuffle(capitulo.faixas) }
                     }
-                    fita == Fita.Pastas -> Elo(if (generos) "ver pastas" else "ver gêneros", onGeneros)
-                    else -> Text("◆", style = Pequeno)
+                    fita == Fita.Pastas -> Acao(if (generos) "ver pastas" else "ver gêneros", onGeneros)
                 }
             }
             if (capitulo.itens.isEmpty()) {
@@ -452,18 +472,22 @@ internal fun PaginaDoLivro(
                     }
                 }
             }
-            Text(
-                "· ${romano(pagina.numero + 1)} ·",
+            Row(
                 Modifier.fillMaxWidth(),
-                style = Pequeno.copy(color = Grimorio.TintaFraca),
-                textAlign = TextAlign.Center,
-            )
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val floreio = Sub.copy(fontStyle = FontStyle.Normal)
+                Text("❧", Modifier.graphicsLayer { scaleX = -1f }, style = floreio)
+                Text(romano(pagina.numero + 1), Modifier.padding(horizontal = 10.dp), style = Pequeno.copy(color = Grimorio.TintaFraca))
+                Text("❧", style = floreio)
+            }
         }
         if (temIndice) {
             Indice(
                 capitulo.letras,
                 onPular,
-                Modifier.align(Alignment.CenterEnd).padding(top = 90.dp, bottom = 40.dp, end = 6.dp),
+                Modifier.align(Alignment.CenterEnd).padding(top = 150.dp, bottom = 40.dp, end = 8.dp),
             )
         }
     }

@@ -82,10 +82,10 @@ internal class Capitulo(
 
 /** Quantos itens cabem numa folha, conforme a altura da tela e o tamanho da fonte. */
 internal class Medidas(altura: Dp, escala: Float) {
-    private val util = altura - 154.dp
+    private val util = altura - 180.dp
     private val fator = escala.coerceAtLeast(1f)
 
-    val musica = 76.dp * fator
+    val musica = 68.dp * fator
     val artista = 94.dp * fator
     val lista = 134.dp * fator
     val pasta = 80.dp * fator

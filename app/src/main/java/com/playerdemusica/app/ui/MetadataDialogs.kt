@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,7 +76,7 @@ fun LookupDialog(track: Track, onDismiss: () -> Unit) {
         value = viewModel.searchOnline(track)
     }
 
-    AlertDialog(
+    CaixaDoLivro(
         onDismissRequest = onDismiss,
         title = { Text("Informações online") },
         text = {
@@ -172,7 +171,7 @@ fun EditTrackDialog(track: Track, onDismiss: () -> Unit) {
     val currentArt by rememberArtwork(track.art, sizePx = 300)
     val pickedArt by rememberArtwork(cover?.let { ArtSource(it, isImage = true) }, sizePx = 300)
 
-    AlertDialog(
+    CaixaDoLivro(
         onDismissRequest = onDismiss,
         title = { Text("Editar informações") },
         text = {

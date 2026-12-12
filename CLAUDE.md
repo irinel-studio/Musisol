@@ -8,7 +8,7 @@ por voz: interprete com boa vontade.
 
 ## Onde o projeto está
 
-Versão **0.17.4**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
+Versão **1.0.0**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
 O usuário testa no celular e reporta os problemas; corrigir um por um, uma entrega por vez.
 
 Pronto: grimório (canções, álbuns, artistas, listas, pastas), capa de abertura, fogueira (mini-player),
@@ -88,6 +88,8 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
 - Biblioteca: pergaminho, página que dobra, fitas, capitulares, selo de cera, capas em ogiva.
 - Player: paisagem em pixel emoldurada, do amanhecer ao eclipse; na troca de faixa o dia volta. Controles são
   espadas, escudo, lâmina e inventário.
+- Ícones das telas principais em pixel e menus/caixas em pergaminho (`ui/Ornamentos.kt`, `ui/Folheto.kt`), conforme
+  `docs/mockups/refino.html` (gerada por `python montar_refino.py`).
 - Fontes: Cinzel (títulos) e EB Garamond (texto). Cores em `object Grimorio`.
 - `PlayerTheme(dark = false)` é o pergaminho; `dark = true` é a noite do player. Não há tema claro/escuro para escolher.
 - Imagens em pixel com `FilterQuality.None`.

@@ -1,5 +1,7 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -200,12 +201,13 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                     DropdownMenu(
                         expanded = menu,
                         onDismissRequest = { menu = false },
-                        shape = RoundedCornerShape(Radii.card),
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.border(2.dp, Grimorio.Ouro),
+                        shape = RectangleShape,
+                        containerColor = Color(0xFFE4D0A0),
                     ) {
                         DropdownMenuItem(
                             text = { Text("Renomear") },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_PENA, Grimorio.Rubrica, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 renaming = true
@@ -213,7 +215,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Exportar .m3u") },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_SEGUIR, Grimorio.Rubrica, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 exporter.launch("${entry.name}.m3u")
@@ -221,7 +223,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Excluir") },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_close), null, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_FECHAR, Grimorio.Rubrica, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 deleting = true
@@ -244,10 +246,8 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
         )
     }
     if (deleting) {
-        AlertDialog(
+        CaixaDoLivro(
             onDismissRequest = { deleting = false },
-            shape = RoundedCornerShape(Radii.bar),
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             title = { Text("Excluir \"${entry.name}\"?") },
             text = { Text("As músicas continuam no aparelho; só a lista é apagada.") },
             confirmButton = {

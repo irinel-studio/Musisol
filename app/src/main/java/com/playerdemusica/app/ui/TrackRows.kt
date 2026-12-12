@@ -26,9 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -162,7 +159,7 @@ fun TrackList(
 }
 
 /** Duração no formato 3:45, ou 1:02:10 para faixas longas. */
-private fun durationText(ms: Long): String {
+internal fun durationText(ms: Long): String {
     val total = ms / 1000
     val hours = total / 3600
     val minutes = (total % 3600) / 60
@@ -285,37 +282,30 @@ internal fun TrackMenu(track: Track, playlistId: Long?, expanded: Boolean, onDis
     var editing by remember { mutableStateOf(false) }
     var lookingUp by remember { mutableStateOf(false) }
 
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(Radii.card),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
+    if (expanded) {
         val library by viewModel.library.collectAsStateWithLifecycle()
         val favorite = library?.favoriteIds?.contains(track.id) == true
 
-        @Composable
-        fun option(@DrawableRes icon: Int, text: String, action: () -> Unit) = DropdownMenuItem(
-            text = { Text(text) },
-            leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp)) },
-            onClick = {
+        FolhetoDaMusica(track, onDismiss) {
+            @Composable
+            fun option(icone: List<String>, text: String, action: () -> Unit) = OpcaoDoFolheto(icone, text) {
                 onDismiss()
                 action()
-            },
-        )
+            }
 
-        option(R.drawable.ic_next, "Tocar a seguir") { playback.playNext(track) }
-        option(R.drawable.ic_playlist, "Adicionar à fila") { playback.addToQueue(listOf(track)) }
-        option(
-            if (favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
-            if (favorite) "Remover das favoritas" else "Adicionar às favoritas",
-        ) { viewModel.toggleFavorite(track.id) }
-        option(R.drawable.ic_add, "Adicionar à playlist…") { pickPlaylist = true }
-        if (playlistId != null) {
-            option(R.drawable.ic_close, "Remover desta playlist") { viewModel.removeFromPlaylist(playlistId, track.id) }
+            option(PIXEL_SEGUIR, "Tocar a seguir") { playback.playNext(track) }
+            option(PIXEL_FILA, "Adicionar à fila") { playback.addToQueue(listOf(track)) }
+            option(
+                if (favorite) PIXEL_CORACAO else PIXEL_CORACAO_VAZIO,
+                if (favorite) "Remover das favoritas" else "Adicionar às favoritas",
+            ) { viewModel.toggleFavorite(track.id) }
+            option(PIXEL_MAIS, "Adicionar à playlist…") { pickPlaylist = true }
+            if (playlistId != null) {
+                option(PIXEL_FECHAR, "Remover desta playlist") { viewModel.removeFromPlaylist(playlistId, track.id) }
+            }
+            option(PIXEL_OLHO, "Buscar informações online") { lookingUp = true }
+            option(PIXEL_PENA, "Editar informações") { editing = true }
         }
-        option(R.drawable.ic_magic, "Buscar informações online") { lookingUp = true }
-        option(R.drawable.ic_edit, "Editar informações") { editing = true }
     }
 
     if (pickPlaylist) AddToPlaylistDialog(listOf(track.id)) { pickPlaylist = false }
@@ -489,10 +479,8 @@ fun AddToPlaylistDialog(trackIds: List<Long>, onDismiss: () -> Unit) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("") }
 
-    AlertDialog(
+    CaixaDoLivro(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(Radii.bar),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         title = { Text("Adicionar à playlist") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -549,10 +537,8 @@ fun TextInputDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    CaixaDoLivro(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(Radii.bar),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         title = { Text(title) },
         text = {
             OutlinedTextField(

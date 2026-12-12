@@ -8,8 +8,27 @@ por voz: interprete com boa vontade.
 
 ## Onde o projeto está
 
-Versão **1.0.0**, na `main`. Build verde, testes de JVM passando, **nada testado em aparelho ainda**.
-O usuário testa no celular e reporta os problemas; corrigir um por um, uma entrega por vez.
+Versão **1.2.0**, na `main` e publicada em Releases (2026-12-12). Build verde e testes de JVM passando.
+O usuário instalou no celular e confirmou o ícone (ele só apareceu depois de reiniciar o aparelho); **o resto
+ainda não foi relatado como testado**. O usuário testa e reporta os problemas; corrigir um por um, uma entrega
+por vez.
+
+A 1.2.0 trouxe os detalhes do player (título sem cortes, golpes nos controles, barra de espada, aviso do
+eclipse, lua entrando por trás da moldura) e a versão release enxugada pelo R8 (10 MB; antes, 52 MB).
+
+### Redesenho das listas: amostras prontas, falta aprovar e programar
+
+Não programar sem o ok do usuário. Cada amostra mostra "Hoje" e "Proposta" lado a lado:
+
+| Tela | Amostra em `docs/mockups/` | Proposta recomendada |
+|---|---|---|
+| Canções | `biblioteca.html` | capa maior (46×64), tempo na linha do título, tinta que se espalha ao tocar |
+| Artistas | `artistas.html` | avatares padronizados (ogiva ou medalhão redondo, a escolher), entrada em sequência, nomes em 2 linhas |
+| Álbuns | `albuns.html` | 2 colunas, capa que salta ao tocar, moldura dupla e selo com barrinhas no álbum tocando |
+| Pastas | `pastas.html` | pasta em pixel que abre, quantidade em quadro vermelho no lugar da seta |
+
+Cada `X.html` é gerada de `X.modelo.html` por `python montar_X.py`; o mesmo vale para `detalhes` (player,
+já programado).
 
 Pronto: grimório (canções, álbuns, artistas, listas, pastas), capa de abertura, fogueira (mini-player),
 player com eclipse, busca, fila, listas, ajustes em sete capítulos e os recursos de som e reprodução.
@@ -74,7 +93,8 @@ vale este arquivo e o código.
     da biblioteca), `Pergaminho.kt` (cores, fontes, texturas e pixel), `Components.kt`, `Effects.kt` (`Motion`).
   - Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt` e `Dobra.kt` (virada), `Capa.kt`,
     `MiniPlayer.kt`.
-  - Player: `NowPlayingScreen.kt`, `Paisagem.kt`, `LyricsPanel.kt`.
+  - Player: `NowPlayingScreen.kt`, `Paisagem.kt`, `Detalhes.kt` (título, barra de espada, golpes e faíscas,
+    conforme `docs/mockups/detalhes.html`), `LyricsPanel.kt`.
   - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, menu da
     música, `ListEmptyState`), `MetadataDialogs.kt`.
 
@@ -89,6 +109,9 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
 - Biblioteca: pergaminho, página que dobra, fitas, capitulares, selo de cera, capas em ogiva.
 - Player: paisagem em pixel emoldurada, do amanhecer ao eclipse; na troca de faixa o dia volta. Controles são
   espadas, escudo, lâmina e inventário.
+- Identidade em qualquer mudança visual (pedido do usuário): manter a paleta atual, não trazer família de fonte
+  nova sem necessidade, padronizar bordas e o detalhe dourado, pouco efeito de luz, preservar a pixel art.
+  Destaque se faz com moldura, cor e movimento curto, não com halo ou brilho pulsando.
 - Ícone do app: eclipse sobre o castelo (opção C de `docs/mockups/logos.html`), gerado por `python montar_icone.py`.
 - Ícones das telas principais em pixel e menus/caixas em pergaminho (`ui/Ornamentos.kt`, `ui/Folheto.kt`), conforme
   `docs/mockups/refino.html` (gerada por `python montar_refino.py`).

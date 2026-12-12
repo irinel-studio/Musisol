@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tela de álbuns</title>
+<style>
+/*FONTES*/
+:root{--tinta:#2a190e;--fraca:#2a190eb3;--rubrica:#7d1c18;--claro:#f2d58a}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Texto,serif;padding:14px 12px 32px}
+h1{font:700 22px Titulo,serif;margin:0;color:#e2bd68;text-align:center}
+.opcoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:10px}
+.opcoes span{color:#b9a98a;margin-right:4px}
+button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.opcoes button{border:1px solid #6d5a32;padding:6px 12px;font:600 12px Titulo,serif;min-height:40px}
+.opcoes button.on{background:#7d1c18;border-color:var(--claro);color:var(--claro)}
+.telas{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;margin-top:14px}
+figure{margin:0;width:360px}
+figcaption{font:600 15px Titulo,serif;color:#e2bd68;text-align:center;margin-bottom:8px}
+.tela{width:360px;height:720px;position:relative;overflow:hidden;background:#150d09;border:1px solid #4a3b28;user-select:none}
+canvas{image-rendering:pixelated;display:block}
+.fitas{position:absolute;left:26px;right:18px;top:0;display:flex;gap:4px;height:100px;z-index:4}
+.fita{flex:1;position:relative;display:flex;flex-direction:column;align-items:center}
+.fita canvas{width:56px}
+.fita span{position:absolute;left:0;right:0;text-align:center;font:600 10px Titulo,serif;text-shadow:0 1px 0 #000;color:#f3e6c4}
+.couro{position:absolute;left:0;top:40px;bottom:26px;width:18px;background:linear-gradient(90deg,#1c100a 30%,#3a2113 30%)}
+.bordas{position:absolute;right:3px;top:56px;bottom:34px;width:11px;background:repeating-linear-gradient(90deg,#cbb489 0 2px,#8a7350 2px 3px)}
+.livro{position:absolute;left:18px;right:14px;top:48px;bottom:26px;perspective:1100px}
+.folha{position:absolute;inset:0;color:var(--tinta);transform-origin:left center;backface-visibility:hidden}
+.folha>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.conteudo{position:relative;padding:54px 16px 0 14px;height:100%}
+h2{margin:0;height:40px;text-align:center;font:700 24px/40px Titulo,serif;color:var(--rubrica);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filete{display:flex;align-items:center;gap:8px;margin:2px 34px 14px}
+.filete::before,.filete::after{content:"";flex:1;height:3px;border-top:1px solid #2a190e66;border-bottom:1px solid #2a190e33}
+.filete i{width:7px;height:7px;background:var(--rubrica);transform:rotate(45deg);box-shadow:0 0 0 1px #b9954a}
+.pagina{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:600 12px Titulo,serif;color:var(--fraca)}
+
+.grade{display:grid;grid-template-columns:1fr 1fr;row-gap:10px}
+.album{display:flex;flex-direction:column;align-items:center;height:180px;min-width:0}
+.quadro{position:relative;width:92px;height:128px;display:block}
+.quadro canvas{width:92px;height:128px;image-rendering:auto}
+.titulo{display:block;margin-top:7px;width:136px;text-align:center;font:400 13px/17px Titulo,serif;color:var(--tinta)}
+.hoje .titulo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nova .titulo{font-weight:600;text-wrap:balance}
+.nova .album.tocando .titulo{color:var(--rubrica)}
+.selo{position:absolute;right:-9px;bottom:-5px;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c4342c,#7d1410 55%,#4a0a08);box-shadow:0 1px 3px #0008;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding-bottom:9px}
+.selo i{width:4px;height:14px;background:#f2d58a;transform-origin:bottom;animation:barra .8s steps(4) infinite alternate}
+.selo i:nth-child(2){animation-duration:.55s;animation-delay:-.3s}
+.selo i:nth-child(3){animation-duration:.95s;animation-delay:-.6s}
+@keyframes barra{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.pausado .selo i{animation-play-state:paused}
+.brilho{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#fff3c877 50%,transparent 65%)}
+.recorte{position:absolute;inset:0;overflow:hidden;clip-path:path('M0 128V49Q0 10 46 0Q92 10 92 49V128Z')}
+.capitulo{text-align:center}
+.capitulo .quadro{margin:0 auto 8px}
+.capitulo h3{margin:0 0 6px;font:700 20px/1.25 Titulo,serif;color:var(--rubrica);text-wrap:balance}
+.faixa{display:flex;justify-content:space-between;height:44px;align-items:center;border-bottom:1px dotted #2a190e66;font:700 17px Texto,serif;text-align:left;padding-right:8px}
+.faixa small{font:14px Texto,serif;color:var(--fraca)}
+.voltar{position:absolute;left:10px;top:54px;width:44px;height:40px;font:26px Texto,serif;color:var(--tinta)}
+</style>
+</head>
+<body>
+<h1>Tela de álbuns — amostra</h1>
+<div class="opcoes"><span>Ao tocar:</span><button data-v="salta" class="on">A · Capa salta e brilha</button><button data-v="abre">B · Capa abre como porta</button><button id="pausa">Pausar a música</button></div>
+<div class="telas">
+  <figure class="hoje"><figcaption>Hoje</figcaption><div class="tela"></div></figure>
+  <figure class="nova"><figcaption>Proposta (toque num álbum)</figcaption><div class="tela"></div></figure>
+</div>
+<script>
+const $=id=>document.getElementById(id),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+function rng(s){return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+const Estandarte=(()=>{/*ESTANDARTES*/return{caps,desenhar:estandarte}})();
+
+function papel(cv){const c=cv.getContext('2d'),w=cv.width,h=cv.height,r=rng(41);c.fillStyle='#d9c295';c.fillRect(0,0,w,h);
+  for(let i=0;i<60;i++){const x=r()*w,y=r()*h,R=10+r()*70,g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(120,80,35,${.03+r()*.1})`);g.addColorStop(1,'rgba(120,80,35,0)');c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)}
+  for(let i=0;i<w*h/14;i++){c.fillStyle=r()<.5?'#3c230a21':'#fff0c81f';c.fillRect(r()*w,r()*h,1+r()*1.4,1)}
+  const borda=(n,f)=>{let d=6;for(let i=0;i<n;i+=3){d=clamp(d+(r()-.5)*5,2,13);f(i,d)}};
+  for(const [cor,k,mais] of [['#4a280e73',1,5],['#1d0f07',.5,0]]){c.fillStyle=cor;
+    borda(w,(i,d)=>c.fillRect(i,0,3,d*k+mais));borda(w,(i,d)=>c.fillRect(i,h-d*k-mais,3,d*k+mais));borda(h,(i,d)=>c.fillRect(w-d*k-mais,i,d*k+mais,3))}}
+
+
+function capa(cv,s,toca){cv.width=184;cv.height=256;const c=cv.getContext('2d'),r=rng(s*97+13),cores=[['#8f1f22','#c4572e','#f0c96a'],['#1f4f45','#3f8468','#d9d08a'],['#243561','#4a6fb0','#bfd3e8'],['#4a2550','#8a3f76','#e8a0b0']][s%4];
+  const forma=()=>{c.beginPath();c.moveTo(2,254);c.lineTo(2,98);c.quadraticCurveTo(2,22,92,3);c.quadraticCurveTo(182,22,182,98);c.lineTo(182,254);c.closePath()};
+  c.save();forma();c.clip();for(let y=0;y<31;y++)for(let x=0;x<22;x++){c.fillStyle=(x%7==3||y%8==5)?'#0d0a0c':cores[((x/3|0)+(y/4|0)+(r()*2|0))%3];c.fillRect(x*184/22,y*256/31,9,9)}c.restore();
+  forma();c.strokeStyle='#b9954a';c.lineWidth=4;c.stroke();
+  if(toca){c.save();forma();c.clip();forma();c.strokeStyle='#f2d58a';c.lineWidth=22;c.stroke();forma();c.strokeStyle='#1d0f07';c.lineWidth=14;c.stroke();forma();c.strokeStyle='#b9954a';c.lineWidth=8;c.stroke();c.restore()}}
+const albuns=[['Vigílias',0],['O livro das sete torres e dos rios esquecidos',1],['Brasas',2],['Sinfonia número nove em ré menor (edição remasterizada, ao vivo)',3]];
+let efeito='salta',ocupado=false;
+function folha(conteudo){const f=document.createElement('div');f.className='folha';f.innerHTML=`<canvas width="328" height="646"></canvas><div class="conteudo">${conteudo}</div>`;papel(f.querySelector('canvas'));return f}
+const selo='<span class="selo"><i></i><i></i><i></i></span>';
+function grade(nova){
+  const f=folha('<h2>Álbuns</h2><div class="filete"><i></i></div><div class="grade"></div><div class="pagina">❧ I ❧</div>');
+  albuns.forEach(([nome,s],i)=>{const b=document.createElement('button'),toca=i===2;b.className='album'+(toca?' tocando':'');
+    b.innerHTML=`<span class="quadro"><canvas></canvas>${nova&&toca?selo:''}</span><span class="titulo">${nome}</span>`;f.querySelector('.grade').appendChild(b);capa(b.querySelector('canvas'),s,nova&&toca);
+    if(nova)b.onclick=()=>abrir(b,i)});
+  return f}
+/* Nome grande: a letra diminui até caber em duas linhas; se nem assim, abrevia na segunda. */
+function ajustar(f){f.querySelectorAll('.titulo').forEach(n=>{for(const corpo of [13,12,11]){n.style.fontSize=corpo+'px';if(n.offsetHeight<=34)return}
+  n.style.cssText+=';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'})}
+function montar(fig){const nova=fig.classList.contains('nova'),tela=fig.querySelector('.tela');
+  tela.innerHTML='<div class="couro"></div><div class="bordas"></div><div class="livro"></div><div class="fitas"></div>';
+  Estandarte.caps.forEach((cap,i)=>{const b=document.createElement('div');b.className='fita';const d=Estandarte.desenhar(i,i===1);b.appendChild(d.cv);
+    const s=document.createElement('span');s.textContent=cap[0];s.style.top=(d.texto*1.87-4)+'px';b.appendChild(s);tela.querySelector('.fitas').appendChild(b)});
+  const f=grade(nova);tela.querySelector('.livro').appendChild(f);if(nova)ajustar(f)}
+const curva='cubic-bezier(.6,0,.3,1)',giro=[{transform:'rotateY(0deg)',filter:'brightness(1)'},{transform:'rotateY(-105deg)',filter:'brightness(.45)'}];
+function abrir(botao,i){
+  if(ocupado)return;ocupado=true;const [nome,s]=albuns[i],tela=botao.closest('.tela'),q=botao.querySelector('.quadro');
+  const luz=document.createElement('span');luz.className='recorte';q.appendChild(luz);
+  if(efeito==='salta'){
+    q.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(-8px) scale(1.12)',offset:.6},{transform:'translateY(-4px) scale(1.08)'}],{duration:300,fill:'forwards',easing:'ease-out'});
+    luz.innerHTML='<i class="brilho"></i>';luz.firstChild.animate([{transform:'translateY(100%)'},{transform:'translateY(-100%)'}],{duration:380,fill:'forwards'});
+  }else{
+    q.style.perspective='500px';const porta=q.querySelector('canvas');porta.style.transformOrigin='left center';
+    luz.style.background='radial-gradient(circle at 50% 55%,#b9954a,#7d1c18 60%,#1d0f07)';q.prepend(luz);porta.style.position='relative';
+    porta.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-75deg)'}],{duration:340,fill:'forwards',easing:'ease-in'});
+  }
+  setTimeout(()=>{
+    const f=folha(`<div class="capitulo"><span class="quadro"><canvas></canvas></span><h3>${nome}</h3><div class="filete"><i></i></div>
+      <div class="faixa">Abadia vazia<small>4:17</small></div><div class="faixa">Brasa que resta<small>3:51</small></div><div class="faixa">A torre caída<small>3:00</small></div></div><button class="voltar" aria-label="Voltar">‹</button>`);
+    capa(f.querySelector('.quadro canvas'),s,false);
+    const livro=tela.querySelector('.livro'),velha=livro.firstElementChild;livro.prepend(f);
+    velha.animate(giro,{duration:600,easing:curva,fill:'forwards'}).onfinish=()=>{velha.remove();ocupado=false};
+    f.querySelector('.voltar').onclick=()=>{if(ocupado)return;ocupado=true;const g=grade(true),antes=livro.firstElementChild;livro.appendChild(g);ajustar(g);
+      g.animate([...giro].reverse(),{duration:600,easing:curva}).onfinish=()=>{antes.remove();ocupado=false}};
+  },340);
+}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{efeito=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b))});
+$('pausa').onclick=()=>{const p=document.querySelector('figure.nova').classList.toggle('pausado');$('pausa').textContent=p?'Tocar a música':'Pausar a música'};
+document.fonts.load('600 13px Titulo').then(()=>document.querySelectorAll('figure').forEach(montar));
+</script>
+</body>
+</html>

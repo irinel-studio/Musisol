@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitas do livro: três modelos</title>
+<style>
+  body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Georgia,serif;padding:20px 14px 40px}
+  main{max-width:390px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:18px;margin:22px 0 0;color:#e2bd68}
+  p{margin:0 0 10px;color:#b9a98a;font-size:14px}
+  .tela{width:360px;margin:0 auto;background:#150d09;border:1px solid #4a3b28;overflow:hidden}
+  .status{display:flex;justify-content:space-between;padding:6px 16px;font:12px sans-serif;color:#cfc4b0;height:18px}
+  .fitas{display:flex;gap:4px;padding:8px 18px 0 26px;height:116px;align-items:flex-start;position:relative;z-index:1}
+  .folha{margin:-62px 14px 0 18px;height:165px;background:radial-gradient(#e4d0a2,#cbb07a);color:#2a190e;text-align:center;padding-top:70px;font-weight:700;font-size:22px;box-sizing:border-box}
+  .fita{flex:1;height:100%;border:0;background:none;padding:0;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;font:700 10px Cinzel,Georgia,serif;color:#f3e6c4}
+  .fita canvas{display:block;width:100%;image-rendering:pixelated}
+  .rotulo{position:absolute;left:0;right:0;text-align:center;text-shadow:0 1px 0 #000}
+
+  /* Hoje */
+  .hoje .fitas{padding-top:0}
+  .hoje i{display:flex;align-items:flex-end;justify-content:center;width:100%;height:52px;padding-bottom:16px;box-sizing:border-box;font-style:normal;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%);opacity:.75;transition:height .25s}
+  .hoje .sel i{height:78px;opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitas do livro</h1>
+  <p>Toque numa fita para escolher o capítulo. Todas ficam mais baixas que hoje, longe do painel do celular.</p>
+  <div id="g"></div>
+</main>
+<script>
+const caps=[
+  ['Canções','#7d1c18','#a8322a','#4e0f0d'],
+  ['Álbuns','#23463a','#356b56','#122a22'],
+  ['Artistas','#243561','#38508c','#141d3a'],
+  ['Listas','#6b4a17','#946a25','#3f2b0c'],
+  ['Pastas','#4a2550','#6f3a77','#2b1430'],
+];
+/* Um desenho em pixel para cada capítulo, escrito com letras como os ícones do app. */
+const icones=[
+  ['.....WWWWWW','.....WWWWWW','.....W....W','.....W....W','.....W....W','.....W....W','..WWWW.WWWW','.WWWWWWWWWW','.WWWW..WWWW','..WW....WW.'],
+  ['...WWWWW...','..WWWWWWW..','.WWKKKKKWW.','WWKKWWWKKWW','WWKKWRWKKWW','WWKKWWWKKWW','.WWKKKKKWW.','..WWWWWWW..','...WWWWW...'],
+  ['....WWW....','...WWWWW...','...WWWWW...','...WWWWW...','....WWW....','..WWWWWWW..','.WWWWWWWWW.','WWWWWWWWWWW','WWWWWWWWWWW'],
+  ['.WWWWWWWWW.','WKWWWWWWWKW','.WWWWWWWWW.','..WKKKKKW..','..WWWWWWW..','..WKKKKKW..','..WWWWWWW..','.WWWWWWWWW.','WKWWWWWWWKW','.WWWWWWWWW.'],
+  ['.WWWW......','WWWWWW.....','WWWWWWWWWWW','WKKKKKKKKKW','WWWWWWWWWWW','WWWWWWWWWWW','WWWWWWWWWWW','WWWWWWWWWWW','.WWWWWWWWW.'],
+];
+const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const pontilha=(x,y,f)=>f>(bayer[(y&3)*4+(x&3)]+.5)/16;
+const L=30;
+function tela(h){const cv=document.createElement('canvas');cv.width=L;cv.height=h;const c=cv.getContext('2d');
+  return{cv,p:(cor,x,y,l=1,a=1)=>{c.fillStyle=cor;c.fillRect(x,y,l,a)}}}
+function icone(p,i,x0,y0,cor,sombra){
+  const desenha=(dx,dy,w)=>icones[i].forEach((linha,y)=>[...linha].forEach((ch,x)=>{if(ch!=='.')p(w||(ch==='W'?cor:ch==='R'?'#b32a26':'#2a190e'),x0+x+dx,y0+y+dy)}));
+  desenha(1,1,sombra);desenha(0,0);
+}
+/* Pano de ponta em V, com contorno escuro e sombra pontilhada de um lado. */
+function pano(p,h,[,base,claro,escuro],x0,x1,y0){
+  const meio=(x0+x1)/2;
+  for(let x=x0;x<=x1;x++){
+    const fim=h-1-Math.max(0,Math.round(6-Math.abs(x-meio+.5)*6/((x1-x0)/2)));
+    for(let y=y0;y<fim;y++){
+      let cor=base;
+      if(x<x0+4&&pontilha(x,y,(x0+4-x)/4))cor=claro;
+      if(x>x1-8&&pontilha(x,y,(x-(x1-8))/8))cor=escuro;
+      p(cor,x,y);
+    }
+    p('#140c08',x,fim);
+  }
+  p('#140c08',x0,y0,1,h-y0-1);p('#140c08',x1,y0,1,h-y0-1);
+}
+
+/* A: fita de tecido com debrum dourado e o desenho do capítulo. */
+function veludo(i,sel){
+  const h=sel?44:36,t=tela(h),p=t.p;
+  pano(p,h,caps[i],1,28,0);
+  p('#d9b45c',3,0,1,h-7);p('#d9b45c',26,0,1,h-7);
+  for(let x=3;x<27;x++){const y=h-4-Math.max(0,Math.round(6-Math.abs(x-14.5)*6/13));p('#d9b45c',x,y)}
+  icone(p,i,9,sel?9:4,sel?'#fff0c8':'#d9c69a','#140c08');
+  return{cv:t.cv,texto:sel?h-18:h-18};
+}
+/* B: estandartes pendurados numa lança, no mesmo pixel da fogueira e das espadas. */
+function estandarte(i,sel){
+  const h=sel?52:44,t=tela(h),p=t.p;
+  pano(p,h,caps[i],2,27,4);
+  p('#c9a24e',2,7,26,1);p('#7d5f2a',2,8,26,1);
+  // argolas e haste
+  [6,21].forEach(x=>{p('#140c08',x,0,4,6);p('#c9a24e',x+1,1,2,4)});
+  p('#7d5f2a',0,2,30,2);p('#f0cf7a',0,2,30,1);
+  if(sel){
+    for(let y=9;y<h-8;y++)for(let x=3;x<27;x++)if(pontilha(x,y,(1-Math.hypot(x-14.5,y-17)/15)*.55))p('#d9772f',x,y);
+    p('#f0cf7a',2,9,1,h-10);p('#f0cf7a',27,9,1,h-10);
+  }
+  icone(p,i,9,12,sel?'#fff0c8':'#d9c69a','#140c08');
+  return{cv:t.cv,texto:h-16};
+}
+/* C: tira curta de couro com um medalhão de ouro. */
+function medalhao(i,sel){
+  const h=sel?46:38,t=tela(h),p=t.p,cy=sel?24:18;
+  pano(p,cy,caps[i],9,20,0);
+  for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
+    const d=Math.hypot(x,y);if(d>12)continue;
+    let cor=d>10.8?'#140c08':d>8.6?(y<-3?'#f0cf7a':y<4?'#c9a24e':'#7d5f2a'):d>7.8?'#2a190e':sel?caps[i][2]:caps[i][3];
+    p(cor,15+x,cy+y);
+  }
+  icone(p,i,10,cy-5,sel?'#fff0c8':'#d9c69a','#140c08');
+  return{cv:t.cv,texto:h-1,fora:true};
+}
+
+const modelos=[
+  ['Hoje','Como está no app agora.',null],
+  ['A · Veludo bordado','Perto do atual, com debrum dourado e um desenho em cada capítulo.',veludo],
+  ['B · Estandartes','Panos pendurados numa lança, no mesmo estilo da fogueira e das espadas.',estandarte],
+  ['C · Medalhões','Tiras curtas com medalhões de ouro.',medalhao],
+];
+modelos.forEach(([nome,texto,desenha])=>{
+  const s=document.createElement('section');
+  s.innerHTML=`<h2>${nome}</h2><p>${texto}</p><div class="tela ${desenha?'':'hoje'}"><div class="status"><span>9:41</span><span>▮▮▮ 82%</span></div><div class="fitas"></div><div class="folha"></div></div>`;
+  document.getElementById('g').appendChild(s);
+  const barra=s.querySelector('.fitas'),folha=s.querySelector('.folha');
+  let escolhida=0;
+  function pintar(){
+    barra.innerHTML='';
+    caps.forEach((cap,i)=>{
+      const sel=i===escolhida,b=document.createElement('button');b.className='fita'+(sel?' sel':'');
+      if(desenha){
+        const d=desenha(i,sel);b.appendChild(d.cv);
+        const r=document.createElement('span');r.className='rotulo';r.textContent=cap[0];
+        // um ponto da grade vale 2 px na tela
+        r.style.top=(d.texto*2-(d.fora?0:4))+'px';if(sel)r.style.color='#f0cf7a';if(d.fora){r.style.color=sel?'#7d1c18':'#2a190e';r.style.textShadow='none'}b.appendChild(r);
+      }else{b.innerHTML=`<i style="background:${cap[1]}">${cap[0]}</i>`}
+      b.onclick=()=>{escolhida=i;pintar()};
+      barra.appendChild(b);
+    });
+    folha.textContent=caps[escolhida][0];
+  }
+  pintar();
+});
+</script>
+</body>
+</html>

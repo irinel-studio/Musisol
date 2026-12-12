@@ -8,52 +8,34 @@ por voz: interprete com boa vontade.
 
 ## Onde o projeto está
 
-Versão **1.2.0**, na `main` e publicada em Releases (2026-12-12). Build verde e testes de JVM passando.
-O usuário instalou no celular e confirmou o ícone (ele só apareceu depois de reiniciar o aparelho); **o resto
-ainda não foi relatado como testado**. O usuário testa e reporta os problemas; corrigir um por um, uma entrega
-por vez.
+Versão **1.3.0** na `main` (2026-12-12): build verde e testes passando, **ainda não testada no celular pelo
+usuário**. Publicada só como artefato do Actions, não em Releases (o último release é a `v1.2.0`, visual antigo).
+O usuário testa e reporta os problemas; corrigir um por um, uma entrega por vez.
 
-A 1.2.0 trouxe os detalhes do player (título sem cortes, golpes nos controles, barra de espada, aviso do
-eclipse, lua entrando por trás da moldura) e a versão release enxugada pelo R8 (10 MB; antes, 52 MB).
+### Troca de visual: grimório → pixel art (aprovada pelo usuário)
 
-### Redesenho das listas: amostras prontas, falta aprovar e programar
+Na 1.3.0: a biblioteca (cinco abas, cada uma com um cenário vivo: castelo, galeria com o gato, salão dos bichos
+músicos, biblioteca da coruja, tesouro com o dragão que **dorme sempre**), o arco do sol e da lua no player e a
+opção Animações (Completas, Poucas, Nenhuma). Amostra aprovada: `docs/mockups/app.html` (`python montar_app.py`;
+fontes `cancoes.modelo.html` e `cenas.js`).
 
-Não programar sem o ok do usuário. Cada amostra mostra "Hoje" e "Proposta" lado a lado:
+Ainda no visual de pergaminho, com amostra feita em `docs/mockups/falta.html` (`python montar_falta.py`)
+**esperando aprovação**: ajustes, busca, fila, listas, menu da música, caixas de diálogo, letras, temporizador,
+equalizador, abertura e widget. A tela de álbum/artista/lista/pasta aberta está simples no app (falta a capa
+grande da amostra) e o **índice de letras ficou de fora da 1.3.0**.
 
-| Tela | Amostra em `docs/mockups/` | Proposta recomendada |
-|---|---|---|
-| Canções | `biblioteca.html` | capa maior (46×64), tempo na linha do título, tinta que se espalha ao tocar |
-| Artistas | `artistas.html` | avatares padronizados (ogiva ou medalhão redondo, a escolher), entrada em sequência, nomes em 2 linhas |
-| Álbuns | `albuns.html` | 2 colunas, capa que salta ao tocar, moldura dupla e selo com barrinhas no álbum tocando |
-| Pastas | `pastas.html` | pasta em pixel que abre, quantidade em quadro vermelho no lugar da seta |
+Os arquivos do grimório continuam no código (`Grimorio.kt` ainda tem `Ordem` e `LocalMotionReduced`); apagar só
+depois de tudo trocado.
 
-Cada `X.html` é gerada de `X.modelo.html` por `python montar_X.py`; o mesmo vale para `detalhes` (player,
-já programado).
+Está na amostra antiga e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
+estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume para trocar de música, despertar.
 
-Pronto: grimório (canções, álbuns, artistas, listas, pastas), capa de abertura, fogueira (mini-player),
-player com eclipse, busca, fila, listas, ajustes em sete capítulos e os recursos de som e reprodução.
-
-Conferir primeiro, porque dependem do aparelho ou nunca rodaram:
-
-- Efeitos de som (`SoundController`): dez faixas, limitador, volume extra, ambiente e som aberto variam por aparelho.
-- Fluidez da virada de página e da paisagem do player.
-- Arrastar as barras do equalizador sem rolar a página; segurar a lâmina para marcar um trecho.
-- Gestos na gravura (arrastar para baixo, para os lados, dois toques) sem um atrapalhar o outro.
-- Texto cortado em telas pequenas ou com fonte grande.
-
-Está na amostra e **ainda não foi feito** (não há opção falsa nos ajustes): emendar uma música na outra
-(crossfade), várias filas, estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
-para trocar de música, despertar com música.
+Conferir no aparelho: fluidez dos cenários em telefone fraco; efeitos de som (`SoundController`), que variam por
+aparelho; virada de página e paisagem do player; equalizador e marcação de trecho sem rolar a página; gestos na
+gravura; texto cortado em telas pequenas ou com fonte grande.
 
 `SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda descrevem partes do visual antigo: em caso de conflito,
 vale este arquivo e o código.
-
-## Mudança de rumo em estudo (2026-12-12)
-
-O usuário achou o **grimório feio** e pensa em tirá-lo e fazer **o app todo em pixel art**. Ainda não está
-decidido: não apagar nada antes de ele aprovar uma amostra. Enquanto isso, não programar as quatro listas no
-estilo de pergaminho (as ideias delas, como capa maior, nomes em duas linhas e indicação do que toca, continuam
-valendo no visual novo). O visual atual fica guardado no release `v1.2.0`.
 
 ## O que o app tem, qualquer que seja o visual
 
@@ -113,6 +95,9 @@ dos capítulos e da ordenação que hoje mora em `Grimorio.kt` (separar antes de
   áudios longos, fila que continua, retomada, widget, Android Auto), `SoundController` (efeitos de som),
   `AudioLevels` (análise do som para os efeitos visuais, equilíbrio e mono).
 - `ui/`:
+  - Pixel art: `BibliotecaPixel.kt` (abas e listas), `CenaViva.kt` (desenha o cenário fora da linha da interface),
+    `ui/pixel/` (`Tela.kt` é o pincel; um arquivo por cenário; `Pecas.kt` tem capas, retratos, baús e ícones). O
+    desenho é Kotlin puro e `CenasTest` roda todos os cenários no CI: cenário novo entra no teste.
   - Pixel: `Fogueira.kt` (mini player) e `Armas.kt` (espadas e escudo); amostras aprovadas em
     `docs/mockups/fogueira.html` (modelo C) e `botoes.html` (modelo B). `Estandartes.kt` (capítulos do livro) segue `fitas.html`, modelo B.
   - Base: `PlayerApp.kt` (navegação), `Theme.kt` (pergaminho e noite), `FolhaSolta.kt` (moldura das telas fora

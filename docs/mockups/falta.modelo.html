@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musisol: o que ainda falta vestir</title>
+<style>
+/*FONTES*/
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--noite:#0c0a10;--osso:#eae0c8;--cinza:#968d9c;--ouro:#c9a45c;--claro:#f4d993;--fio:#ffffff14;--rubro:#7d1c24}
+body{background:#151318;color:var(--osso);font:500 17px/1.3 Texto,serif;display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start;padding:16px 8px 40px}
+button,input{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer;text-align:left}
+canvas{image-rendering:pixelated;display:block;flex:none}
+#lado{width:300px;max-width:100%}
+#lado h1{font:700 22px/1.2 Titulo,serif;color:var(--claro);margin-bottom:6px}
+#lado p{color:var(--cinza);font-size:16px;margin-bottom:12px}
+#menu button{display:block;width:100%;padding:9px 12px;border:2px solid #ffffff1f;margin-bottom:6px;font:700 14px Titulo,serif}
+#menu button[aria-pressed=true]{border-color:var(--ouro);background:#c9a45c14;color:var(--claro)}
+#fone{position:relative;width:390px;height:801px;overflow:hidden;background:var(--noite);box-shadow:0 0 0 3px #000,0 0 0 6px #2b282f;display:flex;flex-direction:column}
+#sistema{flex:none;display:flex;justify-content:space-between;align-items:center;height:30px;padding:0 16px;background:#000;color:#fff;font:12px sans-serif}
+#tela{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;animation:sobe .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes sobe{from{opacity:0;transform:translateY(18px)}}
+.rola{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.topo{flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px 8px}
+.topo h2{font:700 23px Titulo,serif;flex:1;line-height:1.15}
+.topo h2 small{display:block;font:italic 15px Texto,serif;color:var(--cinza)}
+.bt{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.bt:active,.linha:active,.ficha:active,.acao:active{transform:scale(.95)}
+.linha{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 20px;transition:transform .15s;animation:sobe .4s backwards}
+.nome{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--fio);padding:6px 0}
+.nome b{font-weight:600;font-size:19px}.nome i{color:var(--cinza);font-size:15px}
+.toca{background:linear-gradient(90deg,#c9a45c24,#0000 75%);box-shadow:inset 4px 0 0 var(--claro)}.toca b{color:var(--claro)}
+.fim{font-size:14px;color:var(--cinza)}
+.moldura{border:3px solid #000;box-shadow:0 0 0 2px var(--ouro)}
+.quadro{width:46px;height:46px;display:grid;place-items:center;background:#1d1a24}
+.campo{display:flex;align-items:center;gap:10px;margin:4px 20px 10px;padding:6px 12px;min-height:48px;background:#000;flex:none}
+.campo input{flex:1;min-width:0;outline:0}
+.secao{font:700 14px Titulo,serif;color:var(--claro);padding:14px 20px 4px;letter-spacing:.5px}
+.ajuste{padding:10px 20px;border-bottom:1px solid var(--fio)}
+.ajuste h3{font:600 18px Texto,serif;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ajuste p{color:var(--cinza);font-size:15px;font-style:italic}
+.fichas{display:flex;flex-wrap:wrap;gap:10px;padding:8px 2px 2px}
+.ficha{min-height:40px;padding:6px 14px;border:2px solid #000;box-shadow:0 0 0 1px #ffffff30;background:#1d1a24;transition:transform .1s}
+.ficha[aria-pressed=true]{background:var(--rubro);box-shadow:0 0 0 2px var(--ouro);color:var(--claro)}
+.chave{width:52px;height:26px;border:3px solid #000;box-shadow:0 0 0 1px var(--ouro);background:#1d1a24;position:relative;flex:none}
+.chave::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:14px;background:var(--cinza);transition:left .18s steps(4),background .18s}
+.chave[aria-pressed=true]{background:var(--rubro)}.chave[aria-pressed=true]::after{left:28px;background:var(--claro)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:#000;box-shadow:0 0 0 1px #c9a45c80}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-8px;background:var(--claro);border:3px solid #000}
+.eq{display:flex;justify-content:space-between;padding:10px 4px 0}
+.eq div{display:flex;flex-direction:column;align-items:center;gap:4px;width:56px;font-size:13px;color:var(--cinza)}
+.eq input{width:150px;height:30px;transform:rotate(-90deg);margin:64px -50px}
+.folha{position:absolute;left:0;right:0;bottom:0;background:#17141d;border-top:3px solid var(--ouro);box-shadow:0 -3px 0 #000;padding:8px 0 14px;animation:de-baixo .3s cubic-bezier(.3,.7,.3,1)}
+@keyframes de-baixo{from{transform:translateY(100%)}}
+.veu{position:absolute;inset:0;background:#000a}
+.caixa{position:absolute;left:24px;right:24px;top:170px;background:#17141d;padding:18px;animation:cresce .25s cubic-bezier(.3,1.5,.4,1)}
+@keyframes cresce{from{transform:scale(.85);opacity:0}}
+.caixa h3{font:700 19px Titulo,serif;color:var(--claro);margin-bottom:10px}
+.caixa label{display:block;color:var(--cinza);font-size:14px;font-style:italic;margin-top:8px}
+.caixa input{width:100%;background:#000;padding:8px 10px;min-height:42px}
+.acoes{display:flex;justify-content:flex-end;gap:12px;margin-top:16px}
+.acao{min-height:44px;padding:8px 18px;border:3px solid #000;box-shadow:0 0 0 2px var(--ouro);background:var(--rubro);text-align:center}
+.acao.fraca{background:#1d1a24}
+.letra{padding:30px 26px;text-align:center;font-size:23px;line-height:1.3;color:#6d6675}
+.letra p{margin-bottom:18px;transition:color .3s,transform .3s}
+.letra .agora{color:var(--claro);transform:scale(1.08)}
+.indice{position:absolute;right:2px;top:80px;bottom:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;width:26px;font:700 11px Titulo,serif;color:var(--cinza)}
+.salto{position:absolute;right:44px;top:300px;width:76px;height:76px;display:grid;place-items:center;background:var(--rubro);border:3px solid #000;box-shadow:0 0 0 2px var(--ouro);font:700 36px Titulo,serif;color:var(--claro)}
+.abertura{position:absolute;inset:0;overflow:hidden;background:#000}
+.abertura canvas{width:390px;height:771px}
+.inicio{flex:1;background:linear-gradient(#2a2244,#6a3a58);padding:60px 18px;display:flex;flex-direction:column;gap:30px}
+.widget{display:flex;align-items:center;gap:12px;padding:10px;background:var(--noite)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="lado">
+  <h1>O que ainda falta vestir</h1>
+  <p id="nota"></p>
+  <div id="menu"></div>
+</div>
+<div id="fone">
+  <div id="sistema"><span>9:41</span><span>▮▮▮ 82%</span></div>
+  <div id="tela"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* ---- ícones em pixel ---- */
+const IC={
+voltar:['....#....','...##....','..###....','.########','..###....','...##....','....#....'],
+tocar:['##.......','####.....','######...','########.','######...','####.....','##.......'],
+pausa:['.##..##.','.##..##.','.##..##.','.##..##.','.##..##.','.##..##.','.##..##.'],
+som:['....#....','...##.#..','#####..#.','#####..#.','#####..#.','...##.#..','....#....'],
+fone:['..#####..','.#.....#.','#.......#','###...###','###...###','###...###'],
+lua:['...####..','..###....','.###.....','.###.....','.###.....','..###....','...####..'],
+livro:['########.','#.....##.','#.###.##.','#.....##.','#.....##.','########.','.########'],
+olho:['..#####..','.#.....#.','#..###..#','#..###..#','.#.....#.','..#####..'],
+cadeado:['...###...','..#...#..','..#...#..','.#######.','.###.###.','.###.###.','.#######.'],
+busca:['..####...','.#....#..','.#....#..','.#....#..','..####...','.....###.','......###'],
+coracao:['.##...##.','####.####','#########','.#######.','..#####..','...###...','....#....'],
+fila:['#.######.','.........','#.######.','.........','#.######.','.........','#.####...'],
+mais:['...##...','...##...','########','########','...##...','...##...'],
+lapis:['......##.','.....####','....###..','...###...','..###....','###......','##.......'],
+ferr:['....##...','.##.##.##','.#######.','..##.##..','..##.##..','.#######.','.##.##.##','...##....']};
+function icone(n,t=28,cor='#f7e6bb'){const g=IC[n],c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d'),ox=(11-g[0].length)>>1,oy=(12-g.length)>>1;
+  for(const [s,k] of [[1,'#000'],[0,cor]]){x.fillStyle=k;g.forEach((l,j)=>[...l].forEach((v,i)=>v==='#'&&x.fillRect(i+ox+s,j+oy+s,1,1)))}
+  c.style.width=c.style.height=t+'px';return c.outerHTML.replace('<canvas',`<canvas data-i="${n}" data-c="${cor}"`)}
+function capa(i,t=46){return `<canvas class="moldura" data-capa="${i}" width="16" height="16" style="width:${t}px;height:${t}px"></canvas>`}
+function pintarCapas(){document.querySelectorAll('[data-capa]').forEach(c=>{const i=+c.dataset.capa%5,x=c.getContext('2d'),R=(k,a,b,l=1,h=1)=>{x.fillStyle=k;x.fillRect(a,b,l,h)};
+  const ceu=['#4a1028','#1e4a56','#3a2040','#123e56','#302c4c'][i];R(ceu,0,0,16,16);R('#ffd27a',[10,3,9,11,4][i],[3,2,4,3,3][i],3,3);
+  for(let a=0;a<16;a++){const h=4+Math.round(Math.abs(Math.sin(a*.7+i))*3);R('#0c0610',a,16-h,1,h)}R('#0c0610',6,6,3,8);R('#ffd27a',7,9)})}
+function pintarIcones(){document.querySelectorAll('canvas[data-i]').forEach(e=>{const t=document.createElement('div');t.innerHTML=icone(e.dataset.i,28,e.dataset.c);const x=e.getContext('2d'),g=IC[e.dataset.i],ox=(11-g[0].length)>>1,oy=(12-g.length)>>1;
+  for(const [s,k] of [[1,'#000'],[0,e.dataset.c]]){x.fillStyle=k;g.forEach((l,j)=>[...l].forEach((v,i)=>v==='#'&&x.fillRect(i+ox+s,j+oy+s,1,1)))}})}
+const botao=(n,nome,ir='')=>`<button class="bt" aria-label="${nome}" ${ir?`data-ir="${ir}"`:''}>${icone(n)}</button>`;
+const topo=(t,sub='',voltar='',extra='')=>`<div class="topo">${botao('voltar','Voltar',voltar)}<h2>${t}${sub?`<small>${sub}</small>`:''}</h2>${extra}</div>`;
+const linha=(fig,t,sub,{fim='',toca=false,ir='',n=0}={})=>`<button class="linha${toca?' toca':''}" style="animation-delay:${n*40}ms" ${ir?`data-ir="${ir}"`:''}>${fig}<span class="nome"><b>${t}</b>${sub?`<i>${sub}</i>`:''}</span><span class="fim">${fim}</span></button>`;
+const emQuadro=i=>`<span class="quadro moldura">${icone(i)}</span>`;
+const chave=(t,sub,on)=>`<div class="ajuste"><h3>${t}<button class="chave" aria-label="${t}" aria-pressed="${on}"></button></h3>${sub?`<p>${sub}</p>`:''}</div>`;
+const fichas=(t,sub,ops,sel)=>`<div class="ajuste"><h3>${t}</h3>${sub?`<p>${sub}</p>`:''}<div class="fichas">${ops.map((o,i)=>`<button class="ficha" aria-pressed="${i===sel}">${o}</button>`).join('')}</div></div>`;
+const regua=(t,v)=>`<div class="ajuste"><h3>${t}</h3><input type="range" value="${v}" aria-label="${t}"></div>`;
+const MUS=[['A Torre do Norte','Ordem da Aurora','3:42'],['Brasa e Orvalho','Lia Valadares','4:05'],['Caminho das Corujas','Os Vigias','2:58'],['Depois da Ponte','Marco Ferraz','3:21'],['Eclipse Manso','Ordem da Aurora','5:10'],['Ferro Frio','Os Vigias','3:03'],['Guardião','Lia Valadares','4:44'],['Hera no Muro','Marco Ferraz','2:39'],['Inverno Curto','Os Vigias','3:55']];
+const musicas=(de,ate,toca=-1,ir='menu')=>MUS.slice(de,ate).map((m,i)=>linha(capa(i),m[0],m[1],{fim:m[2],toca:i===toca,ir,n:i})).join('');
+
+/* ---- as telas ---- */
+const TELAS={
+ajustes:['Ajustes','Os sete capítulos, com a busca no alto. Toque em Som ou em Aparência.',()=>topo('Ajustes','sete capítulos')+
+  `<div class="campo moldura">${icone('busca',22)}<input placeholder="Procurar um ajuste" aria-label="Procurar um ajuste"></div><div class="rola">`+
+  [['tocar','Reprodução','velocidade, silêncio, continuar','aparencia'],['som','Som','equalizador, volume, ambiente','som'],['fone','Fone e carro','o que fazer ao conectar','aparencia'],['lua','Sono e descanso','temporizador e chacoalhar','temporizador'],['livro','Biblioteca','pastas, filtros, capas','aparencia'],['olho','Aparência e gestos','animações, toques','aparencia'],['cadeado','Dados e privacidade','cópia das listas, internet','aparencia']]
+  .map((c,i)=>linha(emQuadro(c[0]),c[1],c[2],{ir:c[3],n:i})).join('')+'</div>'],
+aparencia:['Capítulo: Aparência','Como fica um capítulo aberto: chaves, fichas e réguas em pixel.',()=>topo('Aparência e gestos','','ajustes')+'<div class="rola">'+
+  fichas('Animações','Em Poucas, os cenários ficam parados.',['Completas','Poucas','Nenhuma'],0)+fichas('Reduzir movimento','',['Do sistema','Sempre','Nunca'],0)+
+  chave('Capa de abertura','O portão que se abre ao entrar.',true)+chave('Deslizar a gravura troca de música','Para os lados, no player.',true)+
+  chave('Dois toques na gravura favoritam','',true)+chave('Manter a tela acesa no player','',false)+regua('Atraso da paisagem',20)+'</div>'],
+som:['Capítulo: Som','O equalizador vira alavancas. Arraste.',()=>topo('Som','','ajustes')+'<div class="rola">'+chave('Equalizador','',true)+
+  '<div class="ajuste"><div class="eq">'+[['60',70],['230',58],['910',45],['3k',55],['14k',66]].map(f=>`<div><input type="range" value="${f[1]}" aria-label="${f[0]} Hz">${f[0]}</div>`).join('')+'</div></div>'+
+  fichas('Predefinição','',['Normal','Grave','Voz','Meu'],0)+regua('Reforço de grave',40)+regua('Volume extra',15)+fichas('Ambiente','',['Nenhum','Sala','Salão','Catedral'],0)+chave('Mono','',false)+'</div>'],
+album:['Álbum aberto','O mesmo para artista, lista e pasta. A capa grande no alto, com tocar e sortear.',()=>topo('Noites no Castelo','Ordem da Aurora','')+
+  `<div style="display:flex;gap:18px;align-items:center;padding:6px 22px 14px">${capa(0,128)}<div style="display:flex;flex-direction:column;gap:12px"><button class="acao" data-ir="fila">Tocar tudo</button><button class="acao fraca">Ao acaso</button></div></div><div class="rola">${musicas(0,7,1)}</div>`],
+indice:['Canções: índice de letras','Arrastar a barra da direita salta para a letra. A ordem fica em fichas.',()=>`<div class="topo"><h2>Canções<small>214 músicas</small></h2></div><div class="fichas" style="padding:0 20px 10px">${['Título','Artista','Mais novas'].map((o,i)=>`<button class="ficha" aria-pressed="${!i}">${o}</button>`).join('')}</div><div class="rola" style="padding-right:20px">${musicas(0,9)}</div><div class="indice">${[...'ABCDEFGHIJLMNOPRSTUVZ'].map(l=>`<span${l==='E'?' style="color:var(--claro)"':''}>${l}</span>`).join('')}</div><div class="salto">E</div>`],
+busca:['Busca','Campo no alto e resultados separados por tipo.',()=>topo('Buscar')+`<div class="campo moldura">${icone('busca',22)}<input value="aurora" aria-label="Buscar"></div><div class="rola"><div class="secao">MÚSICAS</div>${musicas(0,1)}${linha(capa(4),'Eclipse Manso','Ordem da Aurora',{fim:'5:10',ir:'menu',n:1})}<div class="secao">ÁLBUNS</div>${linha(capa(0),'Noites no Castelo','Ordem da Aurora',{ir:'album',n:2})}<div class="secao">ARTISTAS</div>${linha(emQuadro('coracao'),'Ordem da Aurora','11 músicas',{ir:'album',n:3})}</div>`],
+fila:['Fila','O que toca fica marcado; as alças arrastam; o x tira da fila.',()=>topo('Fila','9 músicas','album',botao('mais','Salvar como lista','dialogo'))+'<div class="rola">'+MUS.map((m,i)=>linha(capa(i),m[0],m[1],{fim:i===1?icone('tocar',22,'#f4d993'):'≡ ✕',toca:i===1,n:i})).join('')+'</div>'],
+menu:['Menu da música','Aparece ao segurar uma música.',()=>topo('Canções','214 músicas')+`<div class="rola">${musicas(0,9)}</div><div class="veu"></div><div class="folha">${linha(capa(0),MUS[0][0],MUS[0][1])}`+
+  [['tocar','Tocar a seguir'],['fila','Pôr na fila'],['coracao','Favoritar'],['mais','Adicionar a uma lista','dialogo'],['busca','Buscar informações'],['lapis','Editar informações','editar']].map((a,i)=>linha(`<span class="bt">${icone(a[0],24)}</span>`,a[1],'',{ir:a[2]||'',n:i})).join('')+'</div>'],
+dialogo:['Criar lista','Caixas pequenas saltam no meio da tela.',()=>topo('Listas','5 listas suas')+`<div class="rola">${linha(emQuadro('livro'),'Para a estrada','41 músicas')}</div><div class="veu"></div><div class="caixa moldura"><h3>Nova lista</h3><label>Nome</label><input class="moldura" value="Noite de chuva" aria-label="Nome"><div class="acoes"><button class="acao fraca" data-ir="menu">Cancelar</button><button class="acao" data-ir="menu">Criar</button></div></div>`],
+editar:['Editar informações','Os campos da música.',()=>topo('Canções')+`<div class="rola">${musicas(0,6)}</div><div class="veu"></div><div class="caixa moldura" style="top:90px"><h3>Editar informações</h3>${[['Título','A Torre do Norte'],['Artista','Ordem da Aurora'],['Álbum','Noites no Castelo'],['Gênero','Folk'],['Ano','2024']].map(c=>`<label>${c[0]}</label><input class="moldura" value="${c[1]}" aria-label="${c[0]}">`).join('')}<div class="acoes"><button class="acao fraca" data-ir="menu">Cancelar</button><button class="acao" data-ir="menu">Salvar</button></div></div>`],
+letras:['Letras','A linha cantada cresce e acende. (Letra inventada.)',()=>topo('A Torre do Norte','Ordem da Aurora')+`<div class="rola letra">${['Subi a torre devagar','a lua vinha atrás de mim','o vento quis me perguntar','por que eu cantava assim','guardei a brasa na canção','deixei a porta por fechar','quem ouve o sino do portão','já sabe a hora de voltar'].map(l=>`<p>${l}</p>`).join('')}</div>`],
+temporizador:['Temporizador','Uma vela mostra o tempo que falta.',()=>topo('Sono','parar a música depois de','ajustes')+`<div style="display:grid;place-items:center;padding:18px"><canvas id="vela" width="60" height="70" style="width:240px;height:280px"></canvas><div style="font:700 34px Titulo,serif;color:var(--claro)">24 min</div></div><div class="fichas" style="justify-content:center;padding:0 20px">${['15','30','45','60','Fim da música','Desligar'].map((o,i)=>`<button class="ficha" aria-pressed="${i===1}">${o}</button>`).join('')}</div>${chave('Baixar o volume no fim','',true)}${chave('Chacoalhar dá mais tempo','',false)}`],
+abertura:['Abertura','O portão do castelo se abre e entrega a biblioteca. Dura um segundo e dá para desligar.',()=>'<div class="abertura"><canvas id="portao" width="98" height="194"></canvas></div>'],
+widget:['Widget','Na tela inicial do celular.',()=>`<div class="inicio"><div class="widget moldura">${capa(4,72)}<div style="flex:1;min-width:0"><b style="font-size:19px">Eclipse Manso</b><div style="color:var(--cinza);font-style:italic">Ordem da Aurora</div><div style="height:6px;background:#000;margin-top:8px"><div style="width:62%;height:100%;background:var(--ouro)"></div></div></div></div><div class="widget moldura" style="justify-content:space-around">${botao('voltar','Anterior')}${botao('pausa','Pausar')}${botao('tocar','Próxima')}${botao('coracao','Favoritar')}</div></div>`]
+};
+
+let atual='ajustes',q=0;
+function ir(k){if(!TELAS[k])return;atual=k;$('nota').textContent=TELAS[k][1];
+  const t=$('tela');t.style.animation='none';t.innerHTML=TELAS[k][2]();t.offsetWidth;t.style.animation='';
+  pintarIcones();pintarCapas();quadro();
+  [...$('menu').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+$('menu').innerHTML=Object.keys(TELAS).map(k=>`<button data-k="${k}">${TELAS[k][0]}</button>`).join('');
+$('menu').onclick=e=>{const b=e.target.closest('button');if(b)ir(b.dataset.k)};
+$('fone').onclick=e=>{
+  const c=e.target.closest('.chave');if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');return}
+  const f=e.target.closest('.ficha');if(f){[...f.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===f));return}
+  const b=e.target.closest('[data-ir]');if(b&&b.dataset.ir)ir(b.dataset.ir)};
+function quadro(){
+  const v=$('vela');if(v){const x=v.getContext('2d'),R=(k,a,b,l=1,h=1)=>{x.fillStyle=k;x.fillRect(a,b,l,h)};x.clearRect(0,0,60,70);
+    R('#f0cf7a',16,62,28,2);R('#a8782e',20,64,20,3);R('#e8dcc0',24,30,12,32);R('#fff6dc',24,30,3,32);R('#b8a68c',32,30,4,32);R('#e8dcc0',23,31,2,9);R('#2c1e18',29,26,1,4);
+    const o=q%3===0?1:0;[[3,14],[5,17],[7,19],[7,21],[5,23],[3,25]].forEach(([l,y],i)=>R('#e86030',30-(l>>1)+(i<2?o:0),y,l,2));R('#ffc468',28,19,3,7);R('#ffeebe',29,22,1,4)}
+  const g=$('portao');if(g){const x=g.getContext('2d'),R=(k,a,b,l=1,h=1)=>{x.fillStyle=k;x.fillRect(a,b,l,h)},T=(q%50)/50,k=Math.min(1,Math.max(0,(T-.2)/.45)),a=k*k*(3-2*k);
+    const D=(cx,cy,r,k)=>{for(let j=-r;j<=r;j++){const m=Math.floor(Math.sqrt(r*r+r*.8-j*j));R(k,cx-m,cy+j,2*m+1,1)}};
+    const ceu=['#0d0a1e','#141030','#1b1638','#2a1c44','#45264c','#6a2f50','#96404e','#c4666a','#e88c70','#ffb37a'];
+    ceu.forEach((c,i)=>{R(c,0,i*19,98,20);if(i)for(let px=i%2;px<98;px+=2)R(c,px,i*19-1)});
+    for(let i=0;i<34;i++){const sx=(i*37+11)%98,sy=(i*23+5)%70;if((q+i*3)%23>2)R('#d8d0f4',sx,sy)}
+    D(49,52,17,'#4a1830');D(49,52,15,'#8a2c30');D(49,52,13,'#e86030');D(49,52,12,'#ffd27a');D(48,51,11,'#12060e');
+    for(const [dx,dy,l,h] of [[-24,0,6,1],[19,0,6,1],[0,-24,1,6],[-17,-17,2,2],[16,-17,2,2]])R('#ffd27a',49+dx,52+dy,l,h);
+    const P='#2c2438',L='#4a3e5c',E='#1b1526';
+    for(const bx of [2,72]){R(P,bx,86,24,108);R(L,bx,86,3,108);R(E,bx+20,86,4,108);R(L,bx-2,82,28,5);for(let i=-2;i<24;i+=7)R(P,bx+i,76,4,6);
+      for(let j=0;j<16;j++){R('#4a1830',bx+12-Math.round(j*.9)-1,60+j,Math.round(j*1.8)+2,1);R(j%4?'#7e1e34':'#a8323c',bx+12-Math.round(j*.9),60+j,Math.round(j*1.8)+1,1)}
+      R('#ffd27a',bx+10,100,4,8);R(E,bx+10,100,1,1);R(E,bx+13,100,1,1);R('#ffd27a',bx+10,126,4,8)}
+    R(P,26,104,46,90);for(let y=110;y<194;y+=7)for(let px=26+(y%14?4:0);px<72;px+=10)R(E,px,y,1,6),R(E,26,y+6,46,1);
+    R(L,26,102,46,3);for(let i=27;i<72;i+=8)R(P,i,96,5,6);
+    const vao=(cor,x0,l,y0)=>{for(let y=y0;y<194;y++){const t=Math.min(1,(y-y0)/20),meia=23*Math.sqrt(1-(1-t)*(1-t)),de=Math.max(x0,Math.round(49-meia)),ate=Math.min(x0+l,Math.round(49+meia));if(ate>de)R(cor(y),de,y,ate-de,1)}};
+    vao(()=>'#d9a860',23,52,122);
+    vao(y=>y<150?'#e88c70':y<172?'#ffb37a':'#ffd9a0',26,46,125);
+    R('#5a3c5c',26,172,46,22);R('#3a2848',44,166,10,28);R('#3a2848',42,174,3,20);R('#ffd27a',47,170,1,2);R('#ffd27a',51,176,1,2);
+    const meia=Math.round(23*(1-a));
+    for(const ini of [26,72-meia]){vao(()=>'#6a3a26',ini,meia,125);for(let i=ini+4;i<ini+meia;i+=6)vao(()=>'#4a2618',i,1,126);
+      if(meia>6)for(const y of [146,176]){R('#d9a860',ini,y,meia,3);R('#8a6038',ini,y+3,meia,1);for(let i=ini+2;i<ini+meia;i+=5)R('#fff0c0',i,y+1)}}
+    g.parentNode.style.opacity=T<.82?1:Math.max(.15,1-(T-.82)*6)}
+  if(atual==='letras'){const l=document.querySelectorAll('.letra p');l.forEach((p,i)=>p.classList.toggle('agora',i===((q/12|0)%l.length)))}}
+ir('ajustes');
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{q++;quadro()},100);
+</script>
+</body>
+</html>

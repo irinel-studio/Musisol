@@ -2,8 +2,7 @@ package com.playerdemusica.app.ui
 
 import androidx.activity.compose.BackHandler
 import kotlin.math.abs
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -13,10 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -270,12 +266,7 @@ fun NowPlayingScreen(
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        state.title,
-                        Modifier.basicMarquee(),
-                        style = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = Grimorio.Osso),
-                        maxLines = 1,
-                    )
+                    TituloDaFaixa(state.title)
                     Text(
                         state.artist,
                         style = TextStyle(fontFamily = Texto, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = Grimorio.Cinza),
@@ -283,9 +274,13 @@ fun NowPlayingScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val (batida, bater) = rememberGesto(520)
                 Box(
                     Modifier.size(44.dp).pressable(
-                        { state.trackId?.let(viewModel::toggleFavorite) },
+                        {
+                            bater()
+                            state.trackId?.let(viewModel::toggleFavorite)
+                        },
                         label = if (favorite) "Remover das favoritas" else "Adicionar às favoritas",
                         pressedScale = 0.8f,
                         haptic = true,
@@ -295,7 +290,11 @@ fun NowPlayingScreen(
                     IconePixel(
                         if (favorite) PIXEL_CORACAO else PIXEL_CORACAO_VAZIO,
                         if (favorite) Color(0xFFC23A34) else Grimorio.Cinza,
-                        Modifier.size(24.dp),
+                        Modifier.size(24.dp).graphicsLayer {
+                            val escala = quadros(batida.value, 0f to 1f, 0.3f to 1.45f, 0.55f to 0.9f, 0.75f to 1.15f, 1f to 1f)
+                            scaleX = escala
+                            scaleY = escala
+                        },
                     )
                 }
             }
@@ -303,6 +302,7 @@ fun NowPlayingScreen(
             fun fracao(ms: Long) = if (ms < 0 || state.durationMs <= 0) -1f else ms.toFloat() / state.durationMs
             Lamina(
                 momento = { momento },
+                quadro = { quadro },
                 marcaA = fracao(if (inicioDoTrecho >= 0) inicioDoTrecho else playback.loopA),
                 marcaB = fracao(playback.loopB),
                 onSegurar = {
@@ -334,13 +334,13 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Arma("Anterior", { player.seekToPrevious() }) {
+                ArmaDeEstocada("Anterior", -1f, { player.seekToPrevious() }) {
                     Espada(state.playing, Modifier.size(90.dp, 48.dp).graphicsLayer { scaleX = -1f })
                 }
-                Arma(if (state.playing) "Pausar" else "Tocar", { player.togglePlayback() }) {
-                    Escudo(state.playing, Modifier.size(60.dp, 72.dp))
+                EscudoQueGira(state.playing) { player.togglePlayback() }
+                ArmaDeEstocada("Próxima", 1f, { player.seekToNext() }) {
+                    Espada(state.playing, Modifier.size(90.dp, 48.dp))
                 }
-                Arma("Próxima", { player.seekToNext() }) { Espada(state.playing, Modifier.size(90.dp, 48.dp)) }
             }
 
             Row(
@@ -446,98 +446,77 @@ private fun BotaoDeCanto(icone: List<String>, descricao: String, onClick: () -> 
     }
 }
 
+/** Espada que recua e dá a estocada para o seu lado, soltando faíscas. */
 @Composable
-private fun Arma(descricao: String, onClick: () -> Unit, desenho: @Composable () -> Unit) {
+private fun ArmaDeEstocada(descricao: String, lado: Float, onClick: () -> Unit, desenho: @Composable () -> Unit) {
+    val (golpe, golpear) = rememberGesto(420)
     Box(
-        Modifier.size(96.dp, 74.dp).pressable(onClick, label = descricao, pressedScale = 0.86f, haptic = true),
+        Modifier
+            .size(96.dp, 74.dp)
+            .faiscas({ golpe.value }, if (lado > 0) 0.94f else 0.06f)
+            .pressable(
+                {
+                    golpear()
+                    onClick()
+                },
+                label = descricao,
+                pressedScale = 0.92f,
+                haptic = true,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        desenho()
+        Box(
+            Modifier.graphicsLayer {
+                val t = golpe.value
+                translationX = lado * quadros(t, 0f to 0f, 0.25f to -7f, 0.55f to 14f, 1f to 0f).dp.toPx()
+                rotationZ = lado * quadros(t, 0f to 0f, 0.25f to 5f, 0.55f to -4f, 1f to 0f)
+            },
+        ) {
+            desenho()
+        }
     }
 }
 
-/** A barra de progresso: uma lâmina que se enche de sangue do cabo até a ponta. */
+/** O escudo vira de lado para trocar o sinal, também quando a pausa vem de fora (fone, notificação). */
 @Composable
-private fun Lamina(
-    momento: () -> Float,
-    marcaA: Float,
-    marcaB: Float,
-    onSegurar: () -> Unit,
-    onPosicao: (Float) -> Unit,
-) {
-    val posicionar by rememberUpdatedState(onPosicao)
-    val segurar by rememberUpdatedState(onSegurar)
-    val haptics = LocalHapticFeedback.current
-    var puxando by remember { mutableStateOf<Float?>(null) }
-    Canvas(
+private fun EscudoQueGira(tocando: Boolean, onClick: () -> Unit) {
+    val parado = LocalMotionReduced.current
+    var mostrado by remember { mutableStateOf(tocando) }
+    val giro = remember { Animatable(0f) }
+    val (golpe, golpear) = rememberGesto(560)
+    LaunchedEffect(tocando) {
+        if (mostrado != tocando && !parado) {
+            giro.animateTo(1f, tween(170))
+            mostrado = tocando
+            giro.animateTo(0f, tween(210))
+        } else {
+            mostrado = tocando
+            giro.snapTo(0f)
+        }
+    }
+    Box(
         Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .semantics { contentDescription = "Posição da música" }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    fun fracao(x: Float) = ((x / size.width * 110f - 14f) / 95f).coerceIn(0f, 0.995f)
-                    val toque = awaitFirstDown()
-                    toque.consume()
-                    // Parado sobre a lâmina por um instante marca o trecho; qualquer outro gesto muda a posição.
-                    val folga = viewConfiguration.touchSlop
-                    val segurou = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        var moveu = false
-                        while (!moveu) {
-                            val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id }
-                            if (mudanca == null || !mudanca.pressed) break
-                            moveu = abs(mudanca.position.x - toque.position.x) > folga
-                        }
-                        true
-                    } == null
-                    if (segurou) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        segurar()
-                        while (true) {
-                            val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
-                            mudanca.consume()
-                            if (!mudanca.pressed) break
-                        }
-                        return@awaitEachGesture
-                    }
-                    var valor = fracao(currentEvent.changes.firstOrNull { it.id == toque.id }?.position?.x ?: toque.position.x)
-                    puxando = valor
-                    while (currentEvent.changes.any { it.id == toque.id && it.pressed }) {
-                        val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
-                        mudanca.consume()
-                        valor = fracao(mudanca.position.x)
-                        puxando = valor
-                    }
-                    posicionar(valor)
-                    puxando = null
-                }
-            },
+            .size(96.dp, 74.dp)
+            .faiscas({ golpe.value }, 0.5f)
+            .pressable(
+                {
+                    golpear()
+                    onClick()
+                },
+                label = if (tocando) "Pausar" else "Tocar",
+                pressedScale = 0.86f,
+                haptic = true,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        val lado = size.width / 110f
-        val sobra = (size.height - 11 * lado) / 2f
-        fun peca(cor: Long, x: Int, y: Int, w: Int, h: Int) {
-            if (w > 0) drawRect(Color(cor), Offset(x * lado, sobra + y * lado), Size(w * lado, h * lado))
-        }
-        peca(0xFFC9A24E, 0, 3, 3, 5)
-        peca(0xFF5A3A22, 3, 4, 8, 3)
-        peca(0xFF7A5230, 4, 4, 1, 3)
-        peca(0xFF7A5230, 7, 4, 1, 3)
-        peca(0xFFC9A24E, 11, 0, 3, 11)
-        peca(0xFFF0D58A, 12, 1, 1, 9)
-        peca(0xFF565D69, 14, 3, 89, 5)
-        peca(0xFF98A1AE, 14, 4, 89, 2)
-        peca(0xFF565D69, 103, 4, 3, 3)
-        peca(0xFF98A1AE, 106, 5, 3, 1)
-        val n = ((puxando ?: momento()).coerceIn(0f, 1f) * 95).toInt()
-        peca(0xFF5E0C0F, 14, 3, min(n, 89), 5)
-        peca(0xFFB32A26, 14, 4, min(n, 89), 2)
-        peca(0xFFB32A26, 103, 4, min(n - 89, 6), 3)
-        listOf(marcaA, marcaB).filter { it >= 0f }.forEach {
-            peca(0xFF8FD0FF, 14 + (it.coerceAtMost(1f) * 95).toInt().coerceAtMost(94), 0, 1, 11)
-        }
-        val ponta = min(14 + n, 108)
-        peca(0xFFF6C453, ponta, 2, 1, 7)
-        peca(0xFFFFF0C0, ponta, 4, 1, 3)
+        Escudo(
+            mostrado,
+            Modifier.size(60.dp, 72.dp).graphicsLayer {
+                rotationY = 90f * giro.value
+                scaleX = 1f - 0.14f * giro.value
+                scaleY = 1f - 0.14f * giro.value
+            },
+        )
     }
 }
 
@@ -545,12 +524,22 @@ private fun Lamina(
 private fun Tempos(momento: () -> Float, duracao: Long) {
     // Recompõe só quando o segundo muda, não a cada quadro.
     val passado by remember(duracao) { derivedStateOf { (momento() * duracao).toLong() / 1000 } }
-    val eclipse by remember { derivedStateOf { momento() > 0.9f } }
+    val eclipse by remember { derivedStateOf { momento() >= 0.9f } }
+    // Em degraus, para não recompor a cada quadro.
+    val aviso by remember { derivedStateOf { ((momento() - 0.8f) / 0.03f * 10).toInt().coerceIn(0, 10) / 10f } }
     val estilo = TextStyle(fontFamily = Texto, fontSize = 14.sp, color = Grimorio.Cinza, fontFeatureSettings = "tnum")
-    Row(Modifier.fillMaxWidth()) {
-        Text(formatTime(passado * 1000), Modifier.weight(1f), style = estilo)
+    Box(Modifier.fillMaxWidth()) {
+        Text(formatTime(passado * 1000), Modifier.align(Alignment.CenterStart), style = estilo)
+        if (aviso > 0f) {
+            Text(
+                if (eclipse) "✦ eclipse ✦" else "o eclipse se aproxima",
+                Modifier.align(Alignment.Center).graphicsLayer { alpha = aviso },
+                style = estilo.copy(fontStyle = FontStyle.Italic, color = Color(0xFFF0A060)),
+            )
+        }
         Text(
-            if (eclipse) "eclipse" else "-" + formatTime((duracao - passado * 1000).coerceAtLeast(0)),
+            "-" + formatTime((duracao - passado * 1000).coerceAtLeast(0)),
+            Modifier.align(Alignment.CenterEnd),
             style = estilo,
         )
     }
@@ -580,20 +569,36 @@ private val Apagado = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturat
 @Composable
 private fun Casa(rotulo: String, linhas: List<String>, ativa: Boolean, onClick: () -> Unit) {
     val item = remember(linhas) { pixels(linhas, CORES_DOS_ITENS) }
+    val (pulo, pular) = rememberGesto(420)
+    val moldura by animateColorAsState(if (ativa) Grimorio.OuroClaro else Color(0xFF8A6A2A), tween(250), label = "casa")
     Column(
-        Modifier.width(62.dp).pressable(onClick, label = rotulo, pressedScale = 0.86f, haptic = true),
+        Modifier.width(62.dp).pressable(
+            {
+                pular()
+                onClick()
+            },
+            label = rotulo,
+            pressedScale = 0.86f,
+            haptic = true,
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
                 .size(52.dp, 50.dp)
                 .background(Color(0xFF19161C))
-                .border(2.dp, if (ativa) Grimorio.OuroClaro else Color(0xFF8A6A2A))
+                .border(2.dp, moldura)
                 .padding(2.dp)
                 .border(2.dp, Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(34.dp, (34f * item.height / item.width).dp)) {
+            Canvas(
+                Modifier.size(34.dp, (34f * item.height / item.width).dp).graphicsLayer {
+                    val t = pulo.value
+                    translationY = quadros(t, 0f to 0f, 0.35f to -8f, 0.7f to 1f, 1f to 0f).dp.toPx()
+                    rotationZ = quadros(t, 0f to 0f, 0.35f to -10f, 0.7f to 6f, 1f to 0f)
+                },
+            ) {
                 drawImage(
                     item,
                     dstSize = IntSize(size.width.toInt(), size.height.toInt()),

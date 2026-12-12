@@ -192,9 +192,10 @@ internal class Paisagem {
         val sx = 20 + 38 * chegada
         val sy = 156 - 82 * chegada
         val raio = 15f
-        val encontro = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
-        val lx = sx + 46 * (1 - encontro)
-        val ly = sy - 20 * (1 - encontro)
+        // A lua sai de trás da moldura e desacelera até o sol.
+        val falta = 1 - ((p - 0.62f) / 0.38f).coerceIn(0f, 1f)
+        val lx = sx + 70 * falta * falta
+        val ly = sy - 30 * falta * falta
         val total = ((p - 0.9f) / 0.1f).coerceIn(0f, 1f)
         val corteDoCastelo = if (total > 0.5f) rgb(190, 50, 40) else sol
         val nevoa = mistura(baixo, rgb(190, 180, 190), 0.35f)
@@ -221,7 +222,7 @@ internal class Paisagem {
                                 c = if (dl < raio + 2) rgb(255, 235, 190) else rgb(226, 96, 58)
                             }
                         }
-                        if (p > 0.68f && dl <= raio) {
+                        if (p > 0.62f && dl <= raio) {
                             c = if (dl > raio - 1 && total > 0.2f) rgb(255, 208, 140) else rgb(7, 4, 8)
                         }
                     }

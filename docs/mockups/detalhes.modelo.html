@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalhes do player</title>
+<style>
+/*FONTES*/
+:root{--ouro:#b9954a;--claro:#f2d58a;--osso:#e2d8c0;--cinza:#9a9183;--noite:#121015}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Texto,serif;padding:14px 12px 32px}
+h1{font:700 22px Titulo,serif;margin:0;color:#e2bd68;text-align:center}
+.palco{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start;margin-top:12px}
+.painel{width:330px;display:flex;flex-direction:column;gap:14px}
+.painel h2{font:600 14px Titulo,serif;margin:0 0 6px;color:#e2bd68}
+.painel p{margin:6px 0 0;color:#b9a98a;font-size:15px}
+.escolhas{display:flex;flex-wrap:wrap;gap:6px}
+button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.escolhas button{border:1px solid #6d5a32;padding:6px 12px;font:600 12px Titulo,serif;min-height:40px}
+.escolhas button.on{background:#7d1c18;border-color:var(--claro);color:var(--claro)}
+input[type=range]{width:100%;accent-color:#b32a26}
+.tela{width:360px;height:760px;position:relative;overflow:hidden;background:var(--noite);border:1px solid #4a3b28;user-select:none}
+.status{display:flex;justify-content:space-between;padding:6px 16px;font:12px sans-serif;color:#cfc4b0;height:30px;position:relative;z-index:4}
+canvas{image-rendering:pixelated;display:block}
+.cena{position:absolute;left:0;right:0;top:0;height:450px;background:#1d1a21;overflow:hidden}
+.cena>canvas{position:absolute;left:0;bottom:0;width:360px;height:515px}
+.cantos{position:absolute;left:10px;right:10px;top:32px;display:flex;justify-content:space-between;z-index:4}
+.canto{width:44px;height:44px;background:#121015d9;border:1px solid var(--ouro);outline:2px solid #000;display:flex;align-items:center;justify-content:center}
+.canto canvas{width:22px;height:22px}
+.baixo{position:absolute;left:16px;right:16px;top:454px;bottom:8px;display:flex;flex-direction:column}
+.titulo{display:flex;align-items:center;text-align:center;height:68px}
+.titulo .meio{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.caixa-nome{height:44px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.caixa-nome h3{margin:0;width:100%;font:600 21px/1.25 Titulo,serif;color:var(--osso)}
+.titulo p{margin:0;font:italic 16px Texto,serif;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desliza{-webkit-mask:linear-gradient(90deg,#0000,#000 18px,#000 calc(100% - 18px),#0000);mask:linear-gradient(90deg,#0000,#000 18px,#000 calc(100% - 18px),#0000)}
+.desliza h3{white-space:nowrap;width:max-content;padding:0 18px}
+.ic{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none}
+.ic canvas{width:24px;height:24px}
+.barra{width:328px;height:42px;margin-top:4px;cursor:pointer;touch-action:none}
+.tempos{display:flex;justify-content:space-between;font:14px Texto,serif;color:var(--cinza);font-variant-numeric:tabular-nums;position:relative;height:20px}
+.aviso{position:absolute;left:0;right:0;text-align:center;font:italic 14px Texto,serif;color:#f0a060;opacity:0;text-shadow:0 0 8px #b32a2688;pointer-events:none}
+.armas{display:flex;justify-content:space-evenly;align-items:center;height:80px}
+.armas button{width:96px;height:74px;display:flex;align-items:center;justify-content:center;position:relative}
+.armas .esp{width:90px;height:48px}.armas .esc{width:60px;height:72px}
+.faisca{position:absolute;width:4px;height:4px;background:#ffd27a;pointer-events:none}
+.inventario{margin-top:auto;display:flex;justify-content:space-between;padding:8px 8px 6px;border:2px solid #000;box-shadow:0 0 0 1px #8a6a2a;
+  background:repeating-linear-gradient(90deg,#0000 0 63px,#1008 63px 65px),repeating-linear-gradient(#3a2314 0 7px,#321d10 7px 9px,#41281a 9px 15px,#2a180d 15px 17px)}
+.casa{width:58px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.casa span{width:48px;height:46px;display:flex;align-items:center;justify-content:center;background:#140f0d;border:2px solid #8a6a2a;box-shadow:inset 0 0 0 2px #000;transition:border-color .25s,box-shadow .25s}
+.casa canvas{width:32px;opacity:.6;transition:opacity .25s}
+.casa small{font:600 10px Titulo,serif;color:#e8dcc0;text-shadow:0 1px 0 #000;transition:color .25s}
+.casa.on span{border-color:var(--claro);box-shadow:inset 0 0 0 2px #000,0 0 9px #f2d58a66}
+.casa.on canvas{opacity:1}
+.casa.on small{color:var(--claro)}
+</style>
+</head>
+<body>
+<h1>Detalhes do player — amostra</h1>
+<div class="palco">
+  <div class="tela">
+    <div class="cena"><canvas id="scene" width="130" height="186"></canvas></div>
+    <div class="status"><span>9:41</span><span>▮▮▮ 82%</span></div>
+    <div class="cantos"><span class="canto"><canvas data-i="baixo"></canvas></span><span class="canto"><canvas data-i="eq"></canvas></span></div>
+    <div class="baixo">
+      <div class="titulo"><span class="ic"></span>
+        <div class="meio"><div class="caixa-nome" id="caixaNome"><h3 id="nome"></h3></div><p id="artista">Os Vizinhos</p></div>
+        <button class="ic" id="coracao" aria-label="Favoritar"><canvas data-i="coracao"></canvas></button></div>
+      <canvas class="barra" id="barra" width="328" height="42" aria-label="Posição da música"></canvas>
+      <div class="tempos"><span id="passado"></span><span class="aviso" id="aviso"></span><span id="falta"></span></div>
+      <div class="armas">
+        <button data-lado="-1" aria-label="Anterior"><canvas class="esp" width="60" height="32" style="transform:scaleX(-1)"></canvas></button>
+        <button id="toca" aria-label="Tocar ou pausar"><canvas class="esc" width="40" height="48"></canvas></button>
+        <button data-lado="1" aria-label="Próxima"><canvas class="esp" width="60" height="32"></canvas></button>
+      </div>
+      <div class="inventario" id="inventario"></div>
+    </div>
+  </div>
+
+  <div class="painel">
+    <div><h2>1. Título longo</h2>
+      <div class="escolhas" data-grupo="tamanho"><button data-v="0">Curto</button><button data-v="1" class="on">Longo</button><button data-v="2">Enorme</button></div>
+      <div class="escolhas" data-grupo="modo" style="margin-top:6px"><button data-v="linhas" class="on">A · Duas linhas</button><button data-v="desliza">B · Desliza</button></div>
+      <p>A: a letra diminui um pouco e usa duas linhas; só desliza se nem assim couber. B: sempre uma linha, deslizando, com as pontas esmaecidas.</p></div>
+    <div><h2>2. Controles</h2><p>Toque nas espadas, no escudo, no coração e nas casas do inventário. A espada dá a estocada, o escudo afunda e gira para trocar o sinal, o item dá um pulinho.</p></div>
+    <div><h2>3. Barra de progresso</h2>
+      <div class="escolhas" data-grupo="barra"><button data-v="espada" class="on">A · Espada forjada</button><button data-v="ferro">B · Ferro e ouro</button></div>
+      <p>Dá para arrastar nas duas.</p></div>
+    <div><h2>4. Eclipse chegando</h2>
+      <input type="range" id="pos" min="0" max="1000" value="740" aria-label="Momento da música">
+      <div class="escolhas"><button id="ver">Ver o eclipse chegar</button></div>
+      <p>A lua agora entra por trás da moldura e vai desacelerando até o sol. Um pequeno eclipse marca na barra onde ele acontece. Perto dele, a marca pulsa e aparece um aviso entre os tempos.</p></div>
+  </div>
+</div>
+
+<script>
+let tocando=true,quadro=0,p=.74,playing=true,rewind=null;
+const $=id=>document.getElementById(id),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k;
+function rng(s){return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+const calmo=false; // a amostra sempre anima; no app, “reduzir movimento” continua valendo
+
+const Armas=(()=>{/*ARMAS*/return{espada:montarEspada,escudo:montarEscudo,brasa}})();
+const paisagem=(()=>{/*PAISAGEM*/return scene})();
+
+const ICONES={
+  baixo:['...........','...........','XX.......XX','XXX.....XXX','.XXX...XXX.','..XXX.XXX..','...XXXXX...','....XXX....','.....X.....'],
+  eq:['.XX....XX..','.XX....XX..','XXXX...XX..','XXXX...XX..','.XX....XX..','.XX...XXXX.','.XX...XXXX.','.XX....XX..','.XX....XX..'],
+  coracao:['.XXX...XXX.','XXXXX.XXXXX','XXXXXXXXXXX','XXXXXXXXXXX','.XXXXXXXXX.','..XXXXXXX..','...XXXXX...','....XXX....','.....X.....'],
+};
+function icone(cv,nome,cor){cv.width=11;cv.height=11;const c=cv.getContext('2d'),l=ICONES[nome],y0=(11-l.length)>>1;c.fillStyle=cor;l.forEach((s,y)=>[...s].forEach((ch,x)=>{if(ch!=='.')c.fillRect(x,y+y0,1,1)}))}
+document.querySelectorAll('canvas[data-i]').forEach(cv=>icone(cv,cv.dataset.i,cv.dataset.i==='coracao'?'#9a9183':'#e2d8c0'));
+
+/* ── 1. Título ── */
+const titulos=['Vigília na torre','A balada do cavaleiro que voltou sem o estandarte','Sinfonia número nove em ré menor, opus 125: quarto movimento, Ode à alegria (ao vivo, remasterizada)'];
+let tamanho=1,modo='linhas',anim=null;
+function titulo(){
+  const caixa=$('caixaNome'),h=$('nome');
+  if(anim){anim.cancel();anim=null}
+  caixa.className='caixa-nome';h.style.cssText='';h.textContent=titulos[tamanho];
+  const deslizar=()=>{caixa.classList.add('desliza');h.style.cssText='';const sobra=h.scrollWidth-caixa.clientWidth;
+    if(sobra<=0){h.style.margin='0 auto';return}
+    if(calmo){h.style.cssText='white-space:normal;width:100%;font-size:17px';return}
+    h.style.alignSelf='center';caixa.style.justifyContent='flex-start';
+    anim=h.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:.15},{transform:`translateX(${-sobra}px)`,offset:.85},{transform:`translateX(${-sobra}px)`,offset:1}],{duration:4000+sobra*30,iterations:Infinity})};
+  caixa.style.justifyContent='center';
+  if(modo==='desliza')return deslizar();
+  h.style.whiteSpace='nowrap';
+  if(h.scrollWidth<=caixa.clientWidth){return}
+  for(const corpo of [17,15]){h.style.cssText=`font-size:${corpo}px;line-height:21px;text-wrap:balance`;if(h.offsetHeight<=44)return}
+  deslizar();
+}
+
+/* ── 3 e 4. Barra e eclipse ── */
+let estilo='espada';
+const bc=$('barra').getContext('2d'),X0=42,L=276; // começo e largura da parte que enche
+function ret(cor,x,y,w,h){if(w>0){bc.fillStyle=cor;bc.fillRect(x,y,w,h)}}
+function losango(cx,cy,r,cor){for(let dy=-r;dy<=r;dy+=3){const w=r-Math.abs(dy);ret(cor,cx-w,cy+dy,w*2+3,3)}}
+function espada(n,t){
+  // pomo com rubi
+  [[6,18,6],[3,21,12],[0,24,18],[3,33,12],[6,36,6]].forEach(([x,y,w],i)=>ret(i<2?'#f0cf7a':i===2?'#c9a24e':'#7d5f2a',x,y,w,i===2?9:3));
+  ret('#b32a26',6,27,6,6);ret('#ff8a70',6,27,3,3);
+  // cabo de couro
+  ret('#140c08',18,21,18,18);for(let x=18;x<36;x++)for(let y=24;y<36;y+=3)ret(((x+y)/3|0)%3<2?'#8a6238':'#4a2f1c',x,y,1,3);
+  // guarda curvada
+  ret('#c9a24e',36,15,9,30);ret('#f0cf7a',36,15,3,30);ret('#7d5f2a',42,15,3,30);
+  ret('#c9a24e',42,12,9,3);ret('#f0cf7a',48,9,6,3);ret('#c9a24e',42,45,9,3);ret('#7d5f2a',48,48,6,3);ret('#b32a26',39,27,3,6);
+  // lâmina
+  ret('#140c08',45,18,L-6,24);ret('#dfe4ea',45,21,L-6,3);ret('#98a1ae',45,24,L-6,6);ret('#8e96a3',45,30,L-6,3);ret('#565d69',45,33,L-6,3);
+  ret('#140c08',X0+L-3,18,9,6);ret('#140c08',X0+L-3,36,9,6);ret('#98a1ae',X0+L-3,24,6,12);ret('#dfe4ea',X0+L+3,27,3,6);
+  // sulco com runas
+  ret('#565d69',45,27,L-36,6);for(let x=60;x<X0+L-40;x+=24){ret('#d9b45c',x,27,3,6);ret('#d9b45c',x+3,30,3,3);ret('#d9b45c',x+6,27,3,3)}
+  // sangue que sobe pela lâmina
+  const w=Math.min(n,L-3)-3;
+  ret('#5e0c0f',45,24,w,12);ret('#b32a26',45,27,w,6);
+  for(let x=51;x<45+w;x+=24)ret('#e05a3a',x+((t*12|0)%3)*3,27,3,3);
+}
+function ferro(n,t){
+  ret('#140c08',36,18,L+12,24);ret('#4a4752',39,21,L+6,18);ret('#26232c',42,24,L,12);ret('#6d6975',39,21,L+6,3);
+  const w=n;ret('#8a3a16',X0,24,w,12);ret('#d9922e',X0,27,w,6);
+  for(let x=X0;x<X0+w;x+=3){const b=Math.sin(x*.21-t*4)+Math.sin(x*.07-t*2);if(b>.9)ret('#ffe2a0',x,27,3,3)}
+  for(let x=X0+24;x<X0+L-6;x+=42){ret('#c9a24e',x,21,6,3);ret('#c9a24e',x,36,6,3);ret('#fff0c8',x,21,3,3)}
+  // ponteiras de ouro
+  [[24,1],[X0+L+24,-1]].forEach(([cx,d])=>{losango(cx,30,12,'#c9a24e');losango(cx,30,6,'#7d1c18');ret('#fff0c8',cx-3,24,3,3);
+    ret('#f0cf7a',cx-d*18,27,6,6);ret('#7d5f2a',cx+d*12,15,6,9);ret('#7d5f2a',cx+d*12,36,6,9);ret('#c9a24e',cx+d*9,12,6,6);ret('#c9a24e',cx+d*9,42-6,6,6)});
+}
+function marcaDoEclipse(t){
+  const cx=X0+Math.round(L*.9),cy=7,perto=clamp((p-.8)/.1),total=p>=.9;
+  const pulso=calmo?.5:.5+.5*Math.sin(t*(total?2:5));
+  if(perto>0){const R=7+4*pulso*perto;for(let y=-12;y<=6;y++)for(let x=-12;x<=12;x++){const d=Math.hypot(x,y);if(d>5&&d<R&&((x+y)&1))ret(total?'#e2603a':'#b32a26',cx+x,cy+y,1,1)}}
+  for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){if(Math.hypot(x,y)>5.3)continue;
+    const lua=Math.hypot(x-(total?0:6-6*perto),y)<=4.4;
+    ret(lua?'#0a0608':(perto>0?'#ffd27a':'#c9a24e'),cx+x,cy+y,1,1)}
+  ret('#c9a24e88',cx,13,1,4);
+}
+function desenharBarra(t){
+  bc.clearRect(0,0,328,42);
+  const n=Math.round(clamp(p)*L/3)*3;
+  (estilo==='espada'?espada:ferro)(n,t);
+  const x=X0+n;
+  if(estilo==='espada'){ret('#f6c453',x-3,15,6,30);ret('#fff0c0',x-3,24,6,12);ret('#f6c45366',x-6,21,3,18);ret('#f6c45366',x+3,21,3,18)}
+  else{losango(x,30,12,'#140c08');losango(x,30,9,'#f0cf7a');losango(x,30,6,'#b32a26');ret('#ffb0a0',x-3,27,3,3)}
+  marcaDoEclipse(t);
+}
+const mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+function textos(){
+  const seg=Math.round(p*232);$('passado').textContent=mmss(seg);$('falta').textContent='-'+mmss(232-seg);
+  const a=$('aviso');
+  a.textContent=p>=.9?'✦ eclipse ✦':'o eclipse se aproxima';
+  a.style.opacity=clamp((p-.8)/.03);
+}
+function ir(v){p=clamp(v,0,.999);$('pos').value=Math.round(p*1000);textos()}
+let puxando=false;
+const toque=e=>{const r=$('barra').getBoundingClientRect();ir(((e.clientX-r.left)*328/r.width-X0)/L)};
+$('barra').onpointerdown=e=>{puxando=true;$('barra').setPointerCapture(e.pointerId);toque(e)};
+$('barra').onpointermove=e=>puxando&&toque(e);
+$('barra').onpointerup=()=>puxando=false;
+$('pos').oninput=e=>ir(e.target.value/1000);
+let chegando=false;
+$('ver').onclick=()=>{ir(.6);chegando=true};
+
+/* ── 2. Controles ── */
+const anima=(el,q,d)=>{if(!calmo)el.animate(q,{duration:d,easing:'cubic-bezier(.3,1.4,.5,1)'})};
+function faiscas(b,x){if(calmo)return;for(let i=0;i<7;i++){const f=document.createElement('i');f.className='faisca';f.style.left=x+'px';f.style.top='34px';b.appendChild(f);
+  const a=Math.random()*6.28,d=14+Math.random()*22;f.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+10}px)`,opacity:0}],{duration:420,easing:'ease-out'}).onfinish=()=>f.remove()}}
+document.querySelectorAll('[data-lado]').forEach(b=>b.onclick=()=>{
+  const d=+b.dataset.lado,cv=b.querySelector('canvas'),esp=d<0?' scaleX(-1)':'';
+  if(!calmo)cv.animate([{transform:'translateX(0) rotate(0deg)'+esp},{transform:`translateX(${-d*7}px) rotate(${d*5}deg)`+esp,offset:.25},{transform:`translateX(${d*14}px) rotate(${-d*4}deg)`+esp,offset:.55},{transform:'translateX(0) rotate(0deg)'+esp}],{duration:420,easing:'ease-out'});
+  setTimeout(()=>faiscas(b,d>0?88:6),200);ir(0);chegando=false;tamanho=(tamanho+d+3)%3;marcar('tamanho',tamanho);titulo()});
+$('toca').onclick=()=>{
+  const cv=$('toca').querySelector('canvas');
+  anima(cv,[{transform:'scale(1) rotateY(0deg)'},{transform:'scale(.86) rotateY(90deg)',offset:.45},{transform:'scale(1) rotateY(0deg)'}],380);
+  setTimeout(()=>{tocando=!tocando;playing=tocando;armas();faiscas($('toca'),46)},calmo?0:170)};
+let favorita=false;
+$('coracao').onclick=()=>{favorita=!favorita;const cv=$('coracao').querySelector('canvas');icone(cv,'coracao',favorita?'#c23a34':'#9a9183');
+  anima(cv,[{transform:'scale(1)'},{transform:'scale(1.45)',offset:.3},{transform:'scale(.9)',offset:.55},{transform:'scale(1.15)',offset:.75},{transform:'scale(1)'}],520);if(favorita)faiscas($('coracao'),20)};
+
+const itens={Acaso:['..............','....WWWWWWWW..','...WWWWWWWWDW.','..WWWWWWWWDDW.','..KKKKKKKKDDW.','..KWKWWWWKDDW.','..KWWWWWWKDDW.','..KWWWKWWKDDW.','..KWWWWWWKDD..','..KWWWWKWKD...','..KKKKKKKK....'],
+  Repetir:['..............','.....GGGG.....','...GGggggGG...','..Gg......gG..','..Gg......gGG.','.Gg........RGG','.Gg.......GGG.','.Gg........G..','..Gg......gG..','..Gg......gG..','...GGggggGG...','.....GGGG.....'],
+  Versos:['..PPPPPPPPP...','.PKPPPPPPPPPP..','.PK.PPPPPPPP..','....PKKKKKPP..','....PPPPPPPP..','....PKKKKPPP..','....PPPPPPPP..','....PKKKKKPP..','....PPPPPPPPK.','...PPPPPPPPPK.','....KKKKKKKK..'],
+  Repouso:['...YYYYYYYY...','....WYYYYW....','....WYYYYW....','.....WYYW.....','......WW......','......YW......','.....W.YW.....','....W..Y.W....','....W.YY.W....','....WYYYYW....','...YYYYYYYY...'],
+  Fila:['..............','...RRRRRRRR...','..RYRRRRRRRP..','...RRRRRRRR...','..GGGGGGGGG...','.GYGGGGGGGGP..','..GGGGGGGGG...','....BBBBBBBBB.','...BYBBBBBBBP.','....BBBBBBBBB.']};
+const CI={W:'#eee5cf',D:'#8d8576',K:'#241a14',G:'#d9b45c',g:'#8a6a2a',R:'#b32a26',P:'#e4d0a0',Y:'#f0c96a',B:'#3a5a9a'};
+Object.entries(itens).forEach(([nome,l],n)=>{const b=document.createElement('button');b.className='casa'+(n===1?' on':'');b.innerHTML=`<span><canvas></canvas></span><small>${nome}</small>`;$('inventario').appendChild(b);
+  const cv=b.querySelector('canvas');cv.width=14;cv.height=l.length;const c=cv.getContext('2d');l.forEach((s,y)=>[...s].forEach((ch,x)=>{if(CI[ch]){c.fillStyle=CI[ch];c.fillRect(x,y,1,1)}}));
+  b.onclick=()=>{b.classList.toggle('on');anima(cv,[{transform:'translateY(0) rotate(0)'},{transform:'translateY(-8px) rotate(-10deg)',offset:.35},{transform:'translateY(1px) rotate(6deg)',offset:.7},{transform:'translateY(0) rotate(0)'}],420)}});
+
+function armas(){
+  document.querySelectorAll('canvas.esp').forEach(cv=>Armas.espada(true).mostrar(cv.getContext('2d')));
+  document.querySelectorAll('canvas.esc').forEach(cv=>Armas.escudo(true).mostrar(cv.getContext('2d'),false,Armas.brasa(19.5,22,30)));
+}
+function marcar(grupo,v){document.querySelectorAll(`[data-grupo=${grupo}] button`).forEach(b=>b.classList.toggle('on',b.dataset.v==v))}
+document.querySelectorAll('[data-grupo] button').forEach(b=>b.onclick=()=>{
+  const g=b.parentNode.dataset.grupo,v=b.dataset.v;marcar(g,v);
+  if(g==='barra')estilo=v;else{if(g==='tamanho')tamanho=+v;else modo=v;titulo()}});
+
+armas();textos();
+setInterval(()=>{if(tocando){quadro++;armas()}},110);
+let antes=0;
+function laco(t){if(chegando){ir(p+Math.min(t-antes,50)/1000*.022);if(p>=.97)chegando=false}antes=t;paisagem(t);desenharBarra(t/1000);requestAnimationFrame(laco)}
+requestAnimationFrame(laco);
+document.fonts.load('600 21px Titulo').then(titulo);
+</script>
+</body>
+</html>

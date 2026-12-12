@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimório refinado</title>
+<style>
+/*FONTES*/
+:root{--tinta:#2a190e;--fraca:#2a190eb3;--rubrica:#7d1c18;--ouro:#b9954a;--claro:#f2d58a;--osso:#e2d8c0;--cinza:#9a9183;--noite:#121015}
+*{box-sizing:border-box}
+body{margin:0;background:#1a1512;color:#f3e6c4;font:16px/1.45 Texto,serif;padding:18px 12px 40px}
+header{max-width:760px;margin:0 auto 18px}
+h1{font:700 24px Titulo,serif;margin:0 0 4px;color:#e2bd68}
+header p{margin:0;color:#b9a98a}
+.telas{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+figure{margin:0;width:360px}
+figcaption{font:600 15px Titulo,serif;color:#e2bd68;text-align:center;margin-bottom:8px}
+.tela{width:360px;height:760px;position:relative;overflow:hidden;background:#150d09;border:1px solid #4a3b28;user-select:none}
+.status{display:flex;justify-content:space-between;padding:6px 16px;font:12px sans-serif;color:#cfc4b0;height:30px}
+canvas{image-rendering:pixelated;display:block}
+button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+
+/* ── Página de canções ── */
+.fitas{position:absolute;left:26px;right:18px;top:38px;display:flex;gap:4px;height:100px;z-index:2}
+.fita{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center}
+.fita canvas{width:56px}
+.fita span{position:absolute;left:0;right:0;text-align:center;font:600 10px Titulo,serif;text-shadow:0 1px 0 #000}
+.couro{position:absolute;left:0;top:78px;bottom:86px;width:18px;background:linear-gradient(90deg,#1c100a 30%,#3a2113 30%)}
+.couro::after{content:"";position:absolute;left:9px;top:12px;bottom:14px;width:3px;background:repeating-linear-gradient(#c9a86a 0 10px,transparent 10px 28px)}
+.bordas{position:absolute;right:3px;top:94px;bottom:94px;width:11px;background:repeating-linear-gradient(90deg,#cbb489 0 2px,#8a7350 2px 3px)}
+.folha{position:absolute;left:18px;right:14px;top:86px;bottom:86px;color:var(--tinta)}
+.folha>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.conteudo{position:relative;padding:54px 14px 0 12px;height:100%}
+.topo{display:flex;align-items:center;height:40px}
+.topo h2{flex:1;margin:0;text-align:center;font:700 24px Titulo,serif;letter-spacing:.04em;color:var(--rubrica)}
+.ic{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.ic canvas{width:22px;height:22px}
+.filete{display:flex;align-items:center;gap:8px;margin:2px 34px 10px}
+.filete::before,.filete::after{content:"";flex:1;height:3px;border-top:1px solid #2a190e66;border-bottom:1px solid #2a190e33}
+.filete i{width:7px;height:7px;background:var(--rubrica);transform:rotate(45deg);box-shadow:0 0 0 1px var(--ouro)}
+.acoes{display:flex;justify-content:center;gap:10px;margin-bottom:6px}
+.acao{height:30px;padding:0 14px;border:1px solid #7d1c1899;outline:1px solid #7d1c1833;outline-offset:2px;font:600 11px Titulo,serif;letter-spacing:.06em;color:var(--rubrica);display:flex;align-items:center}
+.linha{display:grid;grid-template-columns:34px 36px 1fr 36px;column-gap:8px;align-items:center;height:68px;position:relative;text-align:left;width:100%;padding-right:22px}
+.linha::after{content:"";position:absolute;left:86px;right:22px;bottom:0;border-bottom:1px dotted #2a190e55}
+.linha.atual{background:linear-gradient(90deg,transparent,#7d1c1822 18%,#7d1c1814 80%,transparent)}
+.num{font:600 11px Titulo,serif;color:var(--fraca);text-align:right;white-space:nowrap}
+.capitular{width:32px;height:38px;justify-self:end;display:flex;align-items:center;justify-content:center;background:var(--rubrica);box-shadow:inset 0 0 0 2px #b08a3a,inset 0 0 0 4px var(--rubrica),inset 0 0 0 5px #d9b45c;font:700 21px Titulo,serif;color:var(--claro)}
+.capa{width:36px;height:50px}
+.nome{font:700 18px/1.15 Texto,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atual .nome{color:var(--rubrica)}
+.sub{font:italic 15px/1.2 Texto,serif;color:var(--fraca)}
+.tempo{font:13px Texto,serif;color:var(--fraca);text-align:right;font-variant-numeric:tabular-nums}
+.selo{width:30px;height:30px;justify-self:end;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c4342c,#7d1410 55%,#4a0a08);box-shadow:inset 0 0 0 5px #0000,0 1px 2px #0006;position:relative}
+.selo::after{content:"";position:absolute;inset:8px;border-radius:50%;border:2px solid #4a0a08}
+.indice{position:absolute;right:9px;top:176px;display:flex;flex-direction:column;font:600 10px/21px Titulo,serif;color:var(--rubrica);text-align:center;width:14px}
+.pagina{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:600 12px Titulo,serif;color:var(--fraca)}
+.pagina::before,.pagina::after{content:"❧";margin:0 10px;font:14px Texto,serif}
+.pagina::before{display:inline-block;transform:scaleX(-1)}
+
+.barra{position:absolute;left:0;right:0;bottom:0;height:86px;display:flex;align-items:center;padding:0 8px 0 10px;background:var(--noite);border-top:1px solid var(--ouro);box-shadow:inset 0 3px 0 #000,inset 0 4px 0 #b9954a44}
+.barra .fogo{width:58px;height:61px}
+.barra .txt{flex:1;min-width:0;padding:0 10px}
+.barra b{display:block;font:600 19px/1.2 Texto,serif;color:var(--osso);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra small{display:block;font:italic 15px/1.2 Texto,serif;color:var(--cinza)}
+.prog{height:3px;margin-top:6px;background:#e2d8c022}.prog i{display:block;height:100%;width:42%;background:#8f1f22}
+.barra .esc{width:43px;height:51px}.barra .esp{width:45px;height:24px;margin-left:8px}
+
+/* ── Player ── */
+.player{background:var(--noite)}
+.cena{position:absolute;left:0;right:0;top:0;height:460px;background:#1d1a21;overflow:hidden;perspective:1100px}
+.cena>canvas{position:absolute;left:0;bottom:0;width:360px;height:515px}
+.folhando{position:absolute;inset:0;transform-origin:left center;backface-visibility:hidden;z-index:3;display:none}
+.folhando canvas{width:100%;height:100%}
+.cantos{position:absolute;left:10px;right:10px;top:32px;display:flex;justify-content:space-between;z-index:4}
+.canto{width:44px;height:44px;background:#121015d9;border:1px solid var(--ouro);outline:2px solid #000;display:flex;align-items:center;justify-content:center}
+.canto canvas{width:22px;height:22px}
+.baixo{position:absolute;left:16px;right:16px;top:466px;bottom:8px;display:flex;flex-direction:column}
+.titulo{display:flex;align-items:center;text-align:center}
+.titulo div{flex:1;min-width:0}
+.titulo h3{margin:0;font:600 21px/1.25 Titulo,serif;color:var(--osso);white-space:nowrap}
+.titulo p{margin:0;font:italic 16px Texto,serif;color:var(--cinza)}
+.lamina{width:328px;height:33px;margin-top:6px}
+.tempos{display:flex;justify-content:space-between;font:14px Texto,serif;color:var(--cinza);font-variant-numeric:tabular-nums}
+.armas{display:flex;justify-content:space-evenly;align-items:center;height:80px}
+.armas .esp{width:90px;height:48px}.armas .esc{width:60px;height:72px}
+.inventario{margin-top:auto;display:flex;justify-content:space-between;padding:8px 8px 6px;border:2px solid #000;box-shadow:0 0 0 1px #8a6a2a;
+  background:repeating-linear-gradient(90deg,#0000 0 63px,#1008 63px 65px),repeating-linear-gradient(#3a2314 0 7px,#321d10 7px 9px,#41281a 9px 15px,#2a180d 15px 17px)}
+.casa{width:58px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.casa span{width:48px;height:46px;display:flex;align-items:center;justify-content:center;background:#140f0d;border:2px solid #8a6a2a;box-shadow:inset 0 0 0 2px #000}
+.casa.on span{border-color:var(--claro)}
+.casa canvas{width:32px}
+.casa small{font:600 10px Titulo,serif;color:#e8dcc0;text-shadow:0 1px 0 #000}
+.casa.on small{color:var(--claro)}
+
+/* ── Menu da música ── */
+.veu{position:absolute;inset:0;background:#0b0705b8}
+.folheto{position:absolute;left:10px;right:10px;bottom:10px;color:var(--tinta);border:2px solid #1d0f07;box-shadow:0 0 0 2px var(--ouro),0 0 0 4px #1d0f07,0 -8px 30px #000a}
+.folheto>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.folheto>div{position:relative;padding:16px 18px 10px}
+.cab{display:flex;gap:12px;align-items:center}
+.opcao{display:flex;align-items:center;gap:14px;width:100%;height:50px;border-bottom:1px dotted #2a190e55;font:600 17px Texto,serif;text-align:left}
+.opcao:last-child{border:0}
+.opcao canvas{width:22px;height:22px}
+.opcao.perigo{color:var(--rubrica)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Grimório refinado</h1>
+  <p>Mesma identidade: livro, pergaminho, estandartes, fogueira, espadas e escudo. No player, toque numa espada para ver a página virar na troca de música.</p>
+</header>
+<div class="telas">
+
+  <figure><figcaption>Canções</figcaption>
+    <div class="tela">
+      <div class="status"><span>9:41</span><span>▮▮▮ 82%</span></div>
+      <div class="couro"></div><div class="bordas"></div>
+      <div class="folha"><canvas class="papel" width="328" height="588"></canvas>
+        <div class="conteudo">
+          <div class="topo"><span class="ic"><canvas data-i="lupa"></canvas></span><h2>Canções</h2><span class="ic"><canvas data-i="engrenagem"></canvas></span></div>
+          <div class="filete"><i></i></div>
+          <div class="acoes"><button class="acao">POR TÍTULO</button><button class="acao">AO ACASO</button></div>
+          <div id="lista"></div>
+          <div class="pagina">I</div>
+        </div>
+        <div class="indice">A<br>B<br>C<br>D<br>E<br>F<br>H<br>J<br>L<br>M<br>N<br>P<br>R<br>S<br>V</div>
+      </div>
+      <div class="fitas" id="fitas"></div>
+      <div class="barra"><canvas class="fogo" width="40" height="42"></canvas>
+        <div class="txt"><b>Vigília na torre</b><small>Os Vizinhos</small><div class="prog"><i></i></div></div>
+        <canvas class="esc" width="40" height="48"></canvas><canvas class="esp" width="60" height="32"></canvas></div>
+    </div>
+  </figure>
+
+  <figure><figcaption>Player</figcaption>
+    <div class="tela player">
+      <div class="cena"><canvas id="scene" width="130" height="186"></canvas><div class="folhando" id="folhando"><canvas id="copia" width="360" height="460"></canvas></div></div>
+      <div class="status" style="position:relative;z-index:4"><span>9:41</span><span>▮▮▮ 82%</span></div>
+      <div class="cantos"><span class="canto"><canvas data-i="baixo" data-c="#e2d8c0"></canvas></span><span class="canto"><canvas data-i="eq" data-c="#e2d8c0"></canvas></span></div>
+      <div class="baixo">
+        <div class="titulo"><span class="ic"></span><div><h3 id="nome">Vigília na torre</h3><p id="artista">Os Vizinhos</p></div><span class="ic"><canvas data-i="coracao" data-c="#c23a34"></canvas></span></div>
+        <canvas class="lamina" id="lamina" width="110" height="11"></canvas>
+        <div class="tempos"><span>1:38</span><span>-2:14</span></div>
+        <div class="armas">
+          <button data-troca="-1" aria-label="Anterior"><canvas class="esp" width="60" height="32" style="transform:scaleX(-1)"></canvas></button>
+          <button id="toca" aria-label="Tocar ou pausar"><canvas class="esc" width="40" height="48"></canvas></button>
+          <button data-troca="1" aria-label="Próxima"><canvas class="esp" width="60" height="32"></canvas></button>
+        </div>
+        <div class="inventario" id="inventario"></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure><figcaption>Menu da música (segurar uma canção)</figcaption>
+    <div class="tela">
+      <div class="status"><span>9:41</span><span>▮▮▮ 82%</span></div>
+      <div class="veu"></div>
+      <div class="folheto"><canvas class="papel" width="340" height="440"></canvas>
+        <div>
+          <div class="cab"><canvas class="capa" id="capaMenu" width="18" height="25"></canvas><div><div class="nome">Abadia vazia</div><div class="sub">Norte Nove · 4:17</div></div></div>
+          <div class="filete" style="margin:12px 20px 4px"><i></i></div>
+          <div id="opcoes"></div>
+        </div>
+      </div>
+    </div>
+  </figure>
+</div>
+
+<script>
+let tocando=true,quadro=0,p=.42,playing=true,rewind=null;
+const $=id=>document.getElementById(id),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k;
+function rng(s){return()=>(s=s*16807%2147483647,(s-1)/2147483646)}
+
+const Estandarte=(()=>{/*ESTANDARTES*/return{caps,desenhar:estandarte}})();
+const Armas=(()=>{/*ARMAS*/return{espada:montarEspada,escudo:montarEscudo,brasa}})();
+const Fogo=(()=>{/*FOGO*/return cc})();
+const paisagem=(()=>{/*PAISAGEM*/return scene})();
+
+/* Ícones em pixel, no lugar dos ícones lisos do Android. */
+const ICONES={
+  lupa:['...XXXX....','..X....X...','.X......X..','.X......X..','.X......X..','..X....X...','...XXXXXX..','.......XXX.','........XXX','.........XX'],
+  engrenagem:['....XXX....','.XX.XXX.XX.','.XXXXXXXXX.','..XX...XX..','XXX.....XXX','XXX.....XXX','XXX.....XXX','..XX...XX..','.XXXXXXXXX.','.XX.XXX.XX.','....XXX....'],
+  baixo:['...........','...........','XX.......XX','XXX.....XXX','.XXX...XXX.','..XXX.XXX..','...XXXXX...','....XXX....','.....X.....'],
+  eq:['.XX....XX..','.XX....XX..','XXXX...XX..','XXXX...XX..','.XX....XX..','.XX...XXXX.','.XX...XXXX.','.XX....XX..','.XX....XX..'],
+  coracao:['.XXX...XXX.','XXXXX.XXXXX','XXXXXXXXXXX','XXXXXXXXXXX','.XXXXXXXXX.','..XXXXXXX..','...XXXXX...','....XXX....','.....X.....'],
+  seguir:['X.....XX...','XXX...XX...','XXXXX.XX...','XXXXXXXX...','XXXXX.XX...','XXX...XX...','X.....XX...'],
+  fila:['XXXXXXXXX..','...........','XXXXXXXXX..','...........','XXXXX...X..','......XXXXX','XXXXX...X..'],
+  mais:['....XXX....','....XXX....','....XXX....','XXXXXXXXXXX','XXXXXXXXXXX','XXXXXXXXXXX','....XXX....','....XXX....','....XXX....'],
+  pena:['........XXX','......XXXXX','.....XXXXX.','...XXXXXX..','..XXXXXX...','..XXXXX....','..XXX......','.XX........','X..........'],
+  olho:['...XXXXX...','.XX.....XX.','X...XXX...X','X..XXXXX..X','X...XXX...X','.XX.....XX.','...XXXXX...'],
+};
+document.querySelectorAll('canvas[data-i]').forEach(cv=>icone(cv,cv.dataset.i,cv.dataset.c||'#2a190e'));
+function icone(cv,nome,cor){cv.width=11;cv.height=11;const c=cv.getContext('2d'),l=ICONES[nome],y0=(11-l.length)>>1;c.fillStyle=cor;l.forEach((s,y)=>[...s].forEach((ch,x)=>{if(ch!=='.')c.fillRect(x,y+y0,1,1)}))}
+
+/* Pergaminho, como no app. */
+function papel(cv){const c=cv.getContext('2d'),w=cv.width,h=cv.height,r=rng(41);c.fillStyle='#d9c295';c.fillRect(0,0,w,h);
+  for(let i=0;i<60;i++){const x=r()*w,y=r()*h,R=10+r()*70,g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(120,80,35,${.03+r()*.1})`);g.addColorStop(1,'rgba(120,80,35,0)');c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)}
+  for(let i=0;i<w*h/14;i++){c.fillStyle=r()<.5?'#3c230a21':'#fff0c81f';c.fillRect(r()*w,r()*h,1+r()*1.4,1)}
+  const borda=(n,f)=>{let d=6;for(let i=0;i<n;i+=3){d=clamp(d+(r()-.5)*5,2,13);f(i,d)}};
+  for(const [cor,k,mais] of [['#4a280e73',1,5],['#1d0f07',.5,0]]){c.fillStyle=cor;
+    borda(w,(i,d)=>c.fillRect(i,0,3,d*k+mais));borda(w,(i,d)=>c.fillRect(i,h-d*k-mais,3,d*k+mais));borda(h,(i,d)=>c.fillRect(w-d*k-mais,i,d*k+mais,3))}}
+document.querySelectorAll('canvas.papel').forEach(papel);
+
+/* Capa em ogiva com vitral. */
+function vitral(cv,s){cv.width=18;cv.height=25;const c=cv.getContext('2d'),r=rng(s*97+13),cores=[['#8f1f22','#c4572e','#f0c96a'],['#1f4f45','#3f8468','#d9d08a'],['#243561','#4a6fb0','#bfd3e8'],['#4a2550','#8a3f76','#e8a0b0']][s%4];
+  c.save();c.beginPath();c.moveTo(0,25);c.lineTo(0,9.5);c.quadraticCurveTo(0,2,9,0);c.quadraticCurveTo(18,2,18,9.5);c.lineTo(18,25);c.clip();
+  for(let y=0;y<25;y++)for(let x=0;x<18;x++){c.fillStyle=(x%6==3||y%7==4)?'#0d0a0c':cores[((x/3|0)+(y/4|0)+(r()*2|0))%3];c.fillRect(x,y,1,1)}
+  c.restore();c.strokeStyle='#b9954a';c.lineWidth=1;c.beginPath();c.moveTo(.5,25);c.lineTo(.5,9.5);c.quadraticCurveTo(.5,2,9,.5);c.quadraticCurveTo(17.5,2,17.5,9.5);c.lineTo(17.5,25);c.stroke()}
+
+const musicas=[['A','A torre caída','Lia Monteiro','3:00'],['II','Abadia vazia','Norte Nove','4:17'],['III','Além do fosso','Os Vizinhos','5:34'],['B','Brasa que resta','Teresa Vale','3:51'],['V','Balada do carrasco','Caio Duarte','4:08'],['C','Canto da abadessa','Lia Monteiro','5:25']];
+musicas.forEach(([n,t,a,d],i)=>{const b=document.createElement('button');b.className='linha'+(i===2?' atual':'');
+  b.innerHTML=(n.length===1&&'ABC'.includes(n)?`<span class="capitular">${n}</span>`:`<span class="num">${n}</span>`)+`<canvas class="capa"></canvas><span style="min-width:0"><div class="nome">${t}</div><div class="sub">${a}</div></span>`+(i===2?'<span class="selo"></span>':`<span class="tempo">${d}</span>`);
+  $('lista').appendChild(b);vitral(b.querySelector('canvas'),i)});
+vitral($('capaMenu'),3);
+
+[['seguir','Tocar a seguir'],['fila','Pôr na fila'],['coracao','Favoritar'],['mais','Pôr numa lista'],['olho','Buscar informações'],['pena','Editar informações']].forEach(([i,t])=>{
+  const b=document.createElement('button');b.className='opcao';b.innerHTML=`<canvas></canvas>${t}`;$('opcoes').appendChild(b);icone(b.querySelector('canvas'),i,'#7d1c18')});
+
+let escolhida=0;
+function fitas(){$('fitas').innerHTML='';Estandarte.caps.forEach((cap,i)=>{const sel=i===escolhida,b=document.createElement('button');b.className='fita';
+  const d=Estandarte.desenhar(i,sel);b.appendChild(d.cv);const s=document.createElement('span');s.textContent=cap[0];s.style.top=(d.texto*1.87-4)+'px';s.style.color=sel?'#f0cf7a':'#f3e6c4';b.appendChild(s);
+  b.onclick=()=>{escolhida=i;fitas();document.querySelector('.topo h2').textContent=cap[0]};$('fitas').appendChild(b)})}
+fitas();
+
+const itens={Acaso:['..............','....WWWWWWWW..','...WWWWWWWWDW.','..WWWWWWWWDDW.','..KKKKKKKKDDW.','..KWKWWWWKDDW.','..KWWWWWWKDDW.','..KWWWKWWKDDW.','..KWWWWWWKDD..','..KWWWWKWKD...','..KKKKKKKK....'],
+  Repetir:['..............','.....GGGG.....','...GGggggGG...','..Gg......gG..','..Gg......gGG.','.Gg........RGG','.Gg.......GGG.','.Gg........G..','..Gg......gG..','..Gg......gG..','...GGggggGG...','.....GGGG.....'],
+  Versos:['..PPPPPPPPP...','.PKPPPPPPPPP..','.PK.PPPPPPPP..','....PKKKKKPP..','....PPPPPPPP..','....PKKKKPPP..','....PPPPPPPP..','....PKKKKKPP..','....PPPPPPPPK.','...PPPPPPPPPK.','....KKKKKKKK..'],
+  Repouso:['...YYYYYYYY...','....WYYYYW....','....WYYYYW....','.....WYYW.....','......WW......','......YW......','.....W.YW.....','....W..Y.W....','....W.YY.W....','....WYYYYW....','...YYYYYYYY...'],
+  Fila:['..............','...RRRRRRRR...','..RYRRRRRRRP..','...RRRRRRRR...','..GGGGGGGGG...','.GYGGGGGGGGP..','..GGGGGGGGG...','....BBBBBBBBB.','...BYBBBBBBBP.','....BBBBBBBBB.']};
+const CI={W:'#eee5cf',D:'#8d8576',K:'#241a14',G:'#d9b45c',g:'#8a6a2a',R:'#b32a26',P:'#e4d0a0',Y:'#f0c96a',B:'#3a5a9a'};
+Object.entries(itens).forEach(([nome,l],n)=>{const b=document.createElement('button');b.className='casa'+(n===1?' on':'');b.innerHTML=`<span><canvas></canvas></span><small>${nome}</small>`;$('inventario').appendChild(b);
+  const cv=b.querySelector('canvas');cv.width=14;cv.height=l.length;const c=cv.getContext('2d');l.forEach((s,y)=>[...s].forEach((ch,x)=>{if(CI[ch]){c.fillStyle=CI[ch];c.fillRect(x,y,1,1)}}));
+  b.onclick=()=>b.classList.toggle('on')});
+
+/* A lâmina de progresso, igual à do app. */
+(()=>{const c=$('lamina').getContext('2d');const q=(k,x,y,w,h)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
+  q('#c9a24e',0,3,3,5);q('#5a3a22',3,4,8,3);q('#c9a24e',11,0,3,11);q('#565d69',14,3,89,5);q('#98a1ae',14,4,89,2);q('#565d69',103,4,3,3);q('#98a1ae',106,5,3,1);
+  q('#5e0c0f',14,3,40,5);q('#b32a26',14,4,40,2);q('#f6c453',54,2,1,7)})();
+
+function pintarPeq(){
+  document.querySelectorAll('canvas.esp').forEach(cv=>Armas.espada(true).mostrar(cv.getContext('2d')));
+  document.querySelectorAll('canvas.esc').forEach(cv=>Armas.escudo(true).mostrar(cv.getContext('2d'),false,Armas.brasa(19.5,22,30)));
+  Fogo(document.querySelector('canvas.fogo').getContext('2d'));
+}
+$('toca').onclick=()=>{tocando=!tocando;playing=tocando;pintarPeq()};
+pintarPeq();
+setInterval(()=>{if(tocando){quadro++;pintarPeq()}},110);
+function laco(t){paisagem(t);requestAnimationFrame(laco)}
+requestAnimationFrame(laco);
+
+/* Troca de música: a página com a cena antiga vira como folha de livro. */
+const faixas=[['Vigília na torre','Os Vizinhos'],['Canto da abadessa','Lia Monteiro'],['Brasa que resta','Teresa Vale']];
+let faixa=0,virando=false;
+document.querySelectorAll('[data-troca]').forEach(b=>b.onclick=()=>{
+  if(virando)return;virando=true;const sentido=+b.dataset.troca;
+  const c=$('copia').getContext('2d');c.imageSmoothingEnabled=false;c.drawImage($('scene'),0,-55,360,515);
+  const folha=$('folhando');folha.style.display='block';
+  faixa=(faixa+sentido+faixas.length)%faixas.length;[$('nome').textContent,$('artista').textContent]=faixas[faixa];p=.05;
+  const quadros=sentido>0?[{transform:'rotateY(0deg)',filter:'brightness(1)'},{transform:'rotateY(-105deg)',filter:'brightness(.45)'}]:[{transform:'rotateY(-105deg)',filter:'brightness(.45)'},{transform:'rotateY(0deg)',filter:'brightness(1)'}];
+  folha.animate(quadros,{duration:700,easing:'cubic-bezier(.6,0,.3,1)'}).onfinish=()=>{folha.style.display='none';virando=false;p=.42};
+});
+</script>
+</body>
+</html>

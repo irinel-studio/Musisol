@@ -39,6 +39,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.playerdemusica.app.data.AppSettings
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.searchKey
@@ -216,7 +218,9 @@ internal fun GrimorioScreen(
 ) {
     val scope = rememberCoroutineScope()
     val suave = !LocalMotionReduced.current
-    var ordem by rememberSaveable { mutableStateOf(Ordem.Titulo) }
+    val viewModel = LocalLibrary.current
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    val ordem = Ordem.entries.getOrElse(prefs.songOrder) { Ordem.Titulo }
     var generos by rememberSaveable { mutableStateOf(false) }
     var guardada by rememberSaveable(stateSaver = PaginaSaver) { mutableStateOf(Pagina(0, null, 0)) }
     // Página do índice de onde o capítulo foi aberto, para o "voltar".
@@ -273,7 +277,7 @@ internal fun GrimorioScreen(
                 ordem = ordem,
                 generos = generos,
                 onOrdem = {
-                    ordem = Ordem.entries[(ordem.ordinal + 1) % Ordem.entries.size]
+                    viewModel.set(AppSettings.Ajuste.SONG_ORDER, (ordem.ordinal + 1) % Ordem.entries.size)
                     livro.atual = livro.atual.copy(numero = 0)
                 },
                 onGeneros = {

@@ -89,7 +89,7 @@ private fun duracao(ms: Long): String {
 
 /** Capa da música numa ogiva; sem capa, um vitral. */
 @Composable
-private fun CapaGotica(faixa: Track, largura: Dp, altura: Dp, pixelsDaCapa: Int) {
+internal fun CapaGotica(faixa: Track, largura: Dp, altura: Dp, pixelsDaCapa: Int) {
     val arte by rememberArtwork(faixa.art, sizePx = pixelsDaCapa)
     Box(Modifier.size(largura, altura).clip(Ogiva).border(1.5.dp, Grimorio.Ouro, Ogiva)) {
         val bitmap = arte

@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Toque tátil: o elemento afunda um pouco e volta com mola.
- * Substitui o ripple, que destoa do vidro. Área de toque de pelo menos 40 dp.
+ * Substitui o ripple, que destoa do papel. Área de toque de pelo menos 40 dp.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -118,9 +118,9 @@ fun Modifier.enter(index: Int, enabled: Boolean): Modifier {
     }
 }
 
-/** Botão redondo de vidro, com área de toque de pelo menos 44 dp. */
+/** Botão com moldura, com área de toque de pelo menos 44 dp. */
 @Composable
-fun GlassIconButton(
+fun BotaoMoldura(
     @DrawableRes icon: Int,
     description: String,
     modifier: Modifier = Modifier,
@@ -131,7 +131,7 @@ fun GlassIconButton(
     Box(
         modifier
             .size(size)
-            .frost(CircleShape)
+            .papel(RoundedCornerShape(Radii.card))
             .pressable(onClick, label = description),
         contentAlignment = Alignment.Center,
     ) {
@@ -158,7 +158,7 @@ fun PlainIconButton(
     }
 }
 
-/** Botão em pílula: cheio (principal) ou de vidro (secundário). */
+/** Botão: cheio de rubrica (principal) ou só com moldura. */
 @Composable
 fun PillButton(
     text: String,
@@ -167,9 +167,9 @@ fun PillButton(
     primary: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val accent = LocalArtColors.current.accent
+    val accent = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(Radii.pill)
-    val content = if (primary) Color(0xFF1C1814) else MaterialTheme.colorScheme.onSurface
+    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
         modifier
             .height(48.dp)
@@ -177,7 +177,7 @@ fun PillButton(
                 if (primary) {
                     Modifier.clip(shape).background(accent)
                 } else {
-                    Modifier.frost(shape)
+                    Modifier.papel(shape)
                 },
             )
             .pressable(onClick, label = text, haptic = true)
@@ -193,22 +193,14 @@ fun PillButton(
     }
 }
 
-/** Clareia a cor do destaque, para botões cheios legíveis em qualquer capa. */
-private fun Color.compositeOverWhite(amount: Float): Color = Color(
-    red = red + (1f - red) * amount,
-    green = green + (1f - green) * amount,
-    blue = blue + (1f - blue) * amount,
-    alpha = alpha,
-)
-
-/** Controle segmentado de vidro com indicador que desliza. */
+/** Controle segmentado com indicador que desliza. */
 @Composable
 fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(Radii.pill)
     BoxWithConstraints(
         modifier
             .height(40.dp)
-            .frost(shape),
+            .papel(shape),
     ) {
         val width = maxWidth / options.size
         // Posição do indicador em "segmentos" e deslocamento lido só em graphicsLayer: sem recompor por quadro.
@@ -351,7 +343,7 @@ private fun GraphicsLayerScope.blurLayer(radiusPx: Float) {
     }
 }
 
-/** Título grande da tela, com ações de vidro à direita. */
+/** Título grande da tela, com ações à direita. */
 @Composable
 fun LargeTitle(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
@@ -377,14 +369,14 @@ fun LargeTitle(title: String, subtitle: String? = null, actions: @Composable Row
     }
 }
 
-/** Cartão de vidro para agrupar opções. */
+/** Cartão para agrupar opções. */
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Cartao(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .frost(RoundedCornerShape(Radii.card))
+            .papel(RoundedCornerShape(Radii.card))
             .padding(vertical = 8.dp),
     ) { content() }
 }

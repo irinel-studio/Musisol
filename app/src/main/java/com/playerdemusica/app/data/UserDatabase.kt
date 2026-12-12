@@ -85,6 +85,9 @@ interface UserDao {
         savePlayStat(PlayStat(id, count + 1, now))
     }
 
+    @Query("DELETE FROM play_stats")
+    suspend fun clearPlayStats()
+
     @Query("SELECT * FROM playlists")
     fun playlists(): Flow<List<Playlist>>
 

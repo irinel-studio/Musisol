@@ -1,21 +1,5 @@
 package com.playerdemusica.app.ui
 
-import android.graphics.Bitmap
-import android.graphics.RuntimeShader
-import android.os.Build
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,21 +8,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import com.playerdemusica.app.playback.AudioLevels
-import kotlin.math.PI
-import kotlin.math.sin
 
 /**
  * Relógio das animações e energia do som já suavizada.
@@ -131,139 +101,4 @@ fun rememberMotion(running: Boolean, audio: Boolean, delayMs: Int, intensity: Fl
         }
     }
     return motion
-}
-
-private const val FLUID_SHADER = """
-uniform float2 size;
-uniform float time;
-uniform float energy;
-uniform float4 base;
-uniform float4 c1;
-uniform float4 c2;
-uniform float4 c3;
-
-half4 main(float2 p) {
-    float2 uv = p / size;
-    float t = time * 0.09;
-    uv += 0.035 * float2(sin(uv.y * 6.0 + t * 3.0), cos(uv.x * 5.0 + t * 2.3));
-    float2 a = float2(0.25 + 0.2 * sin(t * 1.3), 0.18 + 0.12 * cos(t * 1.1));
-    float2 b = float2(0.82 + 0.14 * cos(t * 0.9), 0.55 + 0.18 * sin(t * 1.2));
-    float2 c = float2(0.35 + 0.22 * sin(t * 0.7 + 2.0), 0.95 + 0.08 * cos(t * 1.5));
-    float wa = exp(-dot(uv - a, uv - a) * 5.0) * (0.85 + energy * 0.5);
-    float wb = exp(-dot(uv - b, uv - b) * 4.5);
-    float wc = exp(-dot(uv - c, uv - c) * 6.5);
-    float3 color = base.rgb;
-    color = mix(color, c1.rgb, clamp(wa * 0.6, 0.0, 1.0));
-    color = mix(color, c2.rgb, clamp(wb * 0.5, 0.0, 1.0));
-    color = mix(color, c3.rgb, clamp(wc * 0.35, 0.0, 1.0));
-    float vignette = smoothstep(1.25, 0.25, distance(p / size, float2(0.5, 0.45)));
-    color *= mix(0.78, 1.0, vignette);
-    return half4(color, 1.0);
-}
-"""
-
-/**
- * Fundo em mesh gradient que se move devagar com as cores da capa.
- * Android 13+ usa shader AGSL; versões anteriores, manchas de luz estáticas.
- */
-@Composable
-fun Modifier.fluidBackground(colors: ArtColors, base: Color, motion: Motion): Modifier {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return aurora(colors, base)
-    // Interpretar o AGSL custa caro: uma vez por tela, nunca por quadro ou por tamanho.
-    val shader = remember { RuntimeShader(FLUID_SHADER) }
-    val brush = remember(shader) { ShaderBrush(shader) }
-    return drawWithCache {
-            shader.setFloatUniform("size", size.width, size.height)
-            onDrawBehind {
-                motion.tick.longValue
-                shader.setFloatUniform("time", motion.time)
-                shader.setFloatUniform("energy", motion.bass)
-                shader.setFloatUniform("base", base.red, base.green, base.blue, 1f)
-                shader.setFloatUniform("c1", colors.accent.red, colors.accent.green, colors.accent.blue, 1f)
-                shader.setFloatUniform("c2", colors.second.red, colors.second.green, colors.second.blue, 1f)
-                shader.setFloatUniform("c3", colors.third.red, colors.third.green, colors.third.blue, 1f)
-                drawRect(brush)
-            }
-        }
-}
-
-/**
- * O fundo do app é a hora dourada: céu quente que esfria para baixo e um sol chato, de disco
- * e dois anéis finos, saindo pelo canto de cima. O sol toma a cor da capa que está tocando.
- * Tudo estático e vetorial: sem shader, sem brilho, sem custo por quadro.
- */
-@Composable
-fun Modifier.solarBackground(colors: ArtColors, dark: Boolean, motion: Motion, showSun: Boolean = true): Modifier {
-    val top = if (dark) Color(0xFF2E1D14) else Color(0xFFFBE2C0)
-    val bottom = if (dark) Night else Mist
-    val sun = colors.accent
-    return drawBehind {
-        drawRect(Brush.verticalGradient(listOf(top, bottom), endY = size.height * 0.6f))
-        drawRect(bottom, topLeft = Offset(0f, size.height * 0.6f), size = Size(size.width, size.height * 0.4f))
-        // No player o sol é o do arco de progresso; aqui fica só o céu.
-        if (!showSun) return@drawBehind
-        val center = Offset(size.width * 0.84f, size.height * 0.02f)
-        val disc = size.width * 0.26f
-        drawCircle(sun.copy(alpha = if (dark) 0.85f else 0.8f), disc, center)
-        drawCircle(Color(0xFFFFF1DC).copy(alpha = 0.35f), disc * 0.55f, center)
-        val ring = Stroke(width = 1.dp.toPx())
-        drawCircle(sun.copy(alpha = if (dark) 0.4f else 0.45f), disc * 1.55f, center, style = ring)
-        drawCircle(sun.copy(alpha = if (dark) 0.22f else 0.28f), disc * 2.2f, center, style = ring)
-        drawCircle(sun.copy(alpha = if (dark) 0.11f else 0.15f), disc * 3.0f, center, style = ring)
-    }
-}
-
-/** A capa atual, para o fundo desfocado do player. */
-val LocalArtwork = compositionLocalOf<Bitmap?> { null }
-
-/**
- * Fundo do player: a cor da capa, bem escura e lisa. Sem desfoque da imagem nem brilhos.
- */
-@Composable
-fun ArtBackdrop(modifier: Modifier = Modifier, showSun: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    val colors = LocalArtColors.current
-    Box(modifier.fillMaxSize().solarBackground(colors, dark = true, motion = LocalMotion.current, showSun = showSun)) {
-        content()
-    }
-}
-
-/** Versão sem shader: três manchas de luz sobre a cor base. */
-fun Modifier.aurora(colors: ArtColors, base: Color): Modifier = drawBehind {
-    drawRect(base)
-    fun glow(color: Color, center: Offset, radius: Float) {
-        drawCircle(
-            brush = Brush.radialGradient(listOf(color, Color.Transparent), center = center, radius = radius),
-            radius = radius,
-            center = center,
-        )
-    }
-    glow(colors.accent.copy(alpha = 0.42f), Offset(0f, size.height * 0.08f), size.width)
-    glow(colors.second.copy(alpha = 0.3f), Offset(size.width, size.height * 0.55f), size.width * 0.9f)
-    glow(colors.third.copy(alpha = 0.18f), Offset(size.width * 0.2f, size.height), size.width * 0.8f)
-}
-
-/** Barras finas de espectro: graves à esquerda, agudos à direita, altura mínima quando parado. */
-fun Modifier.soundWave(motion: Motion, color: Color, strokeWidth: Float = 2f): Modifier = drawWithCache {
-    val gap = 3.dp.toPx()
-    val barWidth = (strokeWidth + 1f).dp.toPx()
-    onDrawBehind {
-        motion.tick.longValue
-        val count = ((size.width + gap) / (barWidth + gap)).toInt().coerceAtLeast(3)
-        val bands = floatArrayOf(motion.bass, motion.mid, motion.treble)
-        for (i in 0 until count) {
-            val position = i / (count - 1f) * 2f
-            val low = position.toInt().coerceIn(0, 1)
-            val mix = position - low
-            val energy = bands[low] * (1f - mix) + bands[low + 1] * mix
-            val ripple = 0.55f + 0.45f * sin(motion.time * 3f + i * 0.9f).toFloat()
-            val h = (size.height * (0.1f + 0.9f * energy * ripple)).coerceIn(barWidth, size.height)
-            val x = i * (barWidth + gap)
-            drawRoundRect(
-                color.copy(alpha = 0.85f),
-                topLeft = Offset(x, (size.height - h) / 2f),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(barWidth / 2f),
-            )
-        }
-    }
 }

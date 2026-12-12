@@ -74,13 +74,13 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onClose)
+            BotaoMoldura(R.drawable.ic_back, "Voltar", onClick = onClose)
             Spacer(Modifier.width(10.dp))
             Row(
                 Modifier
                     .weight(1f)
                     .height(52.dp)
-                    .frost(RoundedCornerShape(Radii.pill))
+                    .papel(RoundedCornerShape(Radii.pill))
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -96,7 +96,7 @@ fun SearchScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> 
                     onValueChange = { query = it },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(LocalArtColors.current.accent),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier.weight(1f).focusRequester(focus),
                     decorationBox = { field ->
                         if (query.isEmpty()) {

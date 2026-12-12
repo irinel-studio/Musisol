@@ -9,7 +9,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.os.bundleOf
 import androidx.media3.session.MediaController
 import com.playerdemusica.app.data.Track
+import com.playerdemusica.app.playback.EXTRA_LOOP_A
+import com.playerdemusica.app.playback.EXTRA_LOOP_B
 import com.playerdemusica.app.playback.EXTRA_MINUTES
+import com.playerdemusica.app.playback.EXTRA_SLEEP_TRACKS
+import com.playerdemusica.app.playback.EXTRA_TRACKS
+import com.playerdemusica.app.playback.LoopCommand
 import com.playerdemusica.app.playback.EXTRA_SLEEP_AT
 import com.playerdemusica.app.playback.EXTRA_SLEEP_END_OF_TRACK
 import com.playerdemusica.app.playback.SleepCommand
@@ -24,6 +29,18 @@ class PlaybackController {
 
     val sleepAt: Long get() = extras.getLong(EXTRA_SLEEP_AT)
     val sleepAtEndOfTrack: Boolean get() = extras.getBoolean(EXTRA_SLEEP_END_OF_TRACK)
+
+    val sleepTracks: Int get() = extras.getInt(EXTRA_SLEEP_TRACKS)
+    val loopA: Long get() = extras.getLong(EXTRA_LOOP_A, -1L)
+    val loopB: Long get() = extras.getLong(EXTRA_LOOP_B, -1L)
+
+    fun sleepAfter(tracks: Int) {
+        player?.sendCustomCommand(SleepCommand, bundleOf(EXTRA_TRACKS to tracks))
+    }
+
+    fun setLoop(a: Long, b: Long) {
+        player?.sendCustomCommand(LoopCommand, bundleOf(EXTRA_LOOP_A to a, EXTRA_LOOP_B to b))
+    }
 
     fun play(tracks: List<Track>, index: Int) {
         val player = player ?: return

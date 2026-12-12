@@ -74,7 +74,7 @@ fun Header(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onBack)
+            BotaoMoldura(R.drawable.ic_back, "Voltar", onClick = onBack)
             Spacer(Modifier.size(12.dp))
         }
         Text(
@@ -170,7 +170,7 @@ private fun durationText(ms: Long): String {
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
 }
 
-/** Estado vazio: ícone em vidro, explicação curta e, se houver, um botão para resolver. */
+/** Estado vazio: ícone emoldurado, explicação curta e, se houver, um botão para resolver. */
 @Composable
 fun ListEmptyState(
     @DrawableRes icon: Int,
@@ -186,7 +186,7 @@ fun ListEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(64.dp).frost(CircleShape),
+            Modifier.size(64.dp).papel(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -224,9 +224,8 @@ fun TrackRow(
 ) {
     val now = LocalNowPlaying.current
     val current = now?.trackId == track.id
-    val accent = LocalArtColors.current.accent
+    val accent = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Radii.row)
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
 
     Row(
@@ -240,18 +239,17 @@ fun TrackRow(
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp)) {
-            val artwork by rememberArtwork(track.art, sizePx = 156)
-            Artwork(artwork, shape, Modifier.fillMaxSize())
+        Box(Modifier.size(38.dp, 52.dp)) {
+            CapaGotica(track, 38.dp, 52.dp, 156)
             if (current) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .clip(shape)
+                        .clip(Ogiva)
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayingBars(now?.playing == true, accent, Modifier.size(width = 17.dp, height = 16.dp))
+                    PlayingBars(now?.playing == true, Grimorio.OuroClaro, Modifier.size(width = 17.dp, height = 16.dp))
                 }
             }
         }
@@ -342,7 +340,6 @@ fun CollectionScreen(
     menu: (@Composable () -> Unit)? = null,
 ) {
     val playback = LocalPlayback.current
-    val accent = LocalArtColors.current.accent
     val entering = rememberEntering()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
@@ -355,11 +352,11 @@ fun CollectionScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassIconButton(R.drawable.ic_back, "Voltar", onClick = onBack)
+                    BotaoMoldura(R.drawable.ic_back, "Voltar", onClick = onBack)
                     Spacer(Modifier.weight(1f))
                     menu?.invoke()
                 }
-                val shape: Shape = if (round) CircleShape else RoundedCornerShape(Radii.card)
+                val shape: Shape = if (round) CircleShape else Ogiva
                 val artwork by rememberArtwork(tracks.firstOrNull()?.art, sizePx = 700)
                 Artwork(
                     artwork,

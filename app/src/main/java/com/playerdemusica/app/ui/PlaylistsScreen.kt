@@ -56,7 +56,7 @@ private data class ListEntry(
 )
 
 @Composable
-fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: () -> Unit) {
+fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onClose: () -> Unit, onSearch: () -> Unit) {
     val viewModel = LocalLibrary.current
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -65,9 +65,9 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
     }
 
     val smart = listOf(
-        ListEntry("favorites", "Favoritas", library.favorites, icon = R.drawable.ic_heart, colors = listOf(Color(0xFFFF6B9A), Color(0xFFB24BF3))),
-        ListEntry("top", "Mais tocadas", library.mostPlayed, icon = R.drawable.ic_equalizer, colors = listOf(Color(0xFFFFB547), Color(0xFFFF6A3D))),
-        ListEntry("recent", "Recentes", library.recent, icon = R.drawable.ic_add, colors = listOf(Color(0xFF4DD4FF), Color(0xFF4B6BFB))),
+        ListEntry("favorites", "Favoritas", library.favorites, icon = R.drawable.ic_heart, colors = emptyList()),
+        ListEntry("top", "Mais tocadas", library.mostPlayed, icon = R.drawable.ic_equalizer, colors = emptyList()),
+        ListEntry("recent", "Recentes", library.recent, icon = R.drawable.ic_add, colors = emptyList()),
     )
     val mine = library.playlists.map { ListEntry("p${it.id}", it.name, it.tracks, it.id) }
 
@@ -81,9 +81,10 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
     val entering = rememberEntering()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
         item(key = "title") {
-            LargeTitle("Playlists", subtitle = "${library.playlists.size} suas") {
-                GlassIconButton(R.drawable.ic_search, "Buscar", onClick = onSearch)
-                GlassIconButton(R.drawable.ic_add, "Nova playlist") { creating = true }
+            LargeTitle("Listas", subtitle = "${library.playlists.size} suas") {
+                BotaoMoldura(R.drawable.ic_back, "Voltar ao livro", onClick = onClose)
+                BotaoMoldura(R.drawable.ic_search, "Buscar", onClick = onSearch)
+                BotaoMoldura(R.drawable.ic_add, "Nova lista") { creating = true }
             }
         }
         item(key = "smart") {
@@ -101,21 +102,21 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PillButton("Nova playlist", R.drawable.ic_add, Modifier.weight(1f), primary = false) { creating = true }
+                PillButton("Nova lista", R.drawable.ic_add, Modifier.weight(1f), primary = false) { creating = true }
                 PillButton("Importar .m3u", R.drawable.ic_folder, Modifier.weight(1f), primary = false) {
                     importer.launch(arrayOf("*/*"))
                 }
             }
         }
-        item(key = "mine-title") { SectionTitle("Suas playlists") }
+        item(key = "mine-title") { SectionTitle("Suas listas") }
         if (mine.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(
                     icon = R.drawable.ic_playlist,
-                    title = "Nenhuma playlist ainda",
-                    message = "Crie uma playlist ou use \"Adicionar à playlist\" no menu de uma música.",
+                    title = "Nenhuma lista ainda",
+                    message = "Crie uma lista ou use \"Adicionar à lista\" no menu de uma música.",
                     modifier = Modifier.fillMaxWidth(),
-                    action = "Nova playlist",
+                    action = "Nova lista",
                     actionIcon = R.drawable.ic_add,
                     onAction = { creating = true },
                 )
@@ -131,7 +132,7 @@ fun PlaylistsScreen(library: Library, bottomPadding: PaddingValues, onSearch: ()
 
     if (creating) {
         TextInputDialog(
-            title = "Nova playlist",
+            title = "Nova lista",
             initial = "",
             confirm = "Criar",
             onConfirm = { viewModel.createPlaylist(it, emptyList()) },
@@ -145,7 +146,7 @@ private fun SmartTile(entry: ListEntry, modifier: Modifier, onClick: () -> Unit)
     Column(
         modifier
             .height(124.dp)
-            .frost(RoundedCornerShape(Radii.card))
+            .papel(RoundedCornerShape(Radii.card))
             .pressable(onClick, label = "Abrir ${entry.name}", pressedScale = 0.95f)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -189,13 +190,13 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
         bottomPadding = bottomPadding,
         onBack = onBack,
         playlistId = entry.playlistId,
-        empty = "Nenhuma música aqui ainda.\nUse \"Adicionar à playlist\" no menu de uma música.",
+        empty = "Nenhuma música aqui ainda.\nUse \"Adicionar à lista\" no menu de uma música.",
         menu = if (entry.playlistId == null) {
             null
         } else {
             {
                 Box {
-                    GlassIconButton(R.drawable.ic_more, "Opções da playlist") { menu = true }
+                    BotaoMoldura(R.drawable.ic_more, "Opções da lista") { menu = true }
                     DropdownMenu(
                         expanded = menu,
                         onDismissRequest = { menu = false },
@@ -235,7 +236,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
     val id = entry.playlistId ?: return
     if (renaming) {
         TextInputDialog(
-            title = "Renomear playlist",
+            title = "Renomear lista",
             initial = entry.name,
             confirm = "Salvar",
             onConfirm = { viewModel.renamePlaylist(id, it) },
@@ -248,7 +249,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
             shape = RoundedCornerShape(Radii.bar),
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             title = { Text("Excluir \"${entry.name}\"?") },
-            text = { Text("As músicas continuam no aparelho; só a playlist é apagada.") },
+            text = { Text("As músicas continuam no aparelho; só a lista é apagada.") },
             confirmButton = {
                 TextButton(
                     onClick = {

@@ -1,672 +1,704 @@
 package com.playerdemusica.app.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.R
 import com.playerdemusica.app.data.AppPrefs
+import com.playerdemusica.app.data.AppSettings.Ajuste
 import com.playerdemusica.app.data.Effects
+import com.playerdemusica.app.data.EqCurves
+import com.playerdemusica.app.data.EqSettings
 import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.ReduceMotion
 import com.playerdemusica.app.data.ReplayGainMode
-import com.playerdemusica.app.data.ThemeMode
-import com.playerdemusica.app.data.meta.LookupProgress
 import com.playerdemusica.app.data.searchKey
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val DURATIONS = listOf(0, 15, 30, 60)
-private val FADES = listOf(0, 2, 4, 6, 8)
-private val SEEK_STEPS = listOf(5, 10, 15, 30)
-private val PREVIOUS_STEPS = listOf(0, 3, 5, 10)
-private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+private val Tinta = Grimorio.Tinta
+private val Rubrica = Grimorio.Rubrica
+private val TituloOpcao = TextStyle(fontFamily = Texto, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Tinta)
+private val Ajuda = TextStyle(fontFamily = Texto, fontSize = 14.sp, color = Grimorio.TintaFraca)
+private val Cabeca = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Rubrica)
 
-private enum class Category(val title: String, val subtitle: String, @DrawableRes val icon: Int) {
-    Playback("Reprodução", "Anterior, transições, velocidade e segundo plano", R.drawable.ic_play),
-    Sound("Som", "Equalizador e volume entre músicas", R.drawable.ic_equalizer),
-    Headset("Fone e carro", "Retomar ao conectar e pausas do fone", R.drawable.ic_note),
-    Shelf("Biblioteca", "O que aparece e como as músicas são lidas", R.drawable.ic_album),
-    Look("Aparência", "Tema, efeitos e movimento", R.drawable.ic_tune),
-    Privacy("Dados e privacidade", "Busca online, letras e gravações nos arquivos", R.drawable.ic_magic),
-}
-
-/** Uma opção: título, frase de efeito, palavras extras para a busca e o controle. */
-private class Entry(
-    val category: Category,
-    val title: String,
-    val description: String,
-    val keywords: String,
-    val control: @Composable () -> Unit,
+private val PALETA_CAPITULOS = mapOf(
+    'K' to 0xFF2A190E.toInt(), 'G' to 0xFFA9802F.toInt(), 'R' to 0xFFB32A26.toInt(),
+    'W' to 0xFFF3E6C4.toInt(), 'B' to 0xFF3A5A9A.toInt(), 'Y' to 0xFFF0C96A.toInt(),
 )
 
+private enum class Capitulos(val titulo: String, val resumo: String, val desenho: List<String>) {
+    Reproducao(
+        "Reprodução", "Anterior, passagens e velocidade",
+        listOf("......GGGGG...", "......GGGGGG..", "......G....G..", "......G....G..", "......G.......", "......G.......", "..GGG.G.......", ".GGGGGG.......", ".GGGGG........", "..GGG........."),
+    ),
+    Som(
+        "Som", "Equalizador, graves e volume",
+        listOf("..............", ".....KK...K...", "....KKK....K..", "KKKKKKK..K..K.", "KKKKKKK...K.K.", "KKKKKKK...K.K.", "KKKKKKK..K..K.", "....KKK....K..", ".....KK...K..."),
+    ),
+    Fone(
+        "Fone e carro", "Conectar, desconectar e ligações",
+        listOf("....KKKKKK....", "..KK......KK..", ".K..........K.", ".K..........K.", ".K..........K.", "KRR........RRK", "KRR........RRK", "KRR........RRK", ".RR........RR."),
+    ),
+    Sono(
+        "Sono e descanso", "Temporizador e horários",
+        listOf("...YYYYYYYY...", "....WYYYYW....", ".....WYYW.....", "......WW......", "......YW......", ".....W.YW.....", "....W.YY.W....", "....WYYYYW....", "...YYYYYYYY..."),
+    ),
+    Biblioteca(
+        "Biblioteca", "O que aparece no grimório",
+        listOf("...RRRRRRRR...", "..RYRRRRRRRW..", "...RRRRRRRR...", "..GGGGGGGGG...", ".GYGGGGGGGGW..", "..GGGGGGGGG...", "....BBBBBBBBB.", "...BYBBBBBBBW.", "....BBBBBBBBB."),
+    ),
+    Aparencia(
+        "Aparência e gestos", "Cenário, movimento e toques",
+        listOf("....KKKKKK....", "..KKWWWWWWKK..", ".KWWWBBBBWWWK.", "KWWWBKKKKBWWWK", ".KWWWBBBBWWWK.", "..KKWWWWWWKK..", "....KKKKKK...."),
+    ),
+    Privacidade(
+        "Dados e privacidade", "Internet e o que o app guarda",
+        listOf(".....KKKK.....", "....K....K....", "....K....K....", "...GGGGGGGG...", "...GGGKKGGG...", "...GGGKKGGG...", "...GGGGGGGG...", "...GGGGGGGG..."),
+    ),
+}
+
+/** Uma opção: título, explicação, palavras extras para a busca e o controle. */
+private class Opcao(
+    val capitulo: Capitulos,
+    val titulo: String,
+    val ajuda: String = "",
+    val palavras: String = "",
+    /** Chave: o controle fica na mesma linha do título. */
+    val chave: Pair<Boolean, (Boolean) -> Unit>? = null,
+    val controle: (@Composable () -> Unit)? = null,
+)
+
+/** Os ajustes são mais um livro: um sumário e sete capítulos, com busca no alto. */
 @Composable
-fun SettingsScreen(library: Library, onBack: () -> Unit, onOpenEqualizer: () -> Unit) {
-    BackHandler(onBack = onBack)
-    val viewModel = LocalLibrary.current
-    val context = LocalContext.current
-    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-    val progress by viewModel.lookupProgress.collectAsStateWithLifecycle()
-    var category by remember { mutableStateOf<Category?>(null) }
-    var query by remember { mutableStateOf("") }
+fun SettingsScreen(library: Library, startAtSound: Boolean, onBack: () -> Unit) {
+    var aberto by rememberSaveable { mutableStateOf(if (startAtSound) Capitulos.Som else null) }
+    var busca by rememberSaveable { mutableStateOf("") }
 
-    // Primeiro sai da busca, depois da subtela, e só então fecha os ajustes.
-    BackHandler(enabled = query.isNotEmpty() || category != null) {
-        if (query.isNotEmpty()) query = "" else category = null
+    fun voltar() {
+        when {
+            busca.isNotEmpty() -> busca = ""
+            aberto != null && !startAtSound -> aberto = null
+            else -> onBack()
+        }
+    }
+    BackHandler(onBack = ::voltar)
+
+    val opcoes = opcoes(library)
+    val chave = busca.searchKey().trim()
+    val capitulo = aberto
+    val visiveis = when {
+        chave.isNotEmpty() -> opcoes.filter {
+            "${it.titulo} ${it.ajuda} ${it.palavras} ${it.capitulo.titulo}".searchKey().contains(chave)
+        }
+        capitulo != null -> opcoes.filter { it.capitulo == capitulo }
+        else -> emptyList()
     }
 
-    val lyricsFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) viewModel.setLyricsFolder(uri)
-    }
-
-    val entries = settingsEntries(
-        prefs = prefs,
-        library = library,
-        progress = progress,
-        viewModel = viewModel,
-        onOpenEqualizer = onOpenEqualizer,
-        onPickLyricsFolder = { lyricsFolder.launch(null) },
-        onOpenAppSettings = {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PlainIconButton(R.drawable.ic_back, "Voltar", tint = Tinta, onClick = ::voltar)
+            Text(
+                if (chave.isEmpty()) capitulo?.titulo ?: "Ajustes" else "Ajustes",
+                Modifier.weight(1f),
+                style = Cabeca,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
             )
-        },
-    )
-    val key = query.searchKey().trim()
-    val results = if (key.isEmpty()) {
-        emptyList()
-    } else {
-        entries.filter { entry ->
-            listOf(entry.title, entry.description, entry.keywords, entry.category.title)
-                .joinToString(" ")
-                .searchKey()
-                .contains(key)
+            Spacer(Modifier.width(44.dp))
         }
-    }
-    val selected: Category? = category
-    val inCategory = selected?.let { current -> entries.filter { it.category == current } }.orEmpty()
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .solarBackground(LocalArtColors.current, LocalIsDark.current, LocalMotion.current)
-            .pointerInput(Unit) { detectTapGestures {} }
-            .safeDrawingPadding(),
-    ) {
-        Header(
-            title = selected?.title ?: "Ajustes",
-            onBack = {
-                when {
-                    query.isNotEmpty() -> { query = "" }
-                    selected != null -> { category = null }
-                    else -> onBack()
-                }
-            },
-        )
-        SearchField(query) { query = it }
-
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 40.dp)) {
-            when {
-                key.isNotEmpty() -> {
-                    if (results.isEmpty()) {
-                        item { Note("Nada encontrado para \"${query.trim()}\".", Modifier.padding(start = 32.dp, top = 20.dp)) }
-                    }
-                    results.forEach { entry ->
-                        item {
-                            GroupLabel(entry.category.title)
-                            GlassCard { EntryView(entry) }
-                        }
-                    }
-                }
-
-                selected == null -> item {
-                    GlassCard {
-                        Column {
-                            Category.entries.forEachIndexed { index, cat ->
-                                if (index > 0) Hairline()
-                                ActionRow(cat.icon, cat.title, cat.subtitle) { category = cat }
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    item { Note(selected.subtitle, Modifier.padding(start = 32.dp, top = 12.dp)) }
-                    item {
-                        GlassCard {
-                            Column {
-                                inCategory.forEachIndexed { index, entry ->
-                                    if (index > 0) Hairline()
-                                    EntryView(entry)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Todas as opções, com o controle de cada uma. A ordem aqui é a ordem na tela. */
-private fun settingsEntries(
-    prefs: AppPrefs,
-    library: Library,
-    progress: LookupProgress,
-    viewModel: LibraryViewModel,
-    onOpenEqualizer: () -> Unit,
-    onPickLyricsFolder: () -> Unit,
-    onOpenAppSettings: () -> Unit,
-): List<Entry> = listOf(
-    // Reprodução
-    Entry(
-        Category.Playback,
-        "Passo ao voltar",
-        "Quanto o botão de voltar pula dentro da música.",
-        "retroceder rebobinar segundos seek pular",
-    ) {
-        ChipRow(SEEK_STEPS, prefs.seekBackSeconds, { "$it s" }, viewModel::setSeekBackSeconds)
-    },
-    Entry(
-        Category.Playback,
-        "Passo ao avançar",
-        "Quanto o botão de avançar pula dentro da música.",
-        "adiantar avancar segundos seek pular",
-    ) {
-        ChipRow(SEEK_STEPS, prefs.seekForwardSeconds, { "$it s" }, viewModel::setSeekForwardSeconds)
-    },
-    Entry(
-        Category.Playback,
-        "Anterior reinicia a música",
-        "Se a música já passou deste tempo, Anterior volta ao início. Com \"Sempre\", vai sempre para a faixa anterior.",
-        "anterior voltar reiniciar comeco inicio",
-    ) {
-        ChipRow(
-            PREVIOUS_STEPS,
-            prefs.previousRestartSeconds,
-            { if (it == 0) "Sempre" else "$it s" },
-            viewModel::setPreviousRestartSeconds,
-        )
-    },
-    Entry(
-        Category.Playback,
-        "Transição suave entre músicas",
-        "O volume desce no fim da música e sobe no começo da próxima. As faixas não se sobrepõem.",
-        "fade transicao suave crossfade volume",
-    ) {
-        ChipRow(FADES, prefs.fadeSeconds, { if (it == 0) "Desligada" else "${it}s" }, viewModel::setFadeSeconds)
-    },
-    Entry(
-        Category.Playback,
-        "Velocidade",
-        "Vale para cada música que começa. Não muda o tom, que tem ajuste próprio.",
-        "velocidade rapido lento ritmo",
-    ) {
-        ChipRow(SPEEDS, prefs.playbackSpeed, ::speedLabel, viewModel::setPlaybackSpeed)
-    },
-    Entry(
-        Category.Playback,
-        "Tom",
-        "Muda a altura sem mudar a velocidade. Cada passo é um semitom.",
-        "tom semitom altura afinacao pitch",
-    ) {
-        SliderControl(
-            value = prefs.pitchSemitones.toFloat(),
-            range = -6f..6f,
-            steps = 11,
-            label = { pitchLabel(it.roundToInt()) },
-        ) { viewModel.setPitchSemitones(it.roundToInt()) }
-    },
-    Entry(
-        Category.Playback,
-        "Segundo plano",
-        "No HyperOS, \"Sem restrições\" e \"Início automático\" evitam pausas com a tela apagada.",
-        "bateria restricao economia pausar background",
-    ) {
-        PillButton("Abrir ajustes do app", null, primary = false, onClick = onOpenAppSettings)
-    },
-
-    // Som
-    Entry(
-        Category.Sound,
-        "Equalizador",
-        "Presets e ajuste por banda.",
-        "eq equalizador graves agudos bandas",
-    ) {
-        PillButton("Abrir", R.drawable.ic_equalizer, primary = false, onClick = onOpenEqualizer)
-    },
-    Entry(
-        Category.Sound,
-        "Nivelar volume entre músicas",
-        "Usa o ganho gravado nas tags para que músicas altas não fiquem muito mais altas. Só reduz: " +
-            "faixas baixas não sobem, e faixas sem a tag seguem sem ajuste.",
-        "replaygain normalizar nivelar volume album faixa",
-    ) {
-        Segmented(
-            options = ReplayGainMode.entries.map { it.label },
-            selected = prefs.replayGain.ordinal,
-            modifier = Modifier.fillMaxWidth(),
-        ) { viewModel.setReplayGain(ReplayGainMode.entries[it]) }
-    },
-
-    // Fone e carro
-    Entry(
-        Category.Headset,
-        "Retomar ao conectar o fone",
-        "Se a música pausou porque o fone saiu, volta a tocar quando ele for conectado de novo, " +
-            "em até 10 minutos. Vale enquanto o player ainda estiver ativo.",
-        "fone bluetooth retomar tocar conectar play",
-    ) {
-        SwitchControl(prefs.resumeOnHeadset, viewModel::setResumeOnHeadset)
-    },
-    Entry(
-        Category.Headset,
-        "Pausa ao tirar o fone",
-        "A música pausa quando o fone com fio ou Bluetooth é desconectado.",
-        "fone desconectar pausar bluetooth ruido",
-    ) {
-        Note("Sempre ativo")
-    },
-
-    // Biblioteca
-    Entry(
-        Category.Shelf,
-        "Ignorar áudios menores que",
-        "Arquivos curtos, como toques e notas de voz, ficam fora da biblioteca.",
-        "duracao curto minimo segundos toque",
-    ) {
-        ChipRow(DURATIONS, library.filters.minSeconds, { if (it == 0) "Nada" else "${it}s" }, viewModel::setMinSeconds)
-    },
-    Entry(
-        Category.Shelf,
-        "Ocultar WhatsApp, Telegram e gravações",
-        "Tira da biblioteca as pastas de mensagens e gravações de voz.",
-        "whatsapp telegram gravacoes voz ocultar",
-    ) {
-        SwitchControl(library.filters.hideVoiceFolders, viewModel::setHideVoiceFolders)
-    },
-    Entry(
-        Category.Shelf,
-        "Pastas exibidas",
-        "Desligue uma pasta para tirá-la da biblioteca.",
-        "pasta pastas folder ocultar esconder",
-    ) {
-        Column {
-            library.allFolders.forEachIndexed { index, folder ->
-                if (index > 0) Hairline()
-                FolderSwitch(
-                    label = folder.ifEmpty { "Armazenamento" },
-                    checked = folder !in library.filters.hiddenFolders,
-                ) { shown -> viewModel.setFolderHidden(folder, !shown) }
-            }
-        }
-    },
-
-    // Aparência
-    Entry(
-        Category.Look,
-        "Tema",
-        "Escuro é o padrão. \"Do sistema\" segue o tema do aparelho.",
-        "claro escuro tema cores aparencia",
-    ) {
-        Segmented(
-            options = ThemeMode.entries.map { it.label },
-            selected = prefs.theme.ordinal,
-            modifier = Modifier.fillMaxWidth(),
-        ) { viewModel.setTheme(ThemeMode.entries[it]) }
-    },
-    Entry(
-        Category.Look,
-        "Efeitos reativos ao som",
-        "Ondas e pulsação da capa seguem o som. Ficam desligados enquanto reduzir movimento estiver ativo.",
-        "efeitos ondas visualizador animacao som",
-    ) {
-        Segmented(
-            options = Effects.entries.map { it.label },
-            selected = Effects.entries.indexOf(prefs.effectsChoice),
-            modifier = Modifier.fillMaxWidth(),
-        ) { viewModel.setEffects(Effects.entries[it]) }
-    },
-    Entry(
-        Category.Look,
-        "Atraso do visualizador",
-        "Aumente se as ondas chegarem antes do som, o que é comum no Bluetooth.",
-        "latencia atraso bluetooth ondas sincronia",
-    ) {
-        SliderControl(
-            value = prefs.visualizerDelayMs.toFloat(),
-            range = 0f..1000f,
-            steps = 19,
-            label = { "${it.roundToInt()} ms" },
-        ) { viewModel.setVisualizerDelay(it.roundToInt()) }
-    },
-    Entry(
-        Category.Look,
-        "Reduzir movimento",
-        "\"Do sistema\" segue a opção Remover animações da acessibilidade. Ao ligar, os efeitos reativos param.",
-        "animacao acessibilidade movimento reduzir animacoes",
-    ) {
-        Column {
-            Segmented(
-                options = ReduceMotion.entries.map { it.label },
-                selected = prefs.reduceMotion.ordinal,
-                modifier = Modifier.fillMaxWidth(),
-            ) { viewModel.setReduceMotion(ReduceMotion.entries[it]) }
-            if (prefs.motionReduced) {
-                Spacer(Modifier.height(8.dp))
-                Note("Reduzido agora")
-            }
-        }
-    },
-
-    // Dados e privacidade
-    Entry(
-        Category.Privacy,
-        "Buscar informações da biblioteca",
-        "Completa capa, nome e artista das músicas incompletas, consultando serviços online.",
-        "capas metadados artista album busca online informacoes",
-    ) {
-        LookupControl(progress, viewModel::startLibraryLookup, viewModel::cancelLibraryLookup)
-    },
-    Entry(
-        Category.Privacy,
-        "Buscar sozinho no Wi-Fi",
-        "Completa as informações novas quando o aparelho está no Wi-Fi.",
-        "automatico wifi rede internet busca",
-    ) {
-        SwitchControl(prefs.autoLookupOnWifi, viewModel::setAutoLookup)
-    },
-    Entry(
-        Category.Privacy,
-        "Gravar correções nos arquivos",
-        "Copia as correções feitas no app para as tags das músicas. O Android pede confirmação.",
-        "tags gravar arquivo metadados salvar correcoes",
-    ) {
-        PillButton("Gravar", R.drawable.ic_edit, primary = false, onClick = viewModel::writeAllEdits)
-    },
-    Entry(
-        Category.Privacy,
-        "Pasta de letras .lrc",
-        "O Android só libera arquivos .lrc de uma pasta que você escolher.",
-        "letra lyrics lrc pasta",
-    ) {
-        PillButton(
-            if (prefs.lyricsFolder == null) "Escolher pasta" else "Trocar pasta",
-            R.drawable.ic_lyrics,
-            primary = false,
-            onClick = onPickLyricsFolder,
-        )
-    },
-)
-
-private fun speedLabel(speed: Float): String {
-    val text = String.format(Locale.ROOT, "%.2f", speed).trimEnd('0').trimEnd('.')
-    return text.replace('.', ',') + "×"
-}
-
-private fun pitchLabel(semitones: Int): String = when {
-    semitones == 0 -> "Sem ajuste"
-    semitones > 0 -> "+$semitones semitons"
-    else -> "$semitones semitons"
-}
-
-@Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
-    val accent = LocalArtColors.current.accent
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
         Box(
-            Modifier
-                .weight(1f)
-                .height(48.dp)
-                .frost(RoundedCornerShape(Radii.pill))
-                .padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().padding(vertical = 6.dp).height(44.dp).papel(Ogival).padding(horizontal = 14.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (query.isEmpty()) {
-                Text(
-                    "Buscar nos ajustes",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (busca.isEmpty()) Text("Buscar nos ajustes", style = Ajuda.copy(fontStyle = FontStyle.Italic, fontSize = 16.sp))
             BasicTextField(
-                value = query,
-                onValueChange = onChange,
+                value = busca,
+                onValueChange = { busca = it },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(accent),
-                modifier = Modifier.fillMaxWidth(),
+                textStyle = TituloOpcao.copy(fontWeight = FontWeight.Normal),
+                cursorBrush = SolidColor(Rubrica),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Buscar nos ajustes" },
             )
         }
-        if (query.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
-            PlainIconButton(R.drawable.ic_close, "Limpar busca") { onChange("") }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            if (chave.isEmpty() && capitulo == null) {
+                items(Capitulos.entries) { item -> Sumario(item) { aberto = item } }
+            } else {
+                if (visiveis.isEmpty()) {
+                    item {
+                        Text(
+                            "Nada encontrado para \"${busca.trim()}\".",
+                            Modifier.fillMaxWidth().padding(top = 24.dp),
+                            style = Ajuda.copy(fontSize = 16.sp),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                items(visiveis, key = { "${it.capitulo} ${it.titulo}" }) { Linha(it) }
+            }
         }
     }
 }
 
+private val Ogival = androidx.compose.foundation.shape.RoundedCornerShape(Radii.card)
+
 @Composable
-private fun GroupLabel(text: String) {
-    Text(
-        text.uppercase(),
-        Modifier.padding(start = 32.dp, top = 20.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+private fun Sumario(capitulo: Capitulos, onClick: () -> Unit) {
+    val desenho: ImageBitmap = remember(capitulo) { pixels(capitulo.desenho, PALETA_CAPITULOS) }
+    Row(
+        Modifier.fillMaxWidth().height(70.dp).pressable(onClick, label = capitulo.titulo, pressedScale = 0.98f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Pixel(desenho, Modifier.size(36.dp, (36f * desenho.height / desenho.width).dp))
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(capitulo.titulo, style = Cabeca.copy(fontSize = 17.sp, color = Tinta), maxLines = 1)
+            Text(capitulo.resumo, style = Ajuda.copy(fontStyle = FontStyle.Italic), maxLines = 1)
+        }
+        Text("›", style = TituloOpcao.copy(fontSize = 28.sp, color = Rubrica))
+    }
+    Divisor()
 }
 
 @Composable
-private fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+private fun Divisor() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Tinta.copy(alpha = 0.22f)))
 }
 
-/** Título, frase de efeito e controle de uma opção. */
 @Composable
-private fun EntryView(entry: Entry) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(entry.title, style = MaterialTheme.typography.bodyLarge)
-        Note(entry.description)
-        Spacer(Modifier.height(10.dp))
-        entry.control()
+private fun Linha(opcao: Opcao) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(opcao.titulo, style = TituloOpcao)
+                if (opcao.ajuda.isNotEmpty()) Text(opcao.ajuda, style = Ajuda)
+            }
+            val chave = opcao.chave
+            if (chave != null) {
+                Spacer(Modifier.width(10.dp))
+                Chave(chave.first, opcao.titulo, chave.second)
+            }
+        }
+        opcao.controle?.let {
+            Spacer(Modifier.height(8.dp))
+            it()
+        }
+    }
+    Divisor()
+}
+
+private fun DrawScope.losango(centro: Offset, lado: Float, cor: Color) {
+    rotate(45f, centro) {
+        drawRect(cor, Offset(centro.x - lado / 2, centro.y - lado / 2), Size(lado, lado))
     }
 }
 
+/** Uma chave de ferrolho: o losango desliza e acende. */
 @Composable
-private fun ActionRow(@DrawableRes icon: Int, title: String, subtitle: String, onClick: () -> Unit) {
-    val accent = LocalArtColors.current.accent
-    Row(
+private fun Chave(ligada: Boolean, rotulo: String, onMudar: (Boolean) -> Unit) {
+    val posicao by animateFloatAsState(if (ligada) 1f else 0f, Motion3.bouncy(), label = "chave")
+    Box(
         Modifier
-            .fillMaxWidth()
-            .pressable(onClick, label = title, pressedScale = 0.98f)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .size(52.dp, 40.dp)
+            .pressable({ onMudar(!ligada) }, label = "$rotulo: ${if (ligada) "ligado" else "desligado"}", role = Role.Switch, haptic = true),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(accent.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
+                .size(52.dp, 26.dp)
+                .background(if (ligada) Rubrica.copy(alpha = 0.22f) else Tinta.copy(alpha = 0.12f))
+                .border(2.dp, Tinta),
+        )
+        Canvas(Modifier.size(52.dp, 26.dp)) {
+            val x = 13.dp.toPx() + 26.dp.toPx() * posicao
+            losango(Offset(x, size.height / 2), 14.dp.toPx(), if (ligada) Color(0xFFB3261F) else Color(0xFF6B5B48))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Fichas(opcoes: List<T>, escolhida: T, nome: (T) -> String, onEscolher: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        opcoes.forEach { opcao ->
+            val ativa = opcao == escolhida
+            Box(
+                Modifier.pressable({ onEscolher(opcao) }, label = nome(opcao), pressedScale = 0.92f, haptic = true),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    nome(opcao),
+                    Modifier
+                        .background(if (ativa) Rubrica else Color.Transparent)
+                        .border(1.dp, if (ativa) Rubrica else Tinta.copy(alpha = 0.55f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = TituloOpcao.copy(
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 15.sp,
+                        color = if (ativa) Color(0xFFF3E6C4) else Tinta,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** Barra com um losango dourado; [valor] e o resultado em números inteiros de [faixa]. */
+@Composable
+private fun Regua(valor: Int, faixa: IntRange, rotulo: (Int) -> String, onSalvar: (Int) -> Unit) {
+    var atual by remember(valor) { mutableFloatStateOf(valor.toFloat()) }
+    val salvar by rememberUpdatedState(onSalvar)
+    val tamanho = (faixa.last - faixa.first).toFloat()
+    Column {
+        Text(rotulo(atual.roundToInt()), Modifier.fillMaxWidth(), style = Cabeca.copy(fontSize = 14.sp), textAlign = TextAlign.End)
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .semantics { contentDescription = rotulo(atual.roundToInt()) }
+                .pointerInput(faixa) {
+                    fun de(x: Float) = faixa.first + (x / size.width).coerceIn(0f, 1f) * tamanho
+                    detectTapGestures {
+                        atual = de(it.x)
+                        salvar(atual.roundToInt())
+                    }
+                }
+                .pointerInput(faixa) {
+                    fun de(x: Float) = faixa.first + (x / size.width).coerceIn(0f, 1f) * tamanho
+                    detectHorizontalDragGestures(onDragEnd = { salvar(atual.roundToInt()) }) { mudanca, _ ->
+                        atual = de(mudanca.position.x)
+                    }
+                },
         ) {
-            Icon(painterResource(icon), contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Note(subtitle)
-        }
-        Icon(
-            painterResource(R.drawable.ic_back),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp).rotate(180f),
-        )
-    }
-}
-
-@Composable
-private fun <T> ChipRow(options: List<T>, selected: T, name: (T) -> String, onSelect: (T) -> Unit) {
-    val accent = LocalArtColors.current.accent
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(options) { option ->
-            val active = option == selected
-            Text(
-                name(option),
-                Modifier
-                    .clip(RoundedCornerShape(Radii.pill))
-                    .background(
-                        if (active) accent.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                    )
-                    .pressable({ onSelect(option) }, label = name(option), pressedScale = 0.92f)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (active) accent else MaterialTheme.colorScheme.onSurface,
-            )
+            val meio = size.height / 2
+            val x = (atual - faixa.first) / tamanho * size.width
+            drawRect(Tinta.copy(alpha = 0.33f), Offset(0f, meio - 2.dp.toPx()), Size(size.width, 4.dp.toPx()))
+            drawRect(Rubrica, Offset(0f, meio - 2.dp.toPx()), Size(x, 4.dp.toPx()))
+            losango(Offset(x, meio), 16.dp.toPx(), Tinta)
+            losango(Offset(x, meio), 11.dp.toPx(), Color(0xFFB9954A))
         }
     }
 }
 
+/** Dez faixas: passar o dedo por cima desenha a curva. */
 @Composable
-private fun SliderControl(
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    label: (Float) -> String,
-    onFinished: (Float) -> Unit,
-) {
-    val accent = LocalArtColors.current.accent
-    var current by remember(value) { mutableFloatStateOf(value) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.weight(1f))
-        Text(
-            label(current),
-            style = MaterialTheme.typography.labelLarge.merge(Tabular),
-            color = accent,
-        )
+private fun DezFaixas(eq: EqSettings, onSalvar: (List<Int>) -> Unit) {
+    var curva by remember(eq) { mutableStateOf(EqCurves.curva(eq.preset, eq.mine).takeIf { eq.preset < EqCurves.nomes.lastIndex } ?: eq.levels) }
+    val salvar by rememberUpdatedState(onSalvar)
+    Column {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .semantics { contentDescription = "Equalizador de dez faixas" }
+                .pointerInput(eq) {
+                    awaitEachGesture {
+                        fun marcar(ponto: Offset) {
+                            val faixa = (ponto.x / size.width * 10).toInt().coerceIn(0, 9)
+                            val nivel = ((0.5f - ponto.y / size.height) * 2 * EqCurves.LIMITE).roundToInt()
+                                .coerceIn(-EqCurves.LIMITE, EqCurves.LIMITE)
+                            curva = curva.toMutableList().also { it[faixa] = nivel }
+                        }
+                        val toque = awaitFirstDown()
+                        toque.consume()
+                        marcar(toque.position)
+                        while (true) {
+                            val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
+                            mudanca.consume()
+                            if (!mudanca.pressed) break
+                            marcar(mudanca.position)
+                        }
+                        salvar(curva)
+                    }
+                },
+        ) {
+            val largura = size.width / 10
+            val margem = 8.dp.toPx()
+            val alto = size.height - margem * 2
+            drawRect(Tinta.copy(alpha = 0.2f), Offset(0f, size.height / 2), Size(size.width, 1.dp.toPx()))
+            curva.forEachIndexed { i, nivel ->
+                val x = largura * i + largura / 2
+                val y = margem + alto * (0.5f - nivel / (2f * EqCurves.LIMITE))
+                drawRect(Tinta.copy(alpha = 0.33f), Offset(x - 2.dp.toPx(), margem), Size(4.dp.toPx(), alto))
+                losango(Offset(x, y), 15.dp.toPx(), Tinta)
+                losango(Offset(x, y), 10.dp.toPx(), Rubrica)
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            EqCurves.frequencias.forEach {
+                Text(it, Modifier.weight(1f), style = Ajuda.copy(fontSize = 11.sp), textAlign = TextAlign.Center, maxLines = 1)
+            }
+        }
     }
-    Slider(
-        value = current,
-        onValueChange = { current = it },
-        valueRange = range,
-        steps = steps,
-        onValueChangeFinished = { onFinished(current) },
-        colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
-    )
 }
 
 @Composable
-private fun SwitchControl(checked: Boolean, onChange: (Boolean) -> Unit) {
-    val accent = LocalArtColors.current.accent
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = accent),
-        )
-    }
-}
-
-@Composable
-private fun FolderSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val accent = LocalArtColors.current.accent
-    Row(
+private fun Botao(texto: String, onClick: () -> Unit) {
+    Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .pressable({ onChange(!checked) }, label = label, pressedScale = 0.99f)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(44.dp)
+            .pressable(onClick, label = texto, haptic = true)
+            .border(1.dp, Tinta.copy(alpha = 0.55f)),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = accent),
-        )
+        Text(texto, style = Cabeca.copy(fontSize = 14.sp))
     }
 }
 
+private fun velocidade(valor: Int): String =
+    String.format(Locale.ROOT, "%.2f", valor / 100f).trimEnd('0').trimEnd('.').replace('.', ',') + "×"
+
+private fun comSinal(valor: Int) = if (valor > 0) "+$valor" else "$valor"
+
+/** Todas as opções. A ordem aqui é a ordem na página. */
 @Composable
-private fun LookupControl(progress: LookupProgress, onStart: () -> Unit, onCancel: () -> Unit) {
-    val accent = LocalArtColors.current.accent
-    if (progress.running) {
-        Column {
-            Text(
-                "Buscando ${progress.done} de ${progress.total} · ${progress.updated} corrigidas",
-                style = MaterialTheme.typography.bodyLarge.merge(Tabular),
-            )
-            LinearProgressIndicator(
-                progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(4.dp)),
-                color = accent,
-            )
-            PillButton("Parar", R.drawable.ic_close, primary = false, onClick = onCancel)
-        }
-    } else {
-        Column {
-            if (progress.total > 0) {
-                Note("Última busca: ${progress.updated} de ${progress.total} corrigidas")
-                Spacer(Modifier.height(8.dp))
-            }
-            PillButton("Buscar agora", R.drawable.ic_magic, primary = false, onClick = onStart)
-        }
+private fun opcoes(library: Library): List<Opcao> {
+    val viewModel = LocalLibrary.current
+    val playback = LocalPlayback.current
+    val context = LocalContext.current
+    val prefs: AppPrefs by viewModel.prefs.collectAsStateWithLifecycle()
+    val progresso by viewModel.lookupProgress.collectAsStateWithLifecycle()
+    var apagar by remember { mutableStateOf(false) }
+
+    val pastaDeLetras = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
+        if (it != null) viewModel.setLyricsFolder(it)
     }
+    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        if (it != null) viewModel.backup(it)
+    }
+    val restaurar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) viewModel.restore(it)
+    }
+
+    if (apagar) {
+        AlertDialog(
+            onDismissRequest = { apagar = false },
+            title = { Text("Apagar as contagens?") },
+            text = { Text("\"Mais tocadas\" e \"Recentes\" recomeçam do zero. Favoritas e listas continuam. Não dá para desfazer.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        apagar = false
+                        viewModel.clearPlayStats()
+                    },
+                ) { Text("Apagar") }
+            },
+            dismissButton = { TextButton(onClick = { apagar = false }) { Text("Cancelar") } },
+        )
+    }
+
+    fun chave(valor: Boolean, mudar: (Boolean) -> Unit) = valor to mudar
+
+    val r = Capitulos.Reproducao
+    val s = Capitulos.Som
+    val f = Capitulos.Fone
+    val z = Capitulos.Sono
+    val b = Capitulos.Biblioteca
+    val a = Capitulos.Aparencia
+    val d = Capitulos.Privacidade
+
+    return listOf(
+        Opcao(r, "Passagem suave", "O volume desce no fim e sobe na próxima.", "fade transicao crossfade") {
+            Fichas(listOf(0, 2, 4, 6, 8), prefs.fadeSeconds, { if (it == 0) "Não" else "$it s" }, viewModel::setFadeSeconds)
+        },
+        Opcao(r, "Anterior reinicia a música", "Depois deste tempo, volta ao começo.", "voltar") {
+            Fichas(listOf(0, 3, 5, 10), prefs.previousRestartSeconds, { if (it == 0) "Nunca" else "$it s" }, viewModel::setPreviousRestartSeconds)
+        },
+        Opcao(r, "Voltar dentro da música", "Nos botões da notificação e do fone.", "retroceder pular segundos") {
+            Fichas(listOf(5, 10, 15, 30), prefs.seekBackSeconds, { "$it s" }, viewModel::setSeekBackSeconds)
+        },
+        Opcao(r, "Avançar dentro da música", "Nos botões da notificação e do fone.", "adiantar pular segundos") {
+            Fichas(listOf(5, 10, 15, 30), prefs.seekForwardSeconds, { "$it s" }, viewModel::setSeekForwardSeconds)
+        },
+        Opcao(r, "Velocidade", palavras = "rapido lento ritmo") {
+            Regua((prefs.playbackSpeed * 100).roundToInt(), 50..200, ::velocidade) {
+                viewModel.setPlaybackSpeed((it / 5) * 5 / 100f)
+            }
+        },
+        Opcao(r, "Tom", "Muda sem mexer na velocidade.", "semitom afinacao") {
+            Regua(prefs.pitchSemitones, -6..6, { if (it == 0) "normal" else comSinal(it) }, viewModel::setPitchSemitones)
+        },
+        Opcao(
+            r, "Continuar quando a fila acabar", "Toca outras da mesma pasta.",
+            chave = chave(prefs.autoContinue) { viewModel.set(Ajuste.AUTO_CONTINUE, it) },
+        ),
+        Opcao(
+            r, "Pular silêncios", "Corta o vazio no começo e no fim.",
+            chave = chave(prefs.skipSilence) { viewModel.set(Ajuste.SKIP_SILENCE, it) },
+        ),
+        Opcao(r, "Repetir só um trecho", "No player, segure a lâmina para marcar o começo, de novo para o fim, e mais uma vez para soltar.", "ab loop"),
+        Opcao(
+            r, "Continuar áudios longos", "Com mais de 10 minutos, volta de onde parou.", "podcast audiolivro",
+            chave = chave(prefs.longResume) { viewModel.set(Ajuste.LONG_RESUME, it) },
+        ),
+        Opcao(r, "Não parar com a tela apagada", "No HyperOS, use \"Sem restrições\" e \"Início automático\".", "bateria segundo plano") {
+            Botao("Abrir ajustes do app") {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        },
+
+        Opcao(s, "Volume além do máximo", "Muito alto distorce e pode ferir o ouvido.", "reforco aumentar alto") {
+            Regua(prefs.boost, 0..100, { "${100 + it}%" }) { viewModel.set(Ajuste.BOOST, it) }
+        },
+        Opcao(
+            s, "Proteger contra estouro", "Segura os picos quando o volume passa do normal.", "limitador",
+            chave = chave(prefs.limiter) { viewModel.set(Ajuste.LIMITER, it) },
+        ),
+        Opcao(s, "Equalizador", palavras = "eq", chave = chave(prefs.eq.enabled) { viewModel.setEq(prefs.eq.copy(enabled = it)) }),
+        Opcao(s, "Dez faixas", "Arraste o dedo por cima para desenhar o som.", "equalizador graves agudos bandas") {
+            // Mexer numa faixa liga o equalizador e passa a ser o "Meu".
+            DezFaixas(prefs.eq) {
+                viewModel.setEq(prefs.eq.copy(enabled = true, preset = EqCurves.nomes.lastIndex, levels = it))
+            }
+        },
+        Opcao(s, "Ajuste pronto", palavras = "preset rock pop voz grave equalizador") {
+            Fichas(EqCurves.nomes.indices.toList(), prefs.eq.preset, { EqCurves.nomes[it] }) {
+                viewModel.setEq(prefs.eq.copy(enabled = true, preset = it, levels = EqCurves.curva(it, prefs.eq.mine)))
+            }
+        },
+        Opcao(s, "Salvar como Meu", "Guarda a curva de agora.", "equalizador") {
+            Botao("Guardar curva") {
+                val atual = EqCurves.curva(prefs.eq.preset, prefs.eq.levels)
+                viewModel.setEq(prefs.eq.copy(mine = atual, levels = atual, preset = EqCurves.nomes.lastIndex))
+            }
+        },
+        Opcao(s, "Pré-amplificador", palavras = "ganho") {
+            Regua(prefs.preamp, -12..12, { "${comSinal(it)} dB" }) { viewModel.set(Ajuste.PREAMP, it) }
+        },
+        Opcao(s, "Reforço de graves", palavras = "bass") {
+            Regua(prefs.bass, 0..100, { "$it%" }) { viewModel.set(Ajuste.BASS, it) }
+        },
+        Opcao(s, "Agudos", palavras = "treble brilho") {
+            Regua(prefs.treble, 0..100, { "$it%" }) { viewModel.set(Ajuste.TREBLE, it) }
+        },
+        Opcao(s, "Ambiente", "Eco de sala.", "reverb") {
+            Fichas(listOf(0, 1, 2, 3), prefs.reverb, { listOf("Não", "Sala", "Salão", "Catedral")[it] }) {
+                viewModel.set(Ajuste.REVERB, it)
+            }
+        },
+        Opcao(s, "Som mais aberto", "Para fones. Alguns aparelhos ignoram.", "virtualizador estereo") {
+            Regua(prefs.wide, 0..100, { "$it%" }) { viewModel.set(Ajuste.WIDE, it) }
+        },
+        Opcao(s, "Nivelar volume", "Usa o ganho gravado nas músicas; só abaixa as altas.", "replaygain normalizar") {
+            Fichas(ReplayGainMode.entries, prefs.replayGain, { it.label }, viewModel::setReplayGain)
+        },
+        Opcao(s, "Equilíbrio dos lados", palavras = "balanco esquerda direita") {
+            Regua(prefs.balance, -100..100, { if (it == 0) "centro" else (if (it < 0) "Esq. " else "Dir. ") + kotlin.math.abs(it) }) {
+                viewModel.set(Ajuste.BALANCE, it)
+            }
+        },
+        Opcao(
+            s, "Som mono", "Os dois lados iguais, para um fone só.",
+            chave = chave(prefs.mono) { viewModel.set(Ajuste.MONO, it) },
+        ),
+
+        Opcao(
+            f, "Voltar a tocar ao conectar o fone", "Se a pausa veio de tirar o fone, em até 10 minutos.", "bluetooth carro",
+            chave = chave(prefs.resumeOnHeadset, viewModel::setResumeOnHeadset),
+        ),
+        Opcao(
+            f, "Pausar ao tirar o fone", palavras = "desconectar bluetooth",
+            chave = chave(prefs.pauseOnUnplug) { viewModel.set(Ajuste.PAUSE_ON_UNPLUG, it) },
+        ),
+        Opcao(
+            f, "Voltar depois de uma ligação", "Também vale para avisos de outros apps.", "chamada telefone",
+            chave = chave(prefs.resumeAfterCall) { viewModel.set(Ajuste.RESUME_AFTER_CALL, it) },
+        ),
+
+        Opcao(z, "Parar depois de", palavras = "temporizador dormir sono timer") {
+            val atual = when {
+                playback.sleepAtEndOfTrack -> com.playerdemusica.app.playback.SLEEP_END_OF_TRACK
+                playback.sleepAt > 0 -> null
+                playback.sleepTracks > 0 -> null
+                else -> 0
+            }
+            Fichas(
+                listOf(0, 15, 30, 45, 60, 90, com.playerdemusica.app.playback.SLEEP_END_OF_TRACK),
+                atual,
+                {
+                    when (it) {
+                        0 -> "Não"
+                        com.playerdemusica.app.playback.SLEEP_END_OF_TRACK -> "Fim da música"
+                        else -> "$it min"
+                    }
+                },
+            ) { playback.setSleepTimer(it ?: 0) }
+            if (playback.sleepAt > 0) Text("Temporizador ligado.", style = Ajuda)
+        },
+        Opcao(z, "Parar depois de quantas músicas", palavras = "temporizador dormir") {
+            Fichas(listOf(0, 1, 3, 5, 10), playback.sleepTracks, { if (it == 0) "Não" else "$it" }) {
+                if (it == 0) playback.setSleepTimer(0) else playback.sleepAfter(it)
+            }
+        },
+        Opcao(
+            z, "Baixar o volume aos poucos", "No último minuto antes de parar.",
+            chave = chave(prefs.sleepFade) { viewModel.set(Ajuste.SLEEP_FADE, it) },
+        ),
+        Opcao(
+            z, "Chacoalhar dá mais 15 minutos", "Só com o temporizador de tempo ligado.", "agitar balancar",
+            chave = chave(prefs.sleepShake) { viewModel.set(Ajuste.SLEEP_SHAKE, it) },
+        ),
+
+        Opcao(b, "Ignorar áudios menores que", "Toques e notas de voz ficam de fora.", "duracao curto") {
+            Fichas(listOf(0, 15, 30, 60), library.filters.minSeconds, { if (it == 0) "Não" else "$it s" }, viewModel::setMinSeconds)
+        },
+        Opcao(
+            b, "Esconder áudios de conversa", "WhatsApp, Telegram e gravações.", "ocultar voz",
+            chave = chave(library.filters.hideVoiceFolders, viewModel::setHideVoiceFolders),
+        ),
+        Opcao(b, "Pastas exibidas", "Desligue uma pasta para tirá-la do livro.", "ocultar esconder") {
+            Column {
+                library.allFolders.forEach { pasta ->
+                    val nome = pasta.ifEmpty { "Armazenamento" }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(nome, Modifier.weight(1f).padding(end = 10.dp), style = Ajuda.copy(color = Tinta, fontSize = 16.sp))
+                        Chave(pasta !in library.filters.hiddenFolders, nome) { viewModel.setFolderHidden(pasta, !it) }
+                    }
+                }
+            }
+        },
+        Opcao(b, "Ordem das canções", palavras = "ordenar titulo artista novas") {
+            Fichas(Ordem.entries, Ordem.entries.getOrElse(prefs.songOrder) { Ordem.Titulo }, { it.rotulo }) {
+                viewModel.set(Ajuste.SONG_ORDER, it.ordinal)
+            }
+        },
+        Opcao(
+            b, "Buscar capas e nomes no Wi-Fi", "Completa as músicas novas sozinho.", "automatico internet",
+            chave = chave(prefs.autoLookupOnWifi, viewModel::setAutoLookup),
+        ),
+        Opcao(b, "Buscar capas e nomes agora", "Consulta serviços online para as músicas incompletas.", "metadados artista album") {
+            if (progresso.running) {
+                Column {
+                    Text("Buscando ${progresso.done} de ${progresso.total} · ${progresso.updated} corrigidas", style = Ajuda)
+                    Spacer(Modifier.height(6.dp))
+                    Botao("Parar", viewModel::cancelLibraryLookup)
+                }
+            } else {
+                Column {
+                    if (progresso.total > 0) Text("Última busca: ${progresso.updated} de ${progresso.total} corrigidas", style = Ajuda)
+                    Botao("Buscar agora", viewModel::startLibraryLookup)
+                }
+            }
+        },
+        Opcao(b, "Gravar correções nos arquivos", "Copia as correções para as tags. O Android pede confirmação.", "metadados salvar") {
+            Botao("Gravar", viewModel::writeAllEdits)
+        },
+        Opcao(b, "Pasta de letras", "Arquivos .lrc.", "lyrics") {
+            Botao(if (prefs.lyricsFolder == null) "Escolher pasta" else "Trocar pasta") { pastaDeLetras.launch(null) }
+        },
+        Opcao(b, "Guardar minhas listas", "Um arquivo com as listas e favoritas.", "backup copia exportar") {
+            Botao("Guardar cópia") { guardar.launch("musisol-listas.json") }
+        },
+        Opcao(b, "Trazer listas de volta", "Lê uma cópia guardada sem apagar nada.", "backup restaurar importar") {
+            Botao("Abrir cópia") { restaurar.launch(arrayOf("application/json", "application/octet-stream")) }
+        },
+
+        Opcao(a, "Paisagem se mexe com o som", palavras = "efeitos ondas chamas visualizador") {
+            Fichas(Effects.entries, prefs.effectsChoice, { it.label }, viewModel::setEffects)
+        },
+        Opcao(a, "Atraso da paisagem", "Aumente se o fone Bluetooth atrasar.", "latencia sincronia") {
+            Regua(prefs.visualizerDelayMs, 0..1000, { "$it ms" }, viewModel::setVisualizerDelay)
+        },
+        Opcao(a, "Reduzir movimento", "Desliga a virada de página, a capa e a névoa.", "animacao acessibilidade") {
+            Fichas(ReduceMotion.entries, prefs.reduceMotion, { it.label }, viewModel::setReduceMotion)
+        },
+        Opcao(
+            a, "Deslizar a gravura troca de música", "Para os lados, no player.", "gesto arrastar",
+            chave = chave(prefs.swipeSong) { viewModel.set(Ajuste.SWIPE_SONG, it) },
+        ),
+        Opcao(
+            a, "Dois toques na gravura favoritam", palavras = "gesto favorita",
+            chave = chave(prefs.doubleTapFavorite) { viewModel.set(Ajuste.DOUBLE_TAP_FAVORITE, it) },
+        ),
+        Opcao(
+            a, "Manter a tela acesa no player", palavras = "apagar bloquear",
+            chave = chave(prefs.keepAwake) { viewModel.set(Ajuste.KEEP_AWAKE, it) },
+        ),
+        Opcao(
+            a, "Abrir o livro ao iniciar", "A capa de couro, uma vez por dia.", "capa abertura",
+            chave = chave(prefs.coverOnStart) {
+                context.getSharedPreferences("grimorio", Context.MODE_PRIVATE).edit().putBoolean("capa", it).apply()
+                viewModel.set(Ajuste.COVER_ON_START, it)
+            },
+        ),
+
+        Opcao(
+            d, "Permitir busca na internet", "Capas, nomes e letras. Só quando você pedir ou no Wi-Fi.", "online privacidade",
+            chave = chave(prefs.online) { viewModel.set(Ajuste.ONLINE, it) },
+        ),
+        Opcao(
+            d, "Contar quantas vezes ouvi", "Usado em Mais tocadas. Fica no celular.", "estatisticas",
+            chave = chave(prefs.countPlays) { viewModel.set(Ajuste.COUNT_PLAYS, it) },
+        ),
+        Opcao(d, "Apagar contagens", "Favoritas e listas continuam.", "zerar estatisticas") {
+            Botao("Apagar contagens") { apagar = true }
+        },
+    )
 }

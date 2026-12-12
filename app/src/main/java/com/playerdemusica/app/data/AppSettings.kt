@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -23,16 +24,31 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val Context.appSettings by preferencesDataStore(name = "app")
 
-/** Equalizador: [preset] -1 significa ajuste manual com [levels] em milibéis. */
+/** Equalizador de dez faixas, em milibéis. [preset] indexa [EqCurves.nomes]; o último é o "Meu". */
 data class EqSettings(
     val enabled: Boolean = false,
-    val preset: Int = -1,
-    val levels: List<Int> = emptyList(),
+    val preset: Int = 0,
+    val levels: List<Int> = EqCurves.plana,
+    val mine: List<Int> = EqCurves.plana,
 )
 
-enum class Effects(val label: String) { Off("Desligado"), Subtle("Sutil"), Intense("Intenso") }
+object EqCurves {
+    const val LIMITE = 1200
+    val frequencias = listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
+    val nomes = listOf("Normal", "Rock", "Pop", "Voz", "Grave", "Meu")
+    val plana = List(10) { 0 }
+    private val prontas = listOf(
+        plana,
+        listOf(600, 480, 240, -50, -200, -120, 190, 380, 520, 580),
+        listOf(-120, 50, 240, 380, 430, 290, 120, 50, 100, 140),
+        listOf(-360, -240, -100, 190, 480, 530, 430, 190, -50, -200),
+        listOf(840, 720, 480, 240, 50, 0, 0, 0, 0, 0),
+    )
 
-enum class ThemeMode(val label: String) { Dark("Escuro"), Light("Claro"), System("Do sistema") }
+    fun curva(preset: Int, mine: List<Int>): List<Int> = prontas.getOrNull(preset) ?: mine
+}
+
+enum class Effects(val label: String) { Off("Desligado"), Subtle("Sutil"), Intense("Intenso") }
 
 /** Ganho das tags ReplayGain: nenhum, o da faixa ou o do álbum (com a faixa como reserva). */
 enum class ReplayGainMode(val label: String) { Off("Desligado"), Track("Faixa"), Album("Álbum") }
@@ -50,7 +66,6 @@ data class AppPrefs(
     val visualizerDelayMs: Int = 250,
     /** 0 desliga a transição suave entre músicas. */
     val fadeSeconds: Int = 0,
-    val theme: ThemeMode = ThemeMode.Dark,
     /** Escolha do usuário para os efeitos, sem o ajuste de reduzir movimento. */
     val effectsChoice: Effects = Effects.Subtle,
     /** Passo do botão de voltar dentro da música. */
@@ -69,6 +84,29 @@ data class AppPrefs(
     val reduceMotion: ReduceMotion = ReduceMotion.FollowSystem,
     /** Resolvido a partir de [reduceMotion] e do pedido do sistema. */
     val motionReduced: Boolean = false,
+    val songOrder: Int = 0,
+    val skipSilence: Boolean = false,
+    val autoContinue: Boolean = false,
+    val longResume: Boolean = true,
+    val pauseOnUnplug: Boolean = true,
+    val resumeAfterCall: Boolean = true,
+    val boost: Int = 0,
+    val limiter: Boolean = true,
+    val preamp: Int = 0,
+    val treble: Int = 0,
+    val bass: Int = 0,
+    val wide: Int = 0,
+    val reverb: Int = 0,
+    val balance: Int = 0,
+    val mono: Boolean = false,
+    val sleepFade: Boolean = true,
+    val sleepShake: Boolean = false,
+    val swipeSong: Boolean = true,
+    val doubleTapFavorite: Boolean = true,
+    val keepAwake: Boolean = false,
+    val coverOnStart: Boolean = true,
+    val online: Boolean = true,
+    val countPlays: Boolean = true,
 )
 
 @Singleton
@@ -77,14 +115,14 @@ class AppSettings @Inject constructor(
 ) {
     private object Keys {
         val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
-        val EQ_PRESET = intPreferencesKey("eq_preset")
-        val EQ_LEVELS = stringPreferencesKey("eq_levels")
+        val EQ_PRESET = intPreferencesKey("eq10_preset")
+        val EQ_LEVELS = stringPreferencesKey("eq10_levels")
+        val EQ_MINE = stringPreferencesKey("eq10_mine")
         val AUTO_LOOKUP = booleanPreferencesKey("auto_lookup_wifi")
         val LYRICS_FOLDER = stringPreferencesKey("lyrics_folder")
         val EFFECTS = intPreferencesKey("effects")
         val VISUALIZER_DELAY = intPreferencesKey("visualizer_delay_ms")
         val FADE = intPreferencesKey("fade_seconds")
-        val THEME = intPreferencesKey("theme")
         val SEEK_BACK = intPreferencesKey("seek_back_seconds")
         val SEEK_FORWARD = intPreferencesKey("seek_forward_seconds")
         val PREVIOUS_RESTART = intPreferencesKey("previous_restart_seconds")
@@ -93,6 +131,37 @@ class AppSettings @Inject constructor(
         val REPLAY_GAIN = intPreferencesKey("replay_gain")
         val RESUME_HEADSET = booleanPreferencesKey("resume_on_headset")
         val REDUCE_MOTION = intPreferencesKey("reduce_motion")
+    }
+
+    /** Ajustes simples, um para cada campo novo de [AppPrefs]. */
+    object Ajuste {
+        val SONG_ORDER = intPreferencesKey("song_order")
+        val SKIP_SILENCE = booleanPreferencesKey("skip_silence")
+        val AUTO_CONTINUE = booleanPreferencesKey("auto_continue")
+        val LONG_RESUME = booleanPreferencesKey("long_resume")
+        val PAUSE_ON_UNPLUG = booleanPreferencesKey("pause_on_unplug")
+        val RESUME_AFTER_CALL = booleanPreferencesKey("resume_after_call")
+        val BOOST = intPreferencesKey("volume_boost")
+        val LIMITER = booleanPreferencesKey("limiter")
+        val PREAMP = intPreferencesKey("preamp_db")
+        val TREBLE = intPreferencesKey("treble")
+        val BASS = intPreferencesKey("bass")
+        val WIDE = intPreferencesKey("wide")
+        val REVERB = intPreferencesKey("reverb")
+        val BALANCE = intPreferencesKey("balance")
+        val MONO = booleanPreferencesKey("mono")
+        val SLEEP_FADE = booleanPreferencesKey("sleep_fade")
+        val SLEEP_SHAKE = booleanPreferencesKey("sleep_shake")
+        val SWIPE_SONG = booleanPreferencesKey("swipe_song")
+        val DOUBLE_TAP_FAVORITE = booleanPreferencesKey("double_tap_favorite")
+        val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
+        val COVER_ON_START = booleanPreferencesKey("cover_on_start")
+        val ONLINE = booleanPreferencesKey("online_allowed")
+        val COUNT_PLAYS = booleanPreferencesKey("count_plays")
+    }
+
+    suspend fun <T> set(key: Preferences.Key<T>, value: T) {
+        context.appSettings.edit { it[key] = value }
     }
 
     /** Muda quando o usuário liga ou desliga a animação do sistema ("Remover animações"). */
@@ -125,18 +194,15 @@ class AppSettings @Inject constructor(
         AppPrefs(
             eq = EqSettings(
                 enabled = preferences[Keys.EQ_ENABLED] ?: false,
-                preset = preferences[Keys.EQ_PRESET] ?: -1,
-                levels = preferences[Keys.EQ_LEVELS]
-                    ?.split(',')
-                    ?.mapNotNull { it.toIntOrNull() }
-                    .orEmpty(),
+                preset = preferences[Keys.EQ_PRESET] ?: 0,
+                levels = curva(preferences[Keys.EQ_LEVELS]),
+                mine = curva(preferences[Keys.EQ_MINE]),
             ),
             autoLookupOnWifi = preferences[Keys.AUTO_LOOKUP] ?: defaults.autoLookupOnWifi,
             lyricsFolder = preferences[Keys.LYRICS_FOLDER],
             effects = if (motionReduced) Effects.Off else choice,
             visualizerDelayMs = preferences[Keys.VISUALIZER_DELAY] ?: defaults.visualizerDelayMs,
             fadeSeconds = preferences[Keys.FADE] ?: defaults.fadeSeconds,
-            theme = ThemeMode.entries.getOrNull(preferences[Keys.THEME] ?: -1) ?: defaults.theme,
             effectsChoice = choice,
             seekBackSeconds = preferences[Keys.SEEK_BACK] ?: defaults.seekBackSeconds,
             seekForwardSeconds = preferences[Keys.SEEK_FORWARD] ?: defaults.seekForwardSeconds,
@@ -148,6 +214,29 @@ class AppSettings @Inject constructor(
             resumeOnHeadset = preferences[Keys.RESUME_HEADSET] ?: defaults.resumeOnHeadset,
             reduceMotion = reduceMotion,
             motionReduced = motionReduced,
+            songOrder = preferences[Ajuste.SONG_ORDER] ?: defaults.songOrder,
+            skipSilence = preferences[Ajuste.SKIP_SILENCE] ?: defaults.skipSilence,
+            autoContinue = preferences[Ajuste.AUTO_CONTINUE] ?: defaults.autoContinue,
+            longResume = preferences[Ajuste.LONG_RESUME] ?: defaults.longResume,
+            pauseOnUnplug = preferences[Ajuste.PAUSE_ON_UNPLUG] ?: defaults.pauseOnUnplug,
+            resumeAfterCall = preferences[Ajuste.RESUME_AFTER_CALL] ?: defaults.resumeAfterCall,
+            boost = preferences[Ajuste.BOOST] ?: defaults.boost,
+            limiter = preferences[Ajuste.LIMITER] ?: defaults.limiter,
+            preamp = preferences[Ajuste.PREAMP] ?: defaults.preamp,
+            treble = preferences[Ajuste.TREBLE] ?: defaults.treble,
+            bass = preferences[Ajuste.BASS] ?: defaults.bass,
+            wide = preferences[Ajuste.WIDE] ?: defaults.wide,
+            reverb = preferences[Ajuste.REVERB] ?: defaults.reverb,
+            balance = preferences[Ajuste.BALANCE] ?: defaults.balance,
+            mono = preferences[Ajuste.MONO] ?: defaults.mono,
+            sleepFade = preferences[Ajuste.SLEEP_FADE] ?: defaults.sleepFade,
+            sleepShake = preferences[Ajuste.SLEEP_SHAKE] ?: defaults.sleepShake,
+            swipeSong = preferences[Ajuste.SWIPE_SONG] ?: defaults.swipeSong,
+            doubleTapFavorite = preferences[Ajuste.DOUBLE_TAP_FAVORITE] ?: defaults.doubleTapFavorite,
+            keepAwake = preferences[Ajuste.KEEP_AWAKE] ?: defaults.keepAwake,
+            coverOnStart = preferences[Ajuste.COVER_ON_START] ?: defaults.coverOnStart,
+            online = preferences[Ajuste.ONLINE] ?: defaults.online,
+            countPlays = preferences[Ajuste.COUNT_PLAYS] ?: defaults.countPlays,
         )
     }
 
@@ -156,6 +245,7 @@ class AppSettings @Inject constructor(
             it[Keys.EQ_ENABLED] = eq.enabled
             it[Keys.EQ_PRESET] = eq.preset
             it[Keys.EQ_LEVELS] = eq.levels.joinToString(",")
+            it[Keys.EQ_MINE] = eq.mine.joinToString(",")
         }
     }
 
@@ -179,10 +269,6 @@ class AppSettings @Inject constructor(
 
     suspend fun setFadeSeconds(seconds: Int) {
         context.appSettings.edit { it[Keys.FADE] = seconds }
-    }
-
-    suspend fun setTheme(theme: ThemeMode) {
-        context.appSettings.edit { it[Keys.THEME] = theme.ordinal }
     }
 
     suspend fun setSeekBackSeconds(seconds: Int) {
@@ -218,6 +304,9 @@ class AppSettings @Inject constructor(
         context.appSettings.edit { it[Keys.REDUCE_MOTION] = mode.ordinal }
     }
 }
+
+private fun curva(texto: String?): List<Int> =
+    texto?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 10 } ?: EqCurves.plana
 
 /** Lê a escala de animação do sistema: 0 quer dizer "Remover animações". */
 private fun reducesMotion(resolver: ContentResolver): Boolean = runCatching {

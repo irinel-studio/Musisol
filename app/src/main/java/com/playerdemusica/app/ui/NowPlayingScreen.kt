@@ -1,6 +1,12 @@
 package com.playerdemusica.app.ui
 
 import androidx.activity.compose.BackHandler
+import kotlin.math.abs
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -88,6 +94,9 @@ fun NowPlayingScreen(
     onClose: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    swipeSong: Boolean,
+    doubleTapFavorite: Boolean,
+    keepAwake: Boolean,
 ) {
     BackHandler(onBack = onClose)
     val viewModel = LocalLibrary.current
@@ -96,6 +105,13 @@ fun NowPlayingScreen(
     val parado = LocalMotionReduced.current
     var versos by rememberSaveable { mutableStateOf(false) }
     var temporizador by remember { mutableStateOf(false) }
+    // Começo do trecho já marcado, esperando o fim.
+    var inicioDoTrecho by remember(state.mediaId) { mutableStateOf(-1L) }
+    val view = LocalView.current
+    DisposableEffect(keepAwake) {
+        view.keepScreenOn = keepAwake
+        onDispose { view.keepScreenOn = false }
+    }
 
     val cenario = remember { Paisagem() }
     var momento by remember { mutableFloatStateOf(0f) }
@@ -144,7 +160,7 @@ fun NowPlayingScreen(
                     }
                 }
             } else {
-                if (kotlin.math.abs(alvo - pintado) > 0.0005f) {
+                if (abs(alvo - pintado) > 0.0005f) {
                     momento = alvo
                     cenario.pintar(alvo, tempo, 0f)
                     quadro++
@@ -175,6 +191,21 @@ fun NowPlayingScreen(
                         onDragStart = { arrastado = 0f },
                         onDragEnd = { if (arrastado > 90.dp.toPx()) onClose() },
                     ) { _, quanto -> arrastado += quanto }
+                }
+                .pointerInput(player, swipeSong, versos) {
+                    if (!swipeSong || versos) return@pointerInput
+                    var arrastado = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { arrastado = 0f },
+                        onDragEnd = {
+                            if (arrastado < -70.dp.toPx()) player.seekToNext()
+                            if (arrastado > 70.dp.toPx()) player.seekToPrevious()
+                        },
+                    ) { _, quanto -> arrastado += quanto }
+                }
+                .pointerInput(state.trackId, doubleTapFavorite, versos) {
+                    if (!doubleTapFavorite || versos) return@pointerInput
+                    detectTapGestures(onDoubleTap = { state.trackId?.let(viewModel::toggleFavorite) })
                 },
         ) {
             if (versos) {
@@ -248,8 +279,26 @@ fun NowPlayingScreen(
                 }
             }
 
+            fun fracao(ms: Long) = if (ms < 0 || state.durationMs <= 0) -1f else ms.toFloat() / state.durationMs
             Lamina(
                 momento = { momento },
+                marcaA = fracao(if (inicioDoTrecho >= 0) inicioDoTrecho else playback.loopA),
+                marcaB = fracao(playback.loopB),
+                onSegurar = {
+                    val agora = player.currentPosition
+                    when {
+                        playback.loopA >= 0 -> {
+                            inicioDoTrecho = -1L
+                            playback.setLoop(-1L, -1L)
+                        }
+                        inicioDoTrecho < 0 -> inicioDoTrecho = agora
+                        agora > inicioDoTrecho + 1_000 -> {
+                            playback.setLoop(inicioDoTrecho, agora)
+                            inicioDoTrecho = -1L
+                        }
+                        else -> inicioDoTrecho = -1L
+                    }
+                },
                 onPosicao = { fracao ->
                     if (state.durationMs > 0) {
                         momento = fracao
@@ -283,7 +332,12 @@ fun NowPlayingScreen(
                 )
                 Casa("Versos", ICONE_PERGAMINHO, versos) { versos = !versos }
                 val dormindo = playback.sleepAt > 0 || playback.sleepAtEndOfTrack
-                Casa(rotuloDoRepouso(playback.sleepAt, playback.sleepAtEndOfTrack), ICONE_AMPULHETA, dormindo) { temporizador = true }
+                val rotulo = if (playback.sleepTracks > 0) {
+                    "Mais ${playback.sleepTracks}"
+                } else {
+                    rotuloDoRepouso(playback.sleepAt, playback.sleepAtEndOfTrack)
+                }
+                Casa(rotulo, ICONE_AMPULHETA, dormindo || playback.sleepTracks > 0) { temporizador = true }
                 Casa("Fila", LIVROS, false, onOpenQueue)
             }
         }
@@ -341,8 +395,16 @@ private fun Arma(descricao: String, onClick: () -> Unit, desenho: @Composable ()
 
 /** A barra de progresso: uma lâmina que se enche de sangue do cabo até a ponta. */
 @Composable
-private fun Lamina(momento: () -> Float, onPosicao: (Float) -> Unit) {
+private fun Lamina(
+    momento: () -> Float,
+    marcaA: Float,
+    marcaB: Float,
+    onSegurar: () -> Unit,
+    onPosicao: (Float) -> Unit,
+) {
     val posicionar by rememberUpdatedState(onPosicao)
+    val segurar by rememberUpdatedState(onSegurar)
+    val haptics = LocalHapticFeedback.current
     var puxando by remember { mutableStateOf<Float?>(null) }
     Canvas(
         Modifier
@@ -354,14 +416,34 @@ private fun Lamina(momento: () -> Float, onPosicao: (Float) -> Unit) {
                     fun fracao(x: Float) = ((x / size.width * 110f - 14f) / 95f).coerceIn(0f, 0.995f)
                     val toque = awaitFirstDown()
                     toque.consume()
-                    var valor = fracao(toque.position.x)
+                    // Parado sobre a lâmina por um instante marca o trecho; qualquer outro gesto muda a posição.
+                    val folga = viewConfiguration.touchSlop
+                    val segurou = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        var moveu = false
+                        while (!moveu) {
+                            val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id }
+                            if (mudanca == null || !mudanca.pressed) break
+                            moveu = abs(mudanca.position.x - toque.position.x) > folga
+                        }
+                        true
+                    } == null
+                    if (segurou) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        segurar()
+                        while (true) {
+                            val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
+                            mudanca.consume()
+                            if (!mudanca.pressed) break
+                        }
+                        return@awaitEachGesture
+                    }
+                    var valor = fracao(currentEvent.changes.firstOrNull { it.id == toque.id }?.position?.x ?: toque.position.x)
                     puxando = valor
-                    while (true) {
+                    while (currentEvent.changes.any { it.id == toque.id && it.pressed }) {
                         val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
                         mudanca.consume()
                         valor = fracao(mudanca.position.x)
                         puxando = valor
-                        if (!mudanca.pressed) break
                     }
                     posicionar(valor)
                     puxando = null
@@ -387,6 +469,9 @@ private fun Lamina(momento: () -> Float, onPosicao: (Float) -> Unit) {
         peca(0xFF5E0C0F, 14, 3, min(n, 89), 5)
         peca(0xFFB32A26, 14, 4, min(n, 89), 2)
         peca(0xFFB32A26, 103, 4, min(n - 89, 6), 3)
+        listOf(marcaA, marcaB).filter { it >= 0f }.forEach {
+            peca(0xFF8FD0FF, 14 + (it.coerceAtMost(1f) * 95).toInt().coerceAtMost(94), 0, 1, 11)
+        }
         val ponta = min(14 + n, 108)
         peca(0xFFF6C453, ponta, 2, 1, 7)
         peca(0xFFFFF0C0, ponta, 4, 1, 3)

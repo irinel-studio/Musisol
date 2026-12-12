@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         // Cresce a cada build, para o Android aceitar a atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.15.0"
+        versionName = "0.16.0"
     }
 
     if (keystorePath != null) {
@@ -57,8 +57,6 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.animation)
     implementation(libs.compose.foundation)
-    implementation(libs.haze)
-    implementation(libs.haze.blur)
     implementation(libs.palette)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

@@ -44,7 +44,10 @@ internal fun CapaDeCouro() {
     val context = LocalContext.current
     val preferencias = remember { context.getSharedPreferences("grimorio", Context.MODE_PRIVATE) }
     var fechada by rememberSaveable {
-        mutableStateOf(preferencias.getLong("aberto_em", -1L) != LocalDate.now().toEpochDay())
+        mutableStateOf(
+            preferencias.getBoolean("capa", true) &&
+                preferencias.getLong("aberto_em", -1L) != LocalDate.now().toEpochDay(),
+        )
     }
     if (!fechada || LocalMotionReduced.current) return
 

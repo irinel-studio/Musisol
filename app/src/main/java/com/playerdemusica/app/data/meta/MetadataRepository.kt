@@ -158,7 +158,8 @@ class MetadataRepository @Inject constructor(
     /** Roda a busca da biblioteca uma vez por sessão, se o usuário ativou e há Wi-Fi. */
     suspend fun autoLookupIfAllowed() {
         if (autoStarted) return
-        if (!settings.values.first().autoLookupOnWifi || !onUnmeteredNetwork()) return
+        val prefs = settings.values.first()
+        if (!prefs.online || !prefs.autoLookupOnWifi || !onUnmeteredNetwork()) return
         autoStarted = true
         startLibraryLookup()
     }

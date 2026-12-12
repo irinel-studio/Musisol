@@ -66,6 +66,48 @@ object AudioLevels {
     }
 }
 
+/** Equilíbrio dos lados (-1 esquerda, 1 direita) e som mono, lidos pelo [SidesProcessor]. */
+object Sides {
+    @Volatile var balance = 0f
+
+    @Volatile var mono = false
+}
+
+/** Junta ou pesa os dois canais; sem ajuste, só repassa o som. */
+class SidesProcessor : BaseAudioProcessor() {
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
+        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount == 2) {
+            inputAudioFormat
+        } else {
+            AudioProcessor.AudioFormat.NOT_SET
+        }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val size = inputBuffer.remaining()
+        if (size == 0) return
+        val output = replaceOutputBuffer(size)
+        val balance = Sides.balance
+        val mono = Sides.mono
+        if (balance == 0f && !mono) {
+            output.put(inputBuffer)
+        } else {
+            val left = (1f - balance).coerceIn(0f, 1f)
+            val right = (1f + balance).coerceIn(0f, 1f)
+            while (inputBuffer.remaining() >= 4) {
+                var a = inputBuffer.short.toInt()
+                var b = inputBuffer.short.toInt()
+                if (mono) {
+                    a = (a + b) / 2
+                    b = a
+                }
+                output.putShort((a * left).toInt().toShort())
+                output.putShort((b * right).toInt().toShort())
+            }
+        }
+        output.flip()
+    }
+}
+
 /** Passa o áudio adiante sem mudar nada e mede a energia a cada 10 ms. */
 class LevelsProcessor : BaseAudioProcessor() {
     private var channels = 2
@@ -165,6 +207,6 @@ class LevelsRenderersFactory(context: Context) : DefaultRenderersFactory(context
     ): AudioSink = DefaultAudioSink.Builder(context)
         .setEnableFloatOutput(enableFloatOutput)
         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-        .setAudioProcessors(arrayOf(LevelsProcessor()))
+        .setAudioProcessors(arrayOf(SidesProcessor(), LevelsProcessor()))
         .build()
 }

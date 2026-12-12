@@ -3,6 +3,10 @@ package com.playerdemusica.app.playback
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -36,6 +40,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.kyant.taglib.TagLib
 import com.playerdemusica.app.MainActivity
+import com.playerdemusica.app.data.AppPrefs
 import com.playerdemusica.app.data.AppSettings
 import com.playerdemusica.app.data.MusicRepository
 import com.playerdemusica.app.data.ReplayGainMode
@@ -43,6 +48,7 @@ import com.playerdemusica.app.ui.decode
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,6 +94,14 @@ class PlaybackService : MediaLibraryService() {
     /** Quando a música pausou porque o fone saiu; 0 se não foi essa a causa. */
     private var noisyPauseAt = 0L
     private var resumeOnHeadset = true
+    private var prefs = AppPrefs()
+    private var sleepTracks = 0
+    private var sleepFade = 1f
+    private var loopJob: Job? = null
+    private var longJob: Job? = null
+    private var longResumed: String? = null
+    private var continueJob: Job? = null
+    private var shake: SensorEventListener? = null
     private var audioManager: AudioManager? = null
     private var headsetJob: Job? = null
 
@@ -112,9 +126,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Estado publicado para as telas: temporizador e equalizador. */
+    /** Estado publicado para as telas: temporizador e trecho repetido. */
     private val extras = Bundle()
-    private val equalizer = EqualizerController(::publishExtras)
+    private lateinit var sound: SoundController
 
     override fun onCreate() {
         super.onCreate()
@@ -130,6 +144,7 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(PlayerEvents())
+        sound = SoundController(player)
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -149,7 +164,7 @@ class PlaybackService : MediaLibraryService() {
             .setBitmapLoader(bitmaps)
             .build()
 
-        equalizer.attach(player.audioSessionId)
+        sound.attach(player.audioSessionId)
 
         audioManager = getSystemService(AudioManager::class.java)?.also {
             it.registerAudioDeviceCallback(headsets, Handler(Looper.getMainLooper()))
@@ -163,7 +178,13 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             settings.values.collect { prefs ->
-                equalizer.update(prefs.eq)
+                val before = this@PlaybackService.prefs
+                this@PlaybackService.prefs = prefs
+                sound.update(prefs)
+                player.skipSilenceEnabled = prefs.skipSilence
+                player.setHandleAudioBecomingNoisy(prefs.pauseOnUnplug)
+                if (prefs.autoContinue && !before.autoContinue) continueQueue()
+                if (prefs.sleepShake != before.sleepShake) updateShake()
                 fadeSeconds = prefs.fadeSeconds
                 resumeOnHeadset = prefs.resumeOnHeadset
                 player.setSeekBackIncrementMs(prefs.seekBackSeconds * 1_000L)
@@ -196,8 +217,9 @@ class PlaybackService : MediaLibraryService() {
         saveQueue()
         audioManager?.unregisterAudioDeviceCallback(headsets)
         audioManager = null
+        stopShake()
         scope.cancel()
-        equalizer.release()
+        sound.release()
         session?.release()
         session = null
         player.release()
@@ -219,21 +241,21 @@ class PlaybackService : MediaLibraryService() {
         session?.setMediaButtonPreferences(listOf(button))
     }
 
-    private fun setSleepTimer(minutes: Int) {
+    private fun setSleepTimer(minutes: Int, tracks: Int = 0) {
         sleepJob?.cancel()
         sleepJob = null
+        sleepTracks = 0
+        setSleepFade(1f)
         player.setPauseAtEndOfMediaItems(false)
 
         when {
-            minutes > 0 -> {
-                val millis = minutes * 60_000L
-                publishSleep(System.currentTimeMillis() + millis, false)
-                sleepJob = scope.launch {
-                    delay(millis)
-                    player.pause()
-                    publishSleep(0L, false)
-                }
+            tracks > 0 -> {
+                sleepTracks = tracks
+                player.setPauseAtEndOfMediaItems(tracks == 1)
+                publishSleep(0L, false)
             }
+
+            minutes > 0 -> startCountdown(minutes * 60_000L)
 
             minutes == SLEEP_END_OF_TRACK -> {
                 player.setPauseAtEndOfMediaItems(true)
@@ -242,10 +264,134 @@ class PlaybackService : MediaLibraryService() {
 
             else -> publishSleep(0L, false)
         }
+        updateShake()
+    }
+
+    private fun startCountdown(millis: Long) {
+        sleepJob?.cancel()
+        val at = System.currentTimeMillis() + millis
+        publishSleep(at, false)
+        sleepJob = scope.launch {
+            var left = millis
+            while (left > 0) {
+                // No último minuto o volume vai baixando.
+                if (prefs.sleepFade && left < FADE_OUT_MS) {
+                    setSleepFade((left / FADE_OUT_MS.toFloat()).coerceAtLeast(0.05f))
+                }
+                delay(if (left < FADE_OUT_MS) 250L else (left - FADE_OUT_MS).coerceIn(250L, 5_000L))
+                left = at - System.currentTimeMillis()
+            }
+            player.pause()
+            setSleepFade(1f)
+            publishSleep(0L, false)
+            stopShake()
+        }
+    }
+
+    private fun setSleepFade(value: Float) {
+        if (sleepFade == value) return
+        sleepFade = value
+        updateFade()
     }
 
     private fun publishSleep(at: Long, endOfTrack: Boolean) {
-        publishExtras(bundleOf(EXTRA_SLEEP_AT to at, EXTRA_SLEEP_END_OF_TRACK to endOfTrack))
+        publishExtras(
+            bundleOf(EXTRA_SLEEP_AT to at, EXTRA_SLEEP_END_OF_TRACK to endOfTrack, EXTRA_SLEEP_TRACKS to sleepTracks),
+        )
+    }
+
+    /** Chacoalhar o celular dá mais 15 minutos, só enquanto houver um temporizador de tempo. */
+    private fun updateShake() {
+        val wanted = prefs.sleepShake && (extras.getLong(EXTRA_SLEEP_AT) > 0)
+        if (!wanted) {
+            stopShake()
+            return
+        }
+        if (shake != null) return
+        val sensors = getSystemService(SensorManager::class.java) ?: return
+        val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        var last = 0L
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val (x, y, z) = event.values
+                val force = sqrt(x * x + y * y + z * z) / SensorManager.GRAVITY_EARTH
+                val now = System.currentTimeMillis()
+                val at = extras.getLong(EXTRA_SLEEP_AT)
+                if (force > SHAKE_FORCE && now - last > 4_000 && at > 0) {
+                    last = now
+                    setSleepFade(1f)
+                    startCountdown((at - now).coerceAtLeast(0) + 15 * 60_000L)
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        sensors.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)
+        shake = listener
+    }
+
+    private fun stopShake() {
+        shake?.let { getSystemService(SensorManager::class.java)?.unregisterListener(it) }
+        shake = null
+    }
+
+    private fun setLoop(a: Long, b: Long) {
+        loopJob?.cancel()
+        loopJob = null
+        publishExtras(bundleOf(EXTRA_LOOP_A to a, EXTRA_LOOP_B to b))
+        if (a < 0 || b <= a) return
+        loopJob = scope.launch {
+            while (isActive) {
+                if (player.isPlaying && player.currentPosition >= b) player.seekTo(a)
+                delay(60)
+            }
+        }
+    }
+
+    /** Guarda onde parou nos áudios longos e volta para lá quando tocam de novo. */
+    private fun trackLongAudio() {
+        longJob?.cancel()
+        if (!prefs.longResume) return
+        longJob = scope.launch {
+            val saved = getSharedPreferences("longos", MODE_PRIVATE)
+            while (isActive) {
+                val id = player.currentMediaItem?.mediaId
+                val duration = player.duration
+                if (id != null && duration != C.TIME_UNSET && duration >= LONG_AUDIO_MS) {
+                    val position = player.currentPosition
+                    if (longResumed != id) {
+                        longResumed = id
+                        val where = saved.getLong(id, 0L)
+                        if (where > 0 && position < 5_000 && where < duration - 30_000) player.seekTo(where)
+                    } else if (player.isPlaying) {
+                        val edit = saved.edit()
+                        if (position > duration - 30_000) {
+                            edit.remove(id)
+                        } else if (position > 30_000) {
+                            edit.putLong(id, position)
+                        }
+                        edit.apply()
+                    }
+                }
+                delay(2_000)
+            }
+        }
+    }
+
+    /** Na última música da fila, acrescenta outras da mesma pasta. */
+    private fun continueQueue() {
+        if (!prefs.autoContinue || player.mediaItemCount == 0 || player.hasNextMediaItem()) return
+        if (player.repeatMode != Player.REPEAT_MODE_OFF) return
+        val id = currentTrackId() ?: return
+        continueJob?.cancel()
+        continueJob = scope.launch {
+            val songs = repository.library.first().songs
+            val folder = songs.find { it.id == id }?.folder ?: return@launch
+            val queued = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
+            val others = songs.filter { it.id.toString() !in queued }
+            val next = others.filter { it.folder == folder }.ifEmpty { others }.shuffled().take(30)
+            if (next.isNotEmpty() && !player.hasNextMediaItem()) player.addMediaItems(next.map { it.toMediaItem() })
+        }
     }
 
     private fun publishExtras(update: Bundle) {
@@ -281,7 +427,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Único ponto que escreve em [Player.setVolume]: fade x ganho do ReplayGain. */
     private fun applyVolume(fade: Float) {
-        player.volume = (fade * replayGain).coerceIn(0f, 1f)
+        player.volume = (fade * replayGain * sleepFade).coerceIn(0f, 1f)
     }
 
     /** Velocidade e tom valem para cada música; o tom é independente da velocidade. */
@@ -377,8 +523,17 @@ class PlaybackService : MediaLibraryService() {
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             mediaItem?.mediaId?.toLongOrNull()?.let { id ->
-                scope.launch { repository.countPlay(id) }
+                if (prefs.countPlays) scope.launch { repository.countPlay(id) }
             }
+            setLoop(-1L, -1L)
+            longResumed = null
+            if (sleepTracks > 0 && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                sleepTracks--
+                if (sleepTracks == 1) player.setPauseAtEndOfMediaItems(true)
+                publishSleep(0L, false)
+            }
+            continueQueue()
+            trackLongAudio()
             applyPlaybackParameters()
             refreshReplayGain()
             refreshButtons()
@@ -386,7 +541,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) noisyPauseAt = 0L
+            if (isPlaying) {
+                noisyPauseAt = 0L
+                trackLongAudio()
+            }
             updateFade()
             if (!isPlaying) saveQueue()
         }
@@ -407,7 +565,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            equalizer.attach(audioSessionId)
+            sound.attach(audioSessionId)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -417,8 +575,14 @@ class PlaybackService : MediaLibraryService() {
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 // O temporizador "ao fim da música" já cumpriu seu papel.
                 player.setPauseAtEndOfMediaItems(false)
+                sleepTracks = 0
                 publishSleep(0L, false)
             }
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            val interrupted = playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+            if (interrupted && !prefs.resumeAfterCall) player.pause()
         }
     }
 
@@ -430,6 +594,7 @@ class PlaybackService : MediaLibraryService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(FavoriteCommand)
                 .add(SleepCommand)
+                .add(LoopCommand)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -447,7 +612,9 @@ class PlaybackService : MediaLibraryService() {
                     scope.launch { repository.toggleFavorite(id) }
                 }
 
-                ACTION_SLEEP -> setSleepTimer(args.getInt(EXTRA_MINUTES))
+                ACTION_SLEEP -> setSleepTimer(args.getInt(EXTRA_MINUTES), args.getInt(EXTRA_TRACKS))
+
+                ACTION_LOOP -> setLoop(args.getLong(EXTRA_LOOP_A, -1L), args.getLong(EXTRA_LOOP_B, -1L))
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
@@ -516,6 +683,9 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val WIDGET_ART_PX = 200
+        const val FADE_OUT_MS = 60_000L
+        const val LONG_AUDIO_MS = 10 * 60_000L
+        const val SHAKE_FORCE = 2.4f
 
         /** Pausa por fone desconectado só é retomada até este tempo depois. */
         const val RESUME_WINDOW_MS = 10 * 60_000L

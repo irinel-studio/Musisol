@@ -1,6 +1,7 @@
 package com.playerdemusica.app.data
 
 import android.net.Uri
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,30 @@ class MusicRepository @Inject constructor(
     }
 
     suspend fun countPlay(id: Long) = user.countPlay(id, System.currentTimeMillis())
+
+    suspend fun clearPlayStats() = user.clearPlayStats()
+
+    suspend fun backup(uri: Uri) {
+        val current = library.first()
+        val data = BackupData(
+            current.favorites.map(Backup::song),
+            current.playlists.map { playlist -> playlist.name to playlist.tracks.map(Backup::song) },
+        )
+        files.write(uri, Backup.write(data))
+    }
+
+    /** Traz favoritas e listas de volta sem apagar nada; devolve quantas listas foram criadas. */
+    suspend fun restore(uri: Uri): Int {
+        val data = Backup.read(files.read(uri).second)
+        val current = library.first()
+        Backup.match(data.favorites, current.songs)
+            .filter { it.id !in current.favoriteIds }
+            .forEach { user.addFavorite(Favorite(it.id, System.currentTimeMillis())) }
+        val existing = current.playlists.map { it.name }.toSet()
+        val new = data.playlists.filter { it.first !in existing }
+        new.forEach { (name, songs) -> createPlaylist(name, Backup.match(songs, current.songs).map { it.id }) }
+        return new.size
+    }
 
     suspend fun createPlaylist(name: String, trackIds: List<Long>): Long =
         user.createPlaylist(name, System.currentTimeMillis(), trackIds)

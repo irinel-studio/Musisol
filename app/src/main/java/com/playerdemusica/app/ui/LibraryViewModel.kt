@@ -3,6 +3,7 @@ package com.playerdemusica.app.ui
 import android.app.PendingIntent
 import android.net.Uri
 import android.util.Log
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.playerdemusica.app.data.AppPrefs
@@ -13,7 +14,6 @@ import com.playerdemusica.app.data.Library
 import com.playerdemusica.app.data.MusicRepository
 import com.playerdemusica.app.data.ReduceMotion
 import com.playerdemusica.app.data.ReplayGainMode
-import com.playerdemusica.app.data.ThemeMode
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.lyrics.Lyrics
 import com.playerdemusica.app.data.lyrics.LyricsRepository
@@ -154,7 +154,14 @@ class LibraryViewModel @Inject constructor(
 
     // Informações e capas
 
-    suspend fun searchOnline(track: Track): List<Candidate> = metadata.search(track)
+    suspend fun searchOnline(track: Track): List<Candidate> = if (online()) metadata.search(track) else emptyList()
+
+    /** Avisa quando o usuário pede algo da internet com a busca desligada. */
+    private suspend fun online(): Boolean {
+        if (prefs.value.online) return true
+        _messages.send("A busca na internet está desligada nos ajustes")
+        return false
+    }
 
     fun applyCandidate(track: Track, candidate: Candidate, writeToFile: Boolean) =
         run("Não foi possível aplicar", "Informações atualizadas") {
@@ -203,7 +210,9 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    fun startLibraryLookup() = metadata.startLibraryLookup()
+    fun startLibraryLookup() {
+        viewModelScope.launch { if (online()) metadata.startLibraryLookup() }
+    }
 
     fun cancelLibraryLookup() = metadata.cancelLibraryLookup()
 
@@ -211,7 +220,7 @@ class LibraryViewModel @Inject constructor(
 
     suspend fun lyrics(track: Track): Lyrics? = lyricsRepository.load(track)
 
-    suspend fun lyricsOnline(track: Track): Lyrics? = lyricsRepository.fetchOnline(track)
+    suspend fun lyricsOnline(track: Track): Lyrics? = if (online()) lyricsRepository.fetchOnline(track) else null
 
     suspend fun importLyrics(track: Track, uri: Uri): Lyrics? = lyricsRepository.import(track, uri)
 
@@ -225,7 +234,28 @@ class LibraryViewModel @Inject constructor(
 
     suspend fun track(id: Long): Track? = repository.track(id)
 
+    fun clearPlayStats() = run("Não foi possível apagar", "Contagens apagadas") { repository.clearPlayStats() }
+
+    fun backup(uri: Uri) = run("Não foi possível guardar", "Cópia guardada") { repository.backup(uri) }
+
+    fun restore(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val lists = repository.restore(uri)
+                _messages.send("Cópia restaurada: $lists listas novas")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("LibraryViewModel", "Falha ao restaurar", e)
+                _messages.send("Esse arquivo não é uma cópia do Musisol")
+            }
+        }
+    }
+
     // Preferências
+
+    fun <T> set(key: Preferences.Key<T>, value: T) = run("Não foi possível salvar") { settings.set(key, value) }
+
 
     fun setEq(eq: EqSettings) = run("Não foi possível salvar") { settings.setEq(eq) }
 
@@ -236,8 +266,6 @@ class LibraryViewModel @Inject constructor(
     fun setVisualizerDelay(ms: Int) = run("Não foi possível salvar") { settings.setVisualizerDelay(ms) }
 
     fun setFadeSeconds(seconds: Int) = run("Não foi possível salvar") { settings.setFadeSeconds(seconds) }
-
-    fun setTheme(theme: ThemeMode) = run("Não foi possível salvar") { settings.setTheme(theme) }
 
     fun setSeekBackSeconds(seconds: Int) = run("Não foi possível salvar") { settings.setSeekBackSeconds(seconds) }
 

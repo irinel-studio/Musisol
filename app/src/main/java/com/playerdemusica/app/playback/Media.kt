@@ -15,6 +15,16 @@ const val ACTION_SLEEP = "com.playerdemusica.app.SLEEP"
 const val EXTRA_MINUTES = "minutes"
 const val SLEEP_END_OF_TRACK = -1
 
+/** Parar depois desta quantidade de músicas, no lugar de um tempo. */
+const val EXTRA_TRACKS = "tracks"
+const val EXTRA_SLEEP_TRACKS = "sleep_tracks"
+
+/** Repetir só um trecho: começo e fim em milissegundos; -1 desmarca. */
+const val ACTION_LOOP = "com.playerdemusica.app.LOOP"
+const val EXTRA_LOOP_A = "loop_a"
+const val EXTRA_LOOP_B = "loop_b"
+val LoopCommand = SessionCommand(ACTION_LOOP, Bundle.EMPTY)
+
 /** Estado do temporizador publicado pelo serviço nos extras da sessão. */
 const val EXTRA_SLEEP_AT = "sleep_at"
 const val EXTRA_SLEEP_END_OF_TRACK = "sleep_end_of_track"

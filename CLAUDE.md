@@ -1,6 +1,6 @@
 # Musisol
 
-Player de música offline para Android, Kotlin + Jetpack Compose + Media3, tema solar com liquid glass.
+Player de música offline para Android, Kotlin + Jetpack Compose + Media3, visual dark fantasy (grimório e gravura em pixel).
 Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do Brasil.
 
 ## Build e entrega
@@ -47,18 +47,22 @@ Detalhes de produto em [SPEC.md](SPEC.md). Responda ao usuário em português do
 
 ## Padrões de design
 
-- Raios concêntricos (externo = interno + espaçamento); toque com `pressable`, não ripple.
+- Referência das telas: `docs/mockups/grimorio.html` (aprovada). Em caso de dúvida, o app segue a amostra.
+- Biblioteca é um grimório de pergaminho (página que dobra, fitas, capitulares, selo de cera); player é uma
+  paisagem em pixel emoldurada, que vai do amanhecer ao eclipse; controles são armas, lâmina e inventário.
+- Fontes: Cinzel (títulos) e EB Garamond (texto), em `docs/mockups/fontes/`.
+- O código atual ainda usa o visual antigo (`Glass.kt`, `Effects.kt`, `SunArc.kt`, biblioteca Haze):
+  remover conforme cada tela for reescrita. Nada novo de vidro.
 - Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind` (via `Motion.tick`).
-- Shaders: `RuntimeShader` em `remember`, uniforms de tamanho no `drawWithCache`.
 - Animações e análise de áudio param com o app em segundo plano ou pausado.
 - Alvos de toque de no mínimo 40 dp; textos em português do Brasil, com acento.
 - Skills oficiais do Android em `.claude/skills` (Compose performance, edge-to-edge, profiler, testes, segurança).
 
 ## Estado e pendências
 
-- Versão 0.13.0: direção "hora dourada editorial" aprovada pelo usuário: tema escuro, lista densa, sol marcante,
-  Newsreader nos títulos, vidro só na barra de baixo e no mini player. Uma tela por versão:
-  biblioteca (0.12.0) e player (0.13.0) feitos; falta Ajustes. O usuário testa no aparelho.
+- Trabalho na `main`. Versão 0.13.0 ainda com o visual antigo; redesenho dark fantasy aprovado em amostra.
+  Ordem, uma parte por versão: grimório, player, demais abas, ajustes existentes, ajustes novos (selo NOVO
+  na amostra). O usuário testa no aparelho.
 - Notas do redesenho e pendências: `docs/PROGRESSO.md`; pesquisas em `docs/research/`.
 - Ideias já sugeridas e ainda não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

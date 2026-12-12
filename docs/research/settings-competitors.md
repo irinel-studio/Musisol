@@ -220,7 +220,6 @@ XM = Xiaomi Música.
 | Reduzir movimento | Desliga animações e shaders | GR (animações da letra), Musisol (Efeitos: Desligado) | Seguir a opção do sistema "Remover animações" | Alta | parcial |
 | Tamanho de fonte da letra/app | Aumenta o texto | GR ("Font size") | Sistema | Média | não |
 | Áudio mono / balanço | Atende quem ouve de um lado só | PA (*) | Desligado | Média | não |
-| Alto contraste / sem vidro | Troca o vidro translúcido por um fundo sólido | — (oportunidade; RM usa "Desaturated color") | Desligado | Média | não |
 | Rótulos de leitor de tela | Descreve os controles para o TalkBack | AX (foco em UX) | — | Alta (não é ajuste, é requisito) | verificar |
 | Controle por voz | Comanda o player pela voz | SM (antigo) | — | Baixa | não |
 
@@ -324,7 +323,7 @@ exibidas. Com o Top 25 a lista dobra. Proposta:
 
 1. **Busca no topo da tela de Ajustes**, filtrando títulos, descrições e sinônimos ("crossfade" acha
    "Transição suave").
-2. **Seis categorias com subtítulo**, como cartões de vidro que abrem subtelas:
+2. **Seis categorias com subtítulo**, como itens que abrem subtelas:
    - **Reprodução:** anterior, fades, velocidade, pular silêncio, ao tocar da lista, fim da fila,
      parar ao remover dos recentes.
    - **Som:** EQ, normalização, prevenção de clipping, mono.

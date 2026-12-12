@@ -1,9 +1,8 @@
 # Progresso do redesenho (Musisol)
 
-## Branch `liquid-glass` (guardada em 12/12/2026)
-Versão 0.13.0: hora dourada editorial, Newsreader, sol no canto e sol em arco no player, desfoque só na
-barra de baixo e no mini player, sem a transição compartilhada (ela fechava o app). Ajustes não foram
-redesenhados. O redesenho novo acontece em outra branch. O texto abaixo é da 0.9.0.
+## Redesenho dark fantasy (12/12/2026)
+Amostra aprovada em `docs/mockups/grimorio.html`; `python montar.py` a regera a partir de
+`grimorio.modelo.html`. O app ainda não foi reescrito. O texto abaixo é da 0.9.0.
 
 Versão 0.9.0. Build verde no GitHub: run 48871958204 (commit ce4bbea).
 Commits do redesenho: b6d7353 (integração) e ce4bbea (correção de dois imports).

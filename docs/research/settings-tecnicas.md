@@ -304,10 +304,9 @@ processador, mono/balanço, pular silêncio e velocidade.** Se forem oferecidos,
 
 | Opção | Padrão | API | Riscos | Esforço |
 |---|---|---|---|---|
-| Texto maior | Seguir a escala do sistema (não travar `sp`) | Usar só `sp` em `MaterialTheme.typography`; testar `fontScale` 2.0 (Android 14 escala não linear). Opcional: escala própria multiplicando `LocalDensity` (`Density(density, fontScale * fator)`). | Vidro/pílulas com altura fixa cortam texto; usar `heightIn(min=…)`. | médio |
+| Texto maior | Seguir a escala do sistema (não travar `sp`) | Usar só `sp` em `MaterialTheme.typography`; testar `fontScale` 2.0 (Android 14 escala não linear). Opcional: escala própria multiplicando `LocalDensity` (`Density(density, fontScale * fator)`). | Pílulas com altura fixa cortam texto; usar `heightIn(min=…)`. | médio |
 | Reduzir movimento | Seguir o sistema e oferecer opção "Reduzir animações" (padrão: automático) | Ler `Settings.Global.getFloat(cr, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f` (o Android não tem API "reduce motion" própria; "Remover animações" da acessibilidade zera essa escala); quando ligado: `Effects.Off`, sol AGSL estático, molas trocadas por `snap()`/`tween(0)` via `Motion3`. | Já existe `Effects` (Desligado/Sutil/Intenso): integrar em vez de duplicar. | fácil |
 | Leitor de tela | Sempre | `Modifier.semantics { contentDescription; stateDescription }`, `role = Role.Button` no `pressable`, `customActions` na fila (mover/remover sem arrastar), `liveRegion` para "Tocando agora". | O `pressable` sem ripple pode perder semântica de clique: conferir com TalkBack. | médio |
-| Alto contraste sobre vidro | Ligado automaticamente se "Texto de alto contraste" do sistema | Fundo `frost` mais opaco; checar contraste 4.5:1 do texto sobre a capa desfocada. | Estética do liquid glass. | médio |
 | Alvos de toque | Sempre ≥ 48 dp | `Modifier.minimumInteractiveComponentSize()`. | — | fácil |
 
 ---

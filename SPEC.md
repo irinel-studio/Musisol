@@ -1,6 +1,6 @@
 # Musisol — Especificação técnica
 
-Player de música offline para Android, com estética Liquid Glass.
+Player de música offline para Android, com visual dark fantasy (ver `docs/mockups/grimorio.html`).
 Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.
 
 **Pendente:** modelo do POCO e versões do Android e da HyperOS; testes no aparelho.
@@ -21,7 +21,7 @@ Decisões baseadas nos padrões propostos em 11/12/2026. Tudo pode ser revisto.
 ## 2. O que está implementado
 
 **Visual e movimento**
-- Vidro com desfoque (Haze), reflexo nas bordas, barra inferior e mini-player flutuantes.
+- Biblioteca em forma de grimório, player em gravura pixel com eclipse no fim da faixa, fogueira como mini-player.
 - Transição compartilhada do mini-player para o player cheio; arrastar para baixo fecha.
 - Capa com mola: expande e brilha ao tocar, recolhe ao pausar; pulsa leve com os graves.
 - Fundo mesh gradient em AGSL com as cores da capa (Palette), transição de 0,9s.

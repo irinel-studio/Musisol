@@ -1,76 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por docs/mockups/montar_icone.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="45">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="90">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="135">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="180">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="225">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="270">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
-    <group android:pivotX="54" android:pivotY="54" android:rotation="315">
-        <path
-            android:pathData="M54,24L54,30"
-            android:strokeWidth="3.2"
-            android:strokeLineCap="round"
-            android:strokeColor="#FFFFFFFF" />
-    </group>
     <path
-        android:pathData="M54,54m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0"
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFFFF" />
-    <group
-        android:scaleX="1.15"
-        android:scaleY="1.15"
-        android:translateX="39.05"
-        android:translateY="40.2">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M12,3v10.55A4,4 0,1 0,14 17V7h4V3z" />
-    </group>
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,21h12v3h-12zM45,24h18v3h-18zM39,27h30v3h-30zM36,30h36v3h-36zM33,33h12v3h-12zM63,33h12v3h-12zM33,36h12v3h-12zM63,36h12v3h-12zM33,39h9v3h-9zM66,39h9v3h-9zM33,42h9v3h-9zM66,42h9v3h-9zM33,45h9v3h-9zM66,45h9v3h-9zM33,48h12v3h-12zM63,48h12v3h-12zM33,51h12v3h-12zM63,51h12v3h-12zM36,54h36v3h-36zM39,57h30v3h-30zM72,57h3v3h-3zM33,60h3v3h-3zM45,60h18v3h-18zM72,60h3v3h-3zM33,63h3v3h-3zM48,63h12v3h-12zM69,63h9v3h-9zM30,66h9v3h-9zM42,66h3v3h-3zM48,66h3v3h-3zM54,66h3v3h-3zM60,66h3v3h-3zM69,66h3v3h-3zM75,66h3v3h-3zM30,69h3v3h-3zM36,69h3v3h-3zM42,69h24v3h-24zM69,69h9v3h-9zM30,72h9v3h-9zM42,72h9v3h-9zM57,72h9v3h-9zM69,72h9v3h-9zM30,75h48v3h-48zM9,78h90v3h-90zM0,81h30v3h-30zM78,81h30v3h-30zM0,84h9v3h-9zM99,84h9v3h-9z" />
 </vector>

@@ -88,6 +88,7 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
 - Biblioteca: pergaminho, página que dobra, fitas, capitulares, selo de cera, capas em ogiva.
 - Player: paisagem em pixel emoldurada, do amanhecer ao eclipse; na troca de faixa o dia volta. Controles são
   espadas, escudo, lâmina e inventário.
+- Ícone do app: eclipse sobre o castelo (opção C de `docs/mockups/logos.html`), gerado por `python montar_icone.py`.
 - Ícones das telas principais em pixel e menus/caixas em pergaminho (`ui/Ornamentos.kt`, `ui/Folheto.kt`), conforme
   `docs/mockups/refino.html` (gerada por `python montar_refino.py`).
 - Fontes: Cinzel (títulos) e EB Garamond (texto). Cores em `object Grimorio`.

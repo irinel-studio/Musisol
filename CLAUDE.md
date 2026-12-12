@@ -48,6 +48,32 @@ para trocar de música, despertar com música.
 `SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda descrevem partes do visual antigo: em caso de conflito,
 vale este arquivo e o código.
 
+## Mudança de rumo em estudo (2026-12-12)
+
+O usuário achou o **grimório feio** e pensa em tirá-lo e fazer **o app todo em pixel art**. Ainda não está
+decidido: não apagar nada antes de ele aprovar uma amostra. Enquanto isso, não programar as quatro listas no
+estilo de pergaminho (as ideias delas, como capa maior, nomes em duas linhas e indicação do que toca, continuam
+valendo no visual novo). O visual atual fica guardado no release `v1.2.0`.
+
+## O que o app tem, qualquer que seja o visual
+
+- Abertura (capa que se abre; dá para desligar) e biblioteca em cinco seções: **Canções, Álbuns, Artistas,
+  Listas, Pastas** (com a troca para Gêneros). Abrir um álbum, artista, lista ou pasta mostra as músicas dele.
+- Canções: ordem por título, por artista ou mais novas; tocar ao acaso; índice de letras; segurar uma música
+  abre o menu (tocar a seguir, fila, favoritar, lista, buscar e editar informações).
+- Mini player sempre à mão; toca, pausa, avança e abre o player.
+- Player: cena que acompanha a música, título, favorito, progresso com marcação de trecho (segurar), anterior,
+  tocar/pausar, próxima, acaso, repetir, letras, temporizador, fila e equalizador. Gestos: arrastar para baixo
+  fecha, para os lados troca de música, dois toques favoritam.
+- Busca, fila, criar e gerenciar listas (com importação M3U e cópia em JSON).
+- Ajustes em sete capítulos: Reprodução; Som; Fone e carro; Sono e descanso; Biblioteca; Aparência e gestos;
+  Dados e privacidade.
+- Fora do app: notificação, widget e Android Auto.
+
+Numa troca de visual, `data/` e `playback/` ficam como estão (o widget é a exceção, tem desenho próprio). Em
+`ui/`, são lógica e devem ser preservados: `LibraryViewModel`, `NowPlaying`, `PlaybackController` e a montagem
+dos capítulos e da ordenação que hoje mora em `Grimorio.kt` (separar antes de apagar o arquivo).
+
 ## Build e entrega
 
 - **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, privado; a pasta local continua `PlayerDeMusica`). Não instale Gradle,
@@ -92,7 +118,7 @@ vale este arquivo e o código.
   - Base: `PlayerApp.kt` (navegação), `Theme.kt` (pergaminho e noite), `FolhaSolta.kt` (moldura das telas fora
     da biblioteca), `Pergaminho.kt` (cores, fontes, texturas e pixel), `Components.kt`, `Effects.kt` (`Motion`).
   - Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt` e `Dobra.kt` (virada), `Capa.kt`,
-    `MiniPlayer.kt`.
+    `MiniPlayer.kt`. Ícones e menus: `Ornamentos.kt`, `Folheto.kt`.
   - Player: `NowPlayingScreen.kt`, `Paisagem.kt`, `Detalhes.kt` (título, barra de espada, golpes e faíscas,
     conforme `docs/mockups/detalhes.html`), `LyricsPanel.kt`.
   - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, menu da

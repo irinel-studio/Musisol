@@ -8,7 +8,9 @@ A build roda no GitHub Actions a cada envio de código.
 
 1. Abra a aba **Actions** do repositório.
 2. Entre na execução mais recente de **Build APK**.
-3. Baixe o artefato **Musisol-debug** e instale o APK no celular.
+3. Baixe o artefato **Musisol** e instale o APK no celular. O **Musisol-debug** é uma reserva para comparar.
+
+As versões publicadas ficam em [Releases](https://github.com/irinel-studio/Musisol/releases).
 
 ## Chave de assinatura
 

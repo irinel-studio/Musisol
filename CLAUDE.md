@@ -7,27 +7,19 @@ pergaminho, foi trocado.)
 Responda ao usuário em português do Brasil, em linguagem simples. As mensagens dele costumam ser ditadas
 por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos sobre o andamento.
 
-## Onde o projeto está (2026-12-12)
+## Onde o projeto está (2026-12-13)
 
 - **`main`: versão 1.4.0**, o app inteiro em pixel art. É a única branch (as antigas já estavam contidas nela e
   foram apagadas).
 - **Release `v1.4.0`** (o mais recente): <https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0>, com o
-  `Musisol-1.4.0.apk`. Build verde e testes passando, **ainda não testada no celular pelo usuário**.
+  `Musisol-1.4.0.apk`. **Testada e aprovada pelo usuário no celular** em 2026-12-13.
 - Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
   `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
 
-**Próximo passo:** o usuário instala a 1.4.0, testa e reporta. Corrigir um problema por vez, uma entrega por vez.
+Depois da aprovação, o código do visual antigo (grimório) foi apagado e os documentos atualizados; a `main`
+está à frente do release só nessa limpeza, sem mudança visível.
 
-Conferir no aparelho: fluidez dos cenários em telefone fraco; letra escura em fundo escuro ou texto cortado
-(tela pequena, fonte grande); índice de letras; arrastar na fila; álbum aberto; abertura e widget; player
-(paisagem, equalizador, marcação de trecho, gestos); efeitos de som (`SoundController`), que variam por aparelho.
-
-Depois que ele aprovar no aparelho:
-
-- Apagar o código morto do grimório: `GrimorioScreen`, `GrimorioPaginas.kt`, `Folha.kt`, `Dobra.kt`,
-  `Estandartes.kt`. Antes, tirar de `Grimorio.kt` o que ainda é usado: `Ordem` e `LocalMotionReduced`.
-- Atualizar `SPEC.md`, `README.md` e `docs/PROGRESSO.md`, que ainda descrevem o visual antigo: em caso de
-  conflito, vale este arquivo e o código.
+**Próximo passo:** o usuário escolhe o que vem agora. Um problema por vez, uma entrega por vez.
 
 Estava numa amostra e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
 estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume para trocar de música, despertar.
@@ -91,13 +83,13 @@ estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
   `res/layout/widget_player.xml` e `res/drawable/widget_*.xml`), `SoundController` (efeitos de som),
   `AudioLevels` (análise do som para os efeitos visuais, equilíbrio e mono).
 - `ui/`:
-  - Biblioteca: `BibliotecaPixel.kt` (abas, listas, índice de letras), `CenaViva.kt` (desenha o cenário fora da
+  - Biblioteca: `BibliotecaPixel.kt` (abas, listas, índice de letras, `Ordem`), `CenaViva.kt` (desenha o cenário fora da
     linha da interface), `Molduras.kt` (moldura de ouro, capa, marca do que toca, ícones).
   - `ui/pixel/`: `Tela.kt` é o pincel; um arquivo por cenário e `Portao.kt` (abertura); `Pecas.kt` tem capas,
     retratos, baús e ícones. O desenho é Kotlin puro e `CenasTest` roda tudo no CI: cena nova entra no teste.
   - Base: `PlayerApp.kt` (navegação), `Theme.kt` (noite das telas e do player), `FolhaSolta.kt` (moldura das
     telas fora da biblioteca), `Pergaminho.kt` (cores em `object Grimorio`, fontes, pixel), `Components.kt`,
-    `Effects.kt` (`Motion`), `Ornamentos.kt` e `Folheto.kt` (ícones, menus e caixas), `Capa.kt` (abertura).
+    `Effects.kt` (`Motion`, `LocalMotionReduced`), `Ornamentos.kt` e `Folheto.kt` (ícones, menus e caixas), `Capa.kt` (abertura).
   - Player: `NowPlayingScreen.kt` (inclui o temporizador), `Paisagem.kt`, `Detalhes.kt`, `LyricsPanel.kt`,
     `MiniPlayer.kt` com `Fogueira.kt`, `Armas.kt` (espadas e escudo).
   - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, álbum

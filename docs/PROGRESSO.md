@@ -1,28 +1,12 @@
-# Progresso do redesenho (Musisol)
+# Progresso (Musisol)
 
-## Redesenho dark fantasy (12/12/2026)
-Amostra aprovada em `docs/mockups/grimorio.html`; `python montar.py` a regera a partir de
-`grimorio.modelo.html`. O app ainda não foi reescrito. O texto abaixo é da 0.9.0.
+## Versão 1.4.0: app inteiro em pixel art (13/12/2026)
+Publicada em [Releases](https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0), testada e
+aprovada pelo usuário no celular. O código do visual antigo (grimório) foi apagado.
 
-Versão 0.9.0. Build verde no GitHub: run 48871958204 (commit ce4bbea).
-Commits do redesenho: b6d7353 (integração) e ce4bbea (correção de dois imports).
-
-## Feito
-- Pesquisa de configurações e pesquisa técnica: docs/research/.
-- Designers (Haiku): sistema de design, biblioteca/busca, player/painéis, ajustes e reprodução.
-- Críticos (Haiku): usabilidade (corrigiu alvos de toque, estado vazio da fila) e compilação (corrigiu PlayerApp e Segmented).
-- Animações (Haiku): molas, troca de ícone, transição compartilhada, entrada escalonada.
-- Build no GitHub: primeira falha em awaitClose e setValue, corrigida; segunda passou.
-
-## Deixado para depois (anotado pelos agentes)
-- Ajustes: "Pausa ao tirar o fone" é informativa e pode parecer quebrada; campo de busca sem lupa.
-- Equalizador: contentDescription do slider substituiria o valor; usar stateDescription.
-- Ordenação de listas ainda vale só na sessão de tela (não gravada).
-- Reprodução sem botões ±s (o passo vale para seekBack/seekForward).
-- Visualizador não corrigido para velocidade diferente de 1.
-- Crossfade de ArtBackdrop com tween(700): pode virar mola.
-- Fila sem animateItem (conflita com arraste manual).
-- Não testado em aparelho: tudo foi validado só por compilação e testes unitários.
+## Ainda não foi feito (estava numa amostra)
+Crossfade com sobreposição, várias filas, estrelas, tocar ao ligar o carro, dois cliques no botão
+do fone, segurar volume para trocar de música, despertar.
 
 ## Regras que valem
 - Build só no GitHub Actions. Nada de instalar ferramentas no PC.

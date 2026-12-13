@@ -11,8 +11,9 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 
 - **`main`: versão 1.5.3** (listas inteligentes, "Adicionar músicas" dentro da lista, conserto do menu de segurar na aba Canções, ícone da coruja). É a única branch. Build verde e testes passando,
   **ainda não testada no celular pelo usuário**.
-- **Release `v1.4.0`** (o mais recente): <https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0>, com o
-  `Musisol-1.4.0.apk`, testada e aprovada pelo usuário no celular em 2026-12-13.
+- **Release `v1.5.3`** (o único): <https://github.com/irinel-studio/Musisol/releases/tag/v1.5.3>, com o
+  `Musisol-1.5.3.apk`, publicada em 2026-12-13, ainda não testada no celular. Os releases, tags e artefatos
+  antigos foram apagados a pedido do usuário. A última testada e aprovada por ele foi a 1.4.0.
 - Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
   `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
 

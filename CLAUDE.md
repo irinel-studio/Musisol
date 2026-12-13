@@ -1,66 +1,62 @@
 # Musisol
 
-Player de música offline para Android (Kotlin + Jetpack Compose + Media3), com visual dark fantasy:
-a biblioteca é um grimório de pergaminho e o player é uma gravura em pixel.
+Player de música offline para Android (Kotlin + Jetpack Compose + Media3), com visual dark fantasy em pixel
+art: a biblioteca são cinco cenários vivos e o player é uma gravura em pixel. (O visual antigo, um grimório de
+pergaminho, foi trocado.)
 
 Responda ao usuário em português do Brasil, em linguagem simples. As mensagens dele costumam ser ditadas
-por voz: interprete com boa vontade.
+por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos sobre o andamento.
 
-## Onde o projeto está
+## Onde o projeto está (2026-12-12)
 
-Versão **1.4.0** na branch `pixel-art` (2026-12-12): o app inteiro em pixel art, build verde e testes passando,
-**ainda não testada no celular pelo usuário**. O usuário pediu para pôr as telas novas primeiro numa branch: não
-juntar na `main` sem ele pedir. A `main` tem a 1.3.0 (só a biblioteca em pixel) e o último release é a `v1.2.0`
-(visual antigo). O usuário testa e reporta os problemas; corrigir um por um, uma entrega por vez.
+- **Branch `pixel-art`: versão 1.4.0**, o app inteiro em pixel art. Build verde e testes passando, **ainda não
+  testada no celular pelo usuário**. APK: artefato `Musisol` de
+  <https://github.com/irinel-studio/Musisol/actions/runs/49044630624>.
+- **`main`: versão 1.3.0** (só a biblioteca em pixel). O usuário pediu para pôr as telas novas primeiro numa
+  branch: **não juntar na `main` sem ele pedir**. Ofereci desfazer a 1.3.0 da `main`; ele não respondeu.
+- **Releases: `v1.2.0`** (visual antigo). Nada de pixel foi publicado lá.
 
-### Troca de visual: grimório → pixel art (aprovada pelo usuário)
+**Próximo passo:** o usuário instala a 1.4.0, testa e reporta. Corrigir um problema por vez, uma entrega por vez,
+na branch `pixel-art`.
 
-Amostras aprovadas: `docs/mockups/app.html` (biblioteca; `python montar_app.py`, fontes `cancoes.modelo.html` e
-`cenas.js`) e `docs/mockups/falta.html` (demais telas; `python montar_falta.py`).
+Conferir no aparelho: fluidez dos cenários em telefone fraco; letra escura em fundo escuro ou texto cortado
+(tela pequena, fonte grande); índice de letras; arrastar na fila; álbum aberto; abertura e widget; player
+(paisagem, equalizador, marcação de trecho, gestos); efeitos de som (`SoundController`), que variam por aparelho.
 
-Na 1.4.0: ajustes, busca, fila, listas, menus, caixas, letras, temporizador com vela, álbum aberto com capa
-grande, índice de letras, abertura no portão do castelo (`ui/pixel/Portao.kt`) e widget. As molduras comuns
-ficam em `ui/Molduras.kt`; `object Grimorio` guarda as cores novas com os nomes antigos (`Rubrica` só preenche,
-letra de destaque é `OuroClaro`).
+Depois que ele aprovar no aparelho:
 
-Os arquivos do grimório sem uso continuam no código (`Grimorio.kt` ainda tem `Ordem` e `LocalMotionReduced`);
-apagar depois de o usuário aprovar no aparelho.
+- Apagar o código morto do grimório: `GrimorioScreen`, `GrimorioPaginas.kt`, `Folha.kt`, `Dobra.kt`,
+  `Estandartes.kt`. Antes, tirar de `Grimorio.kt` o que ainda é usado: `Ordem` e `LocalMotionReduced`.
+- Atualizar `SPEC.md`, `README.md` e `docs/PROGRESSO.md`, que ainda descrevem o visual antigo: em caso de
+  conflito, vale este arquivo e o código.
 
-Está na amostra antiga e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
+Estava numa amostra e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
 estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume para trocar de música, despertar.
 
-Conferir no aparelho: fluidez dos cenários em telefone fraco; efeitos de som (`SoundController`), que variam por
-aparelho; virada de página e paisagem do player; equalizador e marcação de trecho sem rolar a página; gestos na
-gravura; texto cortado em telas pequenas ou com fonte grande.
+## O que o app tem
 
-`SPEC.md`, `README.md` e `docs/PROGRESSO.md` ainda descrevem partes do visual antigo: em caso de conflito,
-vale este arquivo e o código.
-
-## O que o app tem, qualquer que seja o visual
-
-- Abertura (capa que se abre; dá para desligar) e biblioteca em cinco seções: **Canções, Álbuns, Artistas,
-  Listas, Pastas** (com a troca para Gêneros). Abrir um álbum, artista, lista ou pasta mostra as músicas dele.
-- Canções: ordem por título, por artista ou mais novas; tocar ao acaso; índice de letras; segurar uma música
-  abre o menu (tocar a seguir, fila, favoritar, lista, buscar e editar informações).
-- Mini player sempre à mão; toca, pausa, avança e abre o player.
-- Player: cena que acompanha a música, título, favorito, progresso com marcação de trecho (segurar), anterior,
-  tocar/pausar, próxima, acaso, repetir, letras, temporizador, fila e equalizador. Gestos: arrastar para baixo
-  fecha, para os lados troca de música, dois toques favoritam.
-- Busca, fila, criar e gerenciar listas (com importação M3U e cópia em JSON).
+- Abertura no portão do castelo (dá para desligar) e biblioteca em cinco abas, cada uma com um cenário:
+  **Canções** (castelo), **Álbuns** (galeria com o gato), **Artistas** (salão dos bichos músicos), **Listas**
+  (biblioteca da coruja), **Pastas** (tesouro com o dragão, que **dorme sempre**; troca para Gêneros).
+- Canções: ordem por título, artista ou mais novas; tocar ao acaso; índice de letras (mais de 15 músicas, só
+  por título ou artista); segurar abre o menu (tocar a seguir, fila, favoritar, lista, buscar e editar dados).
+- Álbum, artista, lista ou pasta aberta: capa grande, "Tocar tudo", "Ao acaso" e as músicas.
+- Mini player (fogueira) sempre à mão.
+- Player: cena com o arco do sol e da lua, título, favorito, progresso com marcação de trecho (segurar),
+  anterior, tocar/pausar, próxima, acaso, repetir, letras, temporizador, fila e equalizador. Gestos: arrastar
+  para baixo fecha, para os lados troca de música, dois toques favoritam.
+- Busca, fila, criar e gerenciar listas (importação M3U e cópia em JSON).
 - Ajustes em sete capítulos: Reprodução; Som; Fone e carro; Sono e descanso; Biblioteca; Aparência e gestos;
-  Dados e privacidade.
+  Dados e privacidade. Animações: Completas, Poucas ou Nenhuma.
 - Fora do app: notificação, widget e Android Auto.
-
-Numa troca de visual, `data/` e `playback/` ficam como estão (o widget é a exceção, tem desenho próprio). Em
-`ui/`, são lógica e devem ser preservados: `LibraryViewModel`, `NowPlaying`, `PlaybackController` e a montagem
-dos capítulos e da ordenação que hoje mora em `Grimorio.kt` (separar antes de apagar o arquivo).
 
 ## Build e entrega
 
-- **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, privado; a pasta local continua `PlayerDeMusica`). Não instale Gradle,
-  Android Studio nem ferramentas no PC do usuário. Não há Gradle wrapper no repositório.
+- **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, privado; a pasta local continua
+  `PlayerDeMusica`). Não instale Gradle, Android Studio nem ferramentas no PC do usuário. Não há Gradle wrapper.
 - Ciclo: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.
+- Commit só de documentação leva `[skip ci]`, num push separado do código (senão a build inteira é pulada).
 - O workflow roda `gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` e publica dois APKs
   assinados: `Musisol` (release, enxugado pelo R8, o que o usuário usa) e `Musisol-debug` (reserva para
   comparar). Entregue ao usuário o link da execução. Biblioteca com reflexão ou código nativo precisa de regra
@@ -82,6 +78,7 @@ dos capítulos e da ordenação que hoje mora em `Grimorio.kt` (separar antes de
   baixar nada sem ele pedir.
 - Mudança de visual: mostrar uma amostra e esperar a aprovação antes de programar. Sem vidro (Liquid Glass foi
   abandonado e removido).
+- Não chamar agentes (subagentes) sem o usuário pedir.
 
 ## Mapa do código (`app/src/main/java/com/playerdemusica/app/`)
 
@@ -91,22 +88,22 @@ dos capítulos e da ordenação que hoje mora em `Grimorio.kt` (separar antes de
 - `data/meta/`: busca online (Deezer → iTunes → MusicBrainz), `NameCleaner`, `ArtworkStore`, `TagFiles` (TagLib).
 - `data/lyrics/`: parser LRC e `LyricsRepository` (salva, embutida, pasta .lrc, LRCLIB).
 - `playback/`: `PlaybackService` (MediaLibraryService: sessão, favoritar, temporizador, fade, trecho repetido,
-  áudios longos, fila que continua, retomada, widget, Android Auto), `SoundController` (efeitos de som),
+  áudios longos, fila que continua, retomada, widget, Android Auto), `PlayerWidget` (desenho em
+  `res/layout/widget_player.xml` e `res/drawable/widget_*.xml`), `SoundController` (efeitos de som),
   `AudioLevels` (análise do som para os efeitos visuais, equilíbrio e mono).
 - `ui/`:
-  - Pixel art: `BibliotecaPixel.kt` (abas e listas), `CenaViva.kt` (desenha o cenário fora da linha da interface),
-    `ui/pixel/` (`Tela.kt` é o pincel; um arquivo por cenário; `Pecas.kt` tem capas, retratos, baús e ícones). O
-    desenho é Kotlin puro e `CenasTest` roda todos os cenários no CI: cenário novo entra no teste.
-  - Pixel: `Fogueira.kt` (mini player) e `Armas.kt` (espadas e escudo); amostras aprovadas em
-    `docs/mockups/fogueira.html` (modelo C) e `botoes.html` (modelo B). `Estandartes.kt` (capítulos do livro) segue `fitas.html`, modelo B.
-  - Base: `PlayerApp.kt` (navegação), `Theme.kt` (pergaminho e noite), `FolhaSolta.kt` (moldura das telas fora
-    da biblioteca), `Pergaminho.kt` (cores, fontes, texturas e pixel), `Components.kt`, `Effects.kt` (`Motion`).
-  - Grimório: `Grimorio.kt` (capítulos), `GrimorioPaginas.kt`, `Folha.kt` e `Dobra.kt` (virada), `Capa.kt`,
-    `MiniPlayer.kt`. Ícones e menus: `Ornamentos.kt`, `Folheto.kt`.
-  - Player: `NowPlayingScreen.kt`, `Paisagem.kt`, `Detalhes.kt` (título, barra de espada, golpes e faíscas,
-    conforme `docs/mockups/detalhes.html`), `LyricsPanel.kt`.
-  - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, menu da
-    música, `ListEmptyState`), `MetadataDialogs.kt`.
+  - Biblioteca: `BibliotecaPixel.kt` (abas, listas, índice de letras), `CenaViva.kt` (desenha o cenário fora da
+    linha da interface), `Molduras.kt` (moldura de ouro, capa, marca do que toca, ícones).
+  - `ui/pixel/`: `Tela.kt` é o pincel; um arquivo por cenário e `Portao.kt` (abertura); `Pecas.kt` tem capas,
+    retratos, baús e ícones. O desenho é Kotlin puro e `CenasTest` roda tudo no CI: cena nova entra no teste.
+  - Base: `PlayerApp.kt` (navegação), `Theme.kt` (noite das telas e do player), `FolhaSolta.kt` (moldura das
+    telas fora da biblioteca), `Pergaminho.kt` (cores em `object Grimorio`, fontes, pixel), `Components.kt`,
+    `Effects.kt` (`Motion`), `Ornamentos.kt` e `Folheto.kt` (ícones, menus e caixas), `Capa.kt` (abertura).
+  - Player: `NowPlayingScreen.kt` (inclui o temporizador), `Paisagem.kt`, `Detalhes.kt`, `LyricsPanel.kt`,
+    `MiniPlayer.kt` com `Fogueira.kt`, `Armas.kt` (espadas e escudo).
+  - Telas: `SearchScreen`, `QueueScreen`, `PlaylistsScreen`, `SettingsScreen`, `TrackRows.kt` (linhas, álbum
+    aberto, menu da música), `MetadataDialogs.kt`.
+- Lógica em `ui/` que troca de visual não pode perder: `LibraryViewModel`, `NowPlaying`, `PlaybackController`.
 
 Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings.Ajuste` → leitura em `values` →
 `Opcao` em `SettingsScreen` com `viewModel.set(chave, valor)` → aplicar onde o efeito acontece (em geral no
@@ -114,19 +111,18 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
 
 ## Padrões de design
 
-- Referência das telas: `docs/mockups/grimorio.html` (aprovada). Ela é gerada de `grimorio.modelo.html` por
-  `python montar.py`; edite o modelo, não o gerado.
-- Biblioteca: pergaminho, página que dobra, fitas, capitulares, selo de cera, capas em ogiva.
-- Player: paisagem em pixel emoldurada, do amanhecer ao eclipse; na troca de faixa o dia volta. Controles são
-  espadas, escudo, lâmina e inventário.
-- Identidade em qualquer mudança visual (pedido do usuário): manter a paleta atual, não trazer família de fonte
-  nova sem necessidade, padronizar bordas e o detalhe dourado, pouco efeito de luz, preservar a pixel art.
-  Destaque se faz com moldura, cor e movimento curto, não com halo ou brilho pulsando.
+- Amostras aprovadas em `docs/mockups/` (edite o `.modelo.html`, não o gerado): `app.html` (biblioteca;
+  `python montar_app.py`, fontes `cancoes.modelo.html` e `cenas.js`), `falta.html` (demais telas;
+  `python montar_falta.py`), `detalhes.html` (player), `fogueira.html` modelo C e `botoes.html` modelo B.
+  `grimorio.html`, `fitas.html` e `refino.html` são do visual antigo.
+- Identidade (pedido do usuário): manter a paleta atual, não trazer família de fonte nova sem necessidade,
+  padronizar bordas e o detalhe dourado, pouco efeito de luz, preservar a pixel art. Destaque se faz com
+  moldura, cor e movimento curto, não com halo ou brilho pulsando.
+- Fundo noite, letra cor de osso, moldura preta com filete dourado, cantos retos. Os nomes em `object Grimorio`
+  são antigos: `Tinta` é a letra clara, `Rubrica` (vermelho) só preenche, letra de destaque é `OuroClaro`.
+- Fontes: Cinzel (títulos) e EB Garamond (texto). Não há tema claro/escuro para escolher.
+- O player e o mini player usam as mesmas cores de `object Grimorio`: conferir os dois ao mudá-las.
 - Ícone do app: eclipse sobre o castelo (opção C de `docs/mockups/logos.html`), gerado por `python montar_icone.py`.
-- Ícones das telas principais em pixel e menus/caixas em pergaminho (`ui/Ornamentos.kt`, `ui/Folheto.kt`), conforme
-  `docs/mockups/refino.html` (gerada por `python montar_refino.py`).
-- Fontes: Cinzel (títulos) e EB Garamond (texto). Cores em `object Grimorio`.
-- `PlayerTheme(dark = false)` é o pergaminho; `dark = true` é a noite do player. Não há tema claro/escuro para escolher.
 - Imagens em pixel com `FilterQuality.None`.
 - Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind`/`Canvas`.
 - Animações e análise de áudio param com o app em segundo plano ou pausado; respeitar `LocalMotionReduced`.
@@ -141,5 +137,7 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
 
 - [SPEC.md](SPEC.md): detalhes de produto. `docs/research/`: pesquisas de ajustes.
 - Skills oficiais do Android em `.claude/skills` (desempenho em Compose, edge-to-edge, profiler, testes, segurança).
+- Ficaram fora do git, sem decisão: `.claude/skills/pixelcore/` (skill baixada com permissão),
+  `docs/mockups/um-dia.html` e `visor.html` (amostras antigas).
 - Ideias sugeridas e não criadas: skills `/build-check` e `/release-apk`, hook que bloqueia keystore,
   subagente `compose-reviewer`.

@@ -102,3 +102,6 @@ fun rememberMotion(running: Boolean, audio: Boolean, delayMs: Int, intensity: Fl
     }
     return motion
 }
+
+/** Ligado quando o usuário pede menos movimento. */
+internal val LocalMotionReduced = staticCompositionLocalOf { false }

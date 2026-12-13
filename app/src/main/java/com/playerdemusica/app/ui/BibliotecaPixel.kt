@@ -942,3 +942,5 @@ private fun Selo(vivo: Boolean, modifier: Modifier) {
         }
     }
 }
+
+internal enum class Ordem(val rotulo: String) { Titulo("por título"), Artista("por artista"), Novas("mais novas") }

@@ -1,5 +1,8 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -113,3 +116,6 @@ internal fun OpcaoDoFolheto(icone: List<String>, texto: String, onClick: () -> U
         Text(texto, style = Nome.copy(fontSize = 17.sp), maxLines = 1)
     }
 }
+
+private val Nome = TextStyle(fontFamily = Texto, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Grimorio.Tinta)
+private val Sub = TextStyle(fontFamily = Texto, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = Grimorio.TintaFraca)

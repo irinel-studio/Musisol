@@ -189,7 +189,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
         bottomPadding = bottomPadding,
         onBack = onBack,
         playlistId = entry.playlistId,
-        empty = "Nenhuma música aqui ainda.\nUse \"Adicionar à lista\" no menu de uma música.",
+        empty = "Nenhuma música aqui ainda.",
         menu = if (entry.playlistId == null) {
             null
         } else {

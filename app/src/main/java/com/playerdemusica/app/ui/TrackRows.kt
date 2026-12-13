@@ -1,5 +1,6 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.sp
 import com.playerdemusica.app.ui.pixel.retratoEmPixel
 import androidx.compose.ui.text.font.FontStyle
@@ -329,6 +330,12 @@ fun CollectionScreen(
 ) {
     val playback = LocalPlayback.current
     val entering = rememberEntering() && !LocalMotionReduced.current
+    // Só as listas do usuário recebem músicas.
+    var adicionando by rememberSaveable(playlistId) { mutableStateOf(false) }
+    if (adicionando && playlistId != null) {
+        EscolherMusicas(title, playlistId, tracks, bottomPadding) { adicionando = false }
+        return
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
         item(key = "hero") {
@@ -384,6 +391,14 @@ fun CollectionScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+                }
+                if (playlistId != null) {
+                    PillButton(
+                        "Adicionar músicas",
+                        null,
+                        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
+                        primary = tracks.isEmpty(),
+                    ) { adicionando = true }
                 }
             }
         }

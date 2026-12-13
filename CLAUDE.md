@@ -9,15 +9,14 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 
 ## Onde o projeto está (2026-12-12)
 
-- **Branch `pixel-art`: versão 1.4.0**, o app inteiro em pixel art. Build verde e testes passando, **ainda não
-  testada no celular pelo usuário**. APK: artefato `Musisol` de
-  <https://github.com/irinel-studio/Musisol/actions/runs/49044630624>.
-- **`main`: versão 1.3.0** (só a biblioteca em pixel). O usuário pediu para pôr as telas novas primeiro numa
-  branch: **não juntar na `main` sem ele pedir**. Ofereci desfazer a 1.3.0 da `main`; ele não respondeu.
-- **Releases: `v1.2.0`** (visual antigo). Nada de pixel foi publicado lá.
+- **`main`: versão 1.4.0**, o app inteiro em pixel art. É a única branch (as antigas já estavam contidas nela e
+  foram apagadas).
+- **Release `v1.4.0`** (o mais recente): <https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0>, com o
+  `Musisol-1.4.0.apk`. Build verde e testes passando, **ainda não testada no celular pelo usuário**.
+- Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
+  `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
 
-**Próximo passo:** o usuário instala a 1.4.0, testa e reporta. Corrigir um problema por vez, uma entrega por vez,
-na branch `pixel-art`.
+**Próximo passo:** o usuário instala a 1.4.0, testa e reporta. Corrigir um problema por vez, uma entrega por vez.
 
 Conferir no aparelho: fluidez dos cenários em telefone fraco; letra escura em fundo escuro ou texto cortado
 (tela pequena, fonte grande); índice de letras; arrastar na fila; álbum aberto; abertura e widget; player

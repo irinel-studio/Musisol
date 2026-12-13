@@ -9,20 +9,27 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 
 ## Onde o projeto está (2026-12-13)
 
-- **`main`: versão 1.4.0**, o app inteiro em pixel art. É a única branch (as antigas já estavam contidas nela e
-  foram apagadas).
+- **`main`: versão 1.5.0** (listas inteligentes). É a única branch. Build verde e testes passando,
+  **ainda não testada no celular pelo usuário**.
 - **Release `v1.4.0`** (o mais recente): <https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0>, com o
-  `Musisol-1.4.0.apk`. **Testada e aprovada pelo usuário no celular** em 2026-12-13.
+  `Musisol-1.4.0.apk`, testada e aprovada pelo usuário no celular em 2026-12-13.
 - Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
   `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
 
-Depois da aprovação, o código do visual antigo (grimório) foi apagado e os documentos atualizados; a `main`
-está à frente do release só nessa limpeza, sem mudança visível.
+**Novidades aprovadas** (amostra `docs/mockups/novidades.html`), uma entrega por vez:
+1. Listas inteligentes: feita na 1.5.0.
+2. Várias filas (até 5): falta.
+3. Equalizador por saída (alto-falante, fone com fio, Bluetooth): falta.
+4. Crossfade ("Cruzada", sem cruzar músicas do mesmo álbum): falta.
 
-**Próximo passo:** o usuário escolhe o que vem agora. Um problema por vez, uma entrega por vez.
+**Próximo passo:** o usuário testa a 1.5.0 (instalar por cima; o `user.db` passou para a versão 2) e, com ela
+aprovada, começa a item 2.
 
-Estava numa amostra e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
-estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume para trocar de música, despertar.
+**Internet** (dito pelo usuário em 2026-12-13): a busca de capas, informações e letras fica; função nova não
+pode depender de internet.
+
+Estava numa amostra antiga e não foi pedido (não há opção falsa nos ajustes): estrelas, tocar ao ligar o carro,
+dois cliques no botão do fone, segurar volume para trocar de música, despertar.
 
 ## O que o app tem
 
@@ -36,6 +43,8 @@ estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
 - Player: cena com o arco do sol e da lua, título, favorito, progresso com marcação de trecho (segurar),
   anterior, tocar/pausar, próxima, acaso, repetir, letras, temporizador, fila e equalizador. Gestos: arrastar
   para baixo fecha, para os lados troca de música, dois toques favoritam.
+- Listas inteligentes por regra (tempo sem ouvir, vezes, chegada, gênero, favoritas, ordem, tamanho), com
+  duas prontas: Esquecidas e Nunca ouvidas. Regra pura em `data/SmartLists.kt`.
 - Busca, fila, criar e gerenciar listas (importação M3U e cópia em JSON).
 - Ajustes em sete capítulos: Reprodução; Som; Fone e carro; Sono e descanso; Biblioteca; Aparência e gestos;
   Dados e privacidade. Animações: Completas, Poucas ou Nenhuma.

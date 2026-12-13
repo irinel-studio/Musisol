@@ -38,7 +38,7 @@ class MusicRepository @Inject constructor(
             entries = entries,
             edits = edits.associateBy { it.trackId },
         )
-    }
+    }.combine(user.smartLists()) { data, smart -> data.copy(smartLists = smart) }
 
     val library: Flow<Library> =
         combine(dao.observeAll(), settings.filters, userData) { tracks, filters, data ->
@@ -82,6 +82,7 @@ class MusicRepository @Inject constructor(
         val data = BackupData(
             current.favorites.map(Backup::song),
             current.playlists.map { playlist -> playlist.name to playlist.tracks.map(Backup::song) },
+            current.smartLists.map { it.rule }.filter { it.id > 0 },
         )
         files.write(uri, Backup.write(data))
     }
@@ -96,8 +97,15 @@ class MusicRepository @Inject constructor(
         val existing = current.playlists.map { it.name }.toSet()
         val new = data.playlists.filter { it.first !in existing }
         new.forEach { (name, songs) -> createPlaylist(name, Backup.match(songs, current.songs).map { it.id }) }
-        return new.size
+        val rules = current.smartLists.map { it.rule.name }.toSet()
+        val newRules = data.smartLists.filter { it.name !in rules }
+        newRules.forEach { user.saveSmartList(it) }
+        return new.size + newRules.size
     }
+
+    suspend fun saveSmartList(list: SmartList) = user.saveSmartList(list)
+
+    suspend fun deleteSmartList(id: Long) = user.deleteSmartList(id)
 
     suspend fun createPlaylist(name: String, trackIds: List<Long>): Long =
         user.createPlaylist(name, System.currentTimeMillis(), trackIds)

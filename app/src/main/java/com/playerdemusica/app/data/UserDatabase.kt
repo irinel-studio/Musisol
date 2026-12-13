@@ -10,6 +10,8 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /*
@@ -56,8 +58,35 @@ data class TrackEdit(
 @Entity(tableName = "lyrics")
 data class SavedLyrics(@PrimaryKey val trackId: Long, val text: String, val source: String)
 
+/** A regra de uma lista inteligente. Zero ou nulo quer dizer "tanto faz". */
+@Entity(tableName = "smart_lists")
+data class SmartList(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Há quantos dias, no mínimo, a música não é ouvida. */
+    val idleDays: Int = 0,
+    /** Posição em [SmartPlays]. */
+    val plays: Int = 0,
+    /** Chegou ao aparelho há no máximo estes dias. */
+    val addedDays: Int = 0,
+    val genre: String? = null,
+    val onlyFavorites: Boolean = false,
+    /** Posição em [SmartSort]. */
+    val sort: Int = 0,
+    val maxSize: Int = 50,
+)
+
 @Dao
 interface UserDao {
+    @Query("SELECT * FROM smart_lists ORDER BY id")
+    fun smartLists(): Flow<List<SmartList>>
+
+    @Upsert
+    suspend fun saveSmartList(list: SmartList)
+
+    @Query("DELETE FROM smart_lists WHERE id = :id")
+    suspend fun deleteSmartList(id: Long)
+
     @Query("SELECT trackId FROM favorites")
     fun favoriteIds(): Flow<List<Long>>
 
@@ -169,10 +198,23 @@ interface UserDao {
         PlaylistEntry::class,
         TrackEdit::class,
         SavedLyrics::class,
+        SmartList::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class UserDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
+}
+
+/** Versão 2: listas inteligentes. */
+val USER_MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `smart_lists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `idleDays` INTEGER NOT NULL, `plays` INTEGER NOT NULL, " +
+                "`addedDays` INTEGER NOT NULL, `genre` TEXT, `onlyFavorites` INTEGER NOT NULL, " +
+                "`sort` INTEGER NOT NULL, `maxSize` INTEGER NOT NULL)",
+        )
+    }
 }

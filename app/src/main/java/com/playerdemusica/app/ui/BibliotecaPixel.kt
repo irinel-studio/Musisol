@@ -1,5 +1,8 @@
 package com.playerdemusica.app.ui
 
+import com.playerdemusica.app.R
+import com.playerdemusica.app.data.SmartList
+import com.playerdemusica.app.data.description
 import com.playerdemusica.app.data.searchKey
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxScope
@@ -137,6 +140,9 @@ private fun colecoes(library: Library): List<Colecao> = listOf(
     Colecao("new", "Recentes", library.recent),
 ) + library.playlists.map { Colecao("p:${it.id}", it.name, it.tracks, it.id) }
 
+private fun inteligentes(library: Library): List<Colecao> =
+    library.smartLists.map { Colecao("s:${it.rule.id}", it.rule.name, it.tracks) }
+
 private fun gruposDe(library: Library, aba: Aba, generos: Boolean): List<Group> = when (aba) {
     Aba.Albuns -> library.albums
     Aba.Artistas -> library.artists
@@ -147,7 +153,7 @@ private fun gruposDe(library: Library, aba: Aba, generos: Boolean): List<Group> 
 /** O que está aberto: um álbum, artista, lista, pasta ou gênero. */
 private fun abrirColecao(library: Library, aba: Aba, chave: String, generos: Boolean): Colecao? =
     if (aba == Aba.Listas) {
-        colecoes(library).find { it.chave == chave }
+        (colecoes(library) + inteligentes(library)).find { it.chave == chave }
     } else {
         gruposDe(library, aba, generos).find { it.key == chave }?.let { Colecao(it.key, it.name, it.tracks) }
     }
@@ -185,6 +191,8 @@ internal fun BibliotecaPixel(
     var aberto by rememberSaveable { mutableStateOf<String?>(null) }
     var generos by rememberSaveable { mutableStateOf(false) }
     var rolou by remember { mutableStateOf(false) }
+    // Lista inteligente no editor: 0 é uma nova.
+    var editando by rememberSaveable { mutableStateOf<Long?>(null) }
     val aba = Aba.entries[indice]
     val colecao = remember(library, aba, aberto, generos) {
         aberto?.let { abrirColecao(library, aba, it, generos) }
@@ -222,17 +230,38 @@ internal fun BibliotecaPixel(
         }
     }
 
+    val emEdicao = editando
+    if (emEdicao != null) {
+        val regra = library.smartLists.find { it.rule.id == emEdicao }?.rule
+            ?: SmartList(name = "", maxSize = 50)
+        Column(Modifier.fillMaxSize().background(Noite).padding(bottom = bottomInset)) {
+            Spacer(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding())
+            EditorDeLista(library, regra) { editando = null }
+        }
+        return
+    }
+
     if (colecao != null) {
+        val inteligente = if (aba == Aba.Listas) library.smartLists.find { "s:${it.rule.id}" == colecao.chave }?.rule else null
         Column(Modifier.fillMaxSize().background(Noite).padding(bottom = bottomInset)) {
             Spacer(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding())
             CollectionScreen(
                 title = colecao.nome,
-                subtitle = countLabel(colecao.faixas.size),
+                subtitle = if (inteligente == null) {
+                    countLabel(colecao.faixas.size)
+                } else {
+                    "${inteligente.description()} · ${countLabel(colecao.faixas.size)}"
+                },
                 tracks = colecao.faixas,
                 bottomPadding = PaddingValues(bottom = 12.dp),
                 onBack = ::fechar,
                 playlistId = colecao.playlistId,
                 round = aba == Aba.Artistas,
+                empty = if (inteligente == null) "Nada aqui ainda." else "Nenhuma música se encaixa agora.",
+                // As que já vêm prontas não mudam.
+                menu = inteligente?.takeIf { it.id > 0 }?.let { regra ->
+                    { PlainIconButton(R.drawable.ic_edit, "Mudar a regra") { editando = regra.id } }
+                },
             )
         }
         return
@@ -336,7 +365,12 @@ internal fun BibliotecaPixel(
                             onClick = { aberto = grupo.key; rolou = false },
                         )
                     }
-                    aba == Aba.Listas -> Listas(library, atual, entrando, conteudo, { aberto = it; rolou = false }, onManageLists)
+                    aba == Aba.Listas -> Listas(
+                        library, atual, entrando, conteudo,
+                        onAbrir = { aberto = it; rolou = false },
+                        onGerenciar = onManageLists,
+                        onNova = { editando = 0L },
+                    )
                     else -> {
                         val grupos = if (generos) library.genres else library.folders
                         Grupos(grupos, entrando, conteudo) { i, grupo ->
@@ -840,17 +874,36 @@ private fun Listas(
     modifier: Modifier,
     onAbrir: (String) -> Unit,
     onGerenciar: () -> Unit,
+    onNova: () -> Unit,
 ) {
     val todas = remember(library) { colecoes(library) }
+    val regras = remember(library) { inteligentes(library) }
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 12.dp)) {
-        itemsIndexed(todas, key = { _, lista -> lista.chave }) { i, lista ->
+        fun linha(posicao: Int, lista: Colecao, sub: String) = item(key = lista.chave) {
             val toca = atual != null && lista.faixas.any { it.id == atual }
             Linha(
-                i, entrando, toca, lista.nome, countLabel(lista.faixas.size),
-                figura = { Peca(livroEmPixel(i), 22f / 24f, toca) },
+                posicao, entrando, toca, lista.nome, sub,
+                figura = { Peca(livroEmPixel(posicao), 22f / 24f, toca) },
                 onClick = { onAbrir(lista.chave) },
             )
         }
+        // Favoritas, mais tocadas e recentes; depois as inteligentes e as do usuário.
+        val fixas = todas.take(3)
+        fixas.forEachIndexed { i, lista -> linha(i, lista, countLabel(lista.faixas.size)) }
+        item(key = "titulo-inteligentes") { Secao("LISTAS INTELIGENTES") }
+        regras.forEachIndexed { i, lista ->
+            val regra = library.smartLists[i].rule
+            linha(fixas.size + i, lista, "${regra.description()} · ${lista.faixas.size}")
+        }
+        item(key = "nova-inteligente") {
+            Linha(
+                fixas.size + regras.size, entrando, false, "Nova lista inteligente", "você escolhe a regra",
+                figura = { Peca(livroEmPixel(fixas.size + regras.size), 22f / 24f, false) },
+                onClick = onNova,
+            )
+        }
+        item(key = "titulo-suas") { Secao("SUAS LISTAS") }
+        todas.drop(3).forEachIndexed { i, lista -> linha(i + 3, lista, countLabel(lista.faixas.size)) }
         item(key = "gerenciar") {
             Linha(
                 todas.size, entrando, false, "Gerenciar listas", "criar, importar e guardar cópia",
@@ -859,6 +912,15 @@ private fun Listas(
             )
         }
     }
+}
+
+@Composable
+private fun Secao(texto: String) {
+    Text(
+        texto,
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
+        style = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Claro),
+    )
 }
 
 @Composable

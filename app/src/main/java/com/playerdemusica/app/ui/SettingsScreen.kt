@@ -274,7 +274,7 @@ private fun Chave(ligada: Boolean, rotulo: String, onMudar: (Boolean) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Fichas(opcoes: List<T>, escolhida: T, nome: (T) -> String, onEscolher: (T) -> Unit) {
+internal fun <T> Fichas(opcoes: List<T>, escolhida: T, nome: (T) -> String, onEscolher: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         opcoes.forEach { opcao ->
             val ativa = opcao == escolhida

@@ -12,6 +12,18 @@ class BackupTest {
         assertEquals(data, Backup.read(Backup.write(data)))
     }
 
+    @Test
+    fun guardaAsListasInteligentes() {
+        val rule = SmartList(name = "Antigas", idleDays = 90, genre = "Folk", maxSize = 25)
+        val data = BackupData(emptyList(), emptyList(), listOf(rule, SmartList(name = "Tudo")))
+        assertEquals(data, Backup.read(Backup.write(data)))
+    }
+
+    @Test
+    fun leCopiaAntigaSemListasInteligentes() {
+        assertEquals(emptyList<SmartList>(), Backup.read("""{"musisol":1,"favorites":[],"playlists":[]}""").smartLists)
+    }
+
     @Test(expected = Exception::class)
     fun recusaArquivoDeOutroApp() {
         Backup.read("""{"favorites":[]}""")

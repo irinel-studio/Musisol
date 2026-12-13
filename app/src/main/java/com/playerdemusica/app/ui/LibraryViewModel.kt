@@ -16,6 +16,7 @@ import com.playerdemusica.app.data.ReduceMotion
 import com.playerdemusica.app.data.ReplayGainMode
 import com.playerdemusica.app.data.Track
 import com.playerdemusica.app.data.lyrics.Lyrics
+import com.playerdemusica.app.data.SmartList
 import com.playerdemusica.app.data.lyrics.LyricsRepository
 import com.playerdemusica.app.data.meta.Candidate
 import com.playerdemusica.app.data.meta.LookupProgress
@@ -133,6 +134,14 @@ class LibraryViewModel @Inject constructor(
 
     fun deletePlaylist(id: Long) = run("Não foi possível excluir", "Playlist excluída") {
         repository.deletePlaylist(id)
+    }
+
+    fun saveSmartList(list: SmartList) = run("Não foi possível guardar a lista", "Lista \"${list.name}\" guardada") {
+        repository.saveSmartList(list)
+    }
+
+    fun deleteSmartList(id: Long) = run("Não foi possível excluir", "Lista excluída") {
+        repository.deleteSmartList(id)
     }
 
     fun importPlaylist(uri: Uri) {

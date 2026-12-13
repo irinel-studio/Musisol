@@ -26,6 +26,7 @@ data class UserData(
     val playlists: List<Playlist> = emptyList(),
     val entries: List<PlaylistEntry> = emptyList(),
     val edits: Map<Long, TrackEdit> = emptyMap(),
+    val smartLists: List<SmartList> = emptyList(),
 )
 
 data class Library(
@@ -44,6 +45,9 @@ data class Library(
     val playlists: List<PlaylistView> = emptyList(),
     /** Todas as faixas, com correções, inclusive as ocultas pelos filtros. */
     val byId: Map<Long, Track> = emptyMap(),
+    val plays: Map<Long, PlayStat> = emptyMap(),
+    /** As prontas primeiro, depois as do usuário. */
+    val smartLists: List<SmartView> = emptyList(),
 ) {
     internal val searchIndex: List<Pair<Track, String>> by lazy {
         songs.map { it to listOfNotNull(it.title, it.artist, it.album).joinToString(" ").searchKey() }
@@ -68,7 +72,12 @@ fun String.searchKey(): String =
 
 fun countLabel(count: Int): String = if (count == 1) "1 música" else "$count músicas"
 
-fun buildLibrary(all: List<Track>, filters: Filters, data: UserData = UserData()): Library {
+fun buildLibrary(
+    all: List<Track>,
+    filters: Filters,
+    data: UserData = UserData(),
+    now: Long = System.currentTimeMillis(),
+): Library {
     val collator = Collator.getInstance()
     val byTitle = Comparator<Track> { a, b -> collator.compare(a.title, b.title) }
 
@@ -139,6 +148,10 @@ fun buildLibrary(all: List<Track>, filters: Filters, data: UserData = UserData()
                 )
             },
         byId = byId,
+        plays = data.plays,
+        smartLists = (BUILT_IN_SMART_LISTS + data.smartLists).map { rule ->
+            SmartView(rule, applySmartList(rule, visible, data.plays, data.favorites, now))
+        },
     )
 }
 

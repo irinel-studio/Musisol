@@ -23,7 +23,9 @@ object DataModule {
     @Provides
     @Singleton
     fun userDatabase(@ApplicationContext context: Context): UserDatabase =
-        Room.databaseBuilder(context, UserDatabase::class.java, "user.db").build()
+        Room.databaseBuilder(context, UserDatabase::class.java, "user.db")
+            .addMigrations(USER_MIGRATION_1_2)
+            .build()
 
     @Provides
     fun trackDao(database: LibraryDatabase): TrackDao = database.trackDao()

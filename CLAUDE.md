@@ -9,7 +9,7 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 
 ## Onde o projeto está (2026-12-13)
 
-- **`main`: versão 1.5.0** (listas inteligentes). É a única branch. Build verde e testes passando,
+- **`main`: versão 1.5.2** (listas inteligentes, conserto do menu de segurar na aba Canções, ícone da coruja). É a única branch. Build verde e testes passando,
   **ainda não testada no celular pelo usuário**.
 - **Release `v1.4.0`** (o mais recente): <https://github.com/irinel-studio/Musisol/releases/tag/v1.4.0>, com o
   `Musisol-1.4.0.apk`, testada e aprovada pelo usuário no celular em 2026-12-13.
@@ -22,7 +22,10 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 3. Equalizador por saída (alto-falante, fone com fio, Bluetooth): falta.
 4. Crossfade ("Cruzada", sem cruzar músicas do mesmo álbum): falta.
 
-**Próximo passo:** o usuário testa a 1.5.0 (instalar por cima; o `user.db` passou para a versão 2) e, com ela
+**Pedido em 2026-12-13, esperando aprovação da amostra** (`docs/mockups/adicionar.html`): botão "Adicionar
+músicas" dentro de uma lista do usuário, com busca e marcação, sem depender de M3U.
+
+**Próximo passo:** o usuário testa a 1.5.2 (instalar por cima; o `user.db` passou para a versão 2) e, com ela
 aprovada, começa a item 2.
 
 **Internet** (dito pelo usuário em 2026-12-13): a busca de capas, informações e letras fica; função nova não
@@ -123,7 +126,8 @@ Como fazer um ajuste simples novo: campo em `AppPrefs` → chave em `AppSettings
   são antigos: `Tinta` é a letra clara, `Rubrica` (vermelho) só preenche, letra de destaque é `OuroClaro`.
 - Fontes: Cinzel (títulos) e EB Garamond (texto). Não há tema claro/escuro para escolher.
 - O player e o mini player usam as mesmas cores de `object Grimorio`: conferir os dois ao mudá-las.
-- Ícone do app: eclipse sobre o castelo (opção C de `docs/mockups/logos.html`), gerado por `python montar_icone.py`.
+- Ícone do app: a coruja pousada nos livros, noite de lua (opção B de `docs/mockups/coruja.html`, escolhida em
+  2026-12-13), gerado por `python montar_icone.py`.
 - Imagens em pixel com `FilterQuality.None`.
 - Estado que muda por quadro é lido só em `graphicsLayer`/`drawBehind`/`Canvas`.
 - Animações e análise de áudio param com o app em segundo plano ou pausado; respeitar `LocalMotionReduced`.

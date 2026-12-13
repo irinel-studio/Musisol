@@ -27,17 +27,21 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Cores do grimório. */
+/** Cores do app: a noite, o osso e o ouro. Os nomes vêm do tempo do grimório. */
 internal object Grimorio {
-    val Fundo = Color(0xFF150D09)
+    val Fundo = Color(0xFF0C0A10)
     val Noite = Color(0xFF121015)
-    val Tinta = Color(0xFF2A190E)
-    val TintaFraca = Color(0xB32A190E)
-    val Rubrica = Color(0xFF7D1C18)
-    val Ouro = Color(0xFFB9954A)
-    val OuroClaro = Color(0xFFF2D58A)
-    val Osso = Color(0xFFE2D8C0)
-    val Cinza = Color(0xFF8D8576)
+    val Painel = Color(0xFF17141D)
+    val Campo = Color(0xFF1D1A24)
+    /** Texto principal. */
+    val Tinta = Color(0xFFEAE0C8)
+    val TintaFraca = Color(0xFF968D9C)
+    /** Só para preencher; como letra, use [OuroClaro]. */
+    val Rubrica = Color(0xFF7D1C24)
+    val Ouro = Color(0xFFC9A45C)
+    val OuroClaro = Color(0xFFF4D993)
+    val Osso = Color(0xFFEAE0C8)
+    val Cinza = Color(0xFF968D9C)
     val Sangue = Color(0xFF8F1F22)
 }
 

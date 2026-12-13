@@ -1,5 +1,6 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,30 +19,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.playerdemusica.app.data.Track
 
-// Menus e caixas de diálogo como folhas de pergaminho, no lugar dos cantos redondos do Android.
+// Menus e caixas de diálogo com moldura, no lugar dos cantos redondos do Android.
 
-/** Pergaminho com filete dourado entre duas linhas de tinta. */
+/** O painel das caixas e menus: preto e ouro. */
 private fun Modifier.folhaDePergaminho(): Modifier = this
-    .drawBehind {
-        drawImage(papelDaFolha, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low)
-    }
-    .border(2.dp, Color(0xFF1D0F07))
+    .border(2.dp, Color.Black)
     .padding(2.dp)
     .border(2.dp, Grimorio.Ouro)
     .padding(2.dp)
+    .background(Grimorio.Painel)
 
 /** A caixa de diálogo do livro; mesmos espaços do [AlertDialog]. */
 @Composable
@@ -86,7 +82,7 @@ internal fun FolhetoDaMusica(track: Track, onDismiss: () -> Unit, opcoes: @Compo
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CapaGotica(track, 36.dp, 50.dp, 128)
+                        CapaEmoldurada(track, 50.dp)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(track.title, style = Nome, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
@@ -113,7 +109,7 @@ internal fun OpcaoDoFolheto(icone: List<String>, texto: String, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        IconePixel(icone, Grimorio.Rubrica, Modifier.size(22.dp))
+        IconePixel(icone, Grimorio.OuroClaro, Modifier.size(22.dp))
         Text(texto, style = Nome.copy(fontSize = 17.sp), maxLines = 1)
     }
 }

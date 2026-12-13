@@ -1,5 +1,6 @@
 package com.playerdemusica.app.ui
 
+import com.playerdemusica.app.R
 import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -135,7 +136,11 @@ fun BotaoMoldura(
             .pressable(onClick, label = description),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(size * 0.48f))
+        when (icon) {
+            R.drawable.ic_back -> IconeDoApp("voltar", description)
+            R.drawable.ic_search -> IconeDoApp("busca", description)
+            else -> Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(size * 0.48f))
+        }
     }
 }
 
@@ -154,7 +159,11 @@ fun PlainIconButton(
         modifier.size(size).pressable(onClick, label = description),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
+        if (icon == R.drawable.ic_back) {
+            IconeDoApp("voltar", description)
+        } else {
+            Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
+        }
     }
 }
 
@@ -167,20 +176,12 @@ fun PillButton(
     primary: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(Radii.pill)
-    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val content = if (primary) Grimorio.OuroClaro else MaterialTheme.colorScheme.onSurface
     Row(
         modifier
             .height(48.dp)
-            .then(
-                if (primary) {
-                    Modifier.clip(shape).background(accent)
-                } else {
-                    Modifier.papel(shape)
-                },
-            )
             .pressable(onClick, label = text, haptic = true)
+            .molduraDeOuro(if (primary) Grimorio.Rubrica else Grimorio.Campo)
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

@@ -1,5 +1,10 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.ui.unit.sp
+import com.playerdemusica.app.ui.pixel.retratoEmPixel
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.foundation.Image
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,9 +122,10 @@ fun TwoLines(title: String, subtitle: String, modifier: Modifier = Modifier, tit
 @Composable
 fun SectionTitle(text: String) {
     Text(
-        text,
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.titleLarge,
+        text.uppercase(),
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 14.sp, letterSpacing = .5.sp),
+        color = Grimorio.OuroClaro,
     )
 }
 
@@ -183,7 +189,7 @@ fun ListEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(64.dp).papel(CircleShape),
+            Modifier.size(64.dp).molduraDeOuro(),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -221,29 +227,21 @@ fun TrackRow(
 ) {
     val now = LocalNowPlaying.current
     val current = now?.trackId == track.id
-    val accent = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
-    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
 
     Row(
         modifier
             .fillMaxWidth()
-            .drawBehind {
-                val y = size.height - 0.5.dp.toPx()
-                drawLine(line, androidx.compose.ui.geometry.Offset(82.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), y), 1.dp.toPx())
-            }
-            .pressable(onClick, label = "Tocar ${track.title}", pressedScale = 0.98f, onLongClick = { menu = true })
-            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .pressable(onClick, label = "Tocar ${track.title}", pressedScale = 0.97f, onLongClick = { menu = true })
+            .marcaDoQueToca(current)
+            .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp, 52.dp)) {
-            CapaGotica(track, 38.dp, 52.dp, 156)
+        Box(contentAlignment = Alignment.Center) {
+            CapaEmoldurada(track, 50.dp)
             if (current) {
                 Box(
-                    Modifier
-                        .fillMaxSize()
-                        .clip(Ogiva)
-                        .background(Color.Black.copy(alpha = 0.45f)),
+                    Modifier.size(44.dp).background(Color.Black.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     PlayingBars(now?.playing == true, Grimorio.OuroClaro, Modifier.size(width = 17.dp, height = 16.dp))
@@ -254,7 +252,7 @@ fun TrackRow(
             track.title,
             listOfNotNull(track.artist ?: "Artista desconhecido", track.album).joinToString(" · "),
             Modifier.weight(1f).padding(start = 14.dp),
-            titleColor = if (current) accent else Color.Unspecified,
+            titleColor = if (current) Grimorio.OuroClaro else Color.Unspecified,
         )
         Text(
             durationText(track.durationMs),
@@ -330,62 +328,59 @@ fun CollectionScreen(
     menu: (@Composable () -> Unit)? = null,
 ) {
     val playback = LocalPlayback.current
-    val entering = rememberEntering()
+    val entering = rememberEntering() && !LocalMotionReduced.current
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPadding) {
         item(key = "hero") {
-            Column(
-                Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BotaoMoldura(R.drawable.ic_back, "Voltar", onClick = onBack)
-                    Spacer(Modifier.weight(1f))
+                    PlainIconButton(R.drawable.ic_back, "Voltar", onClick = onBack)
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontStyle = FontStyle.Italic,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     menu?.invoke()
                 }
-                val shape: Shape = if (round) CircleShape else Ogiva
-                val artwork by rememberArtwork(tracks.firstOrNull()?.art, sizePx = 700)
-                Artwork(
-                    artwork,
-                    shape,
-                    Modifier
-                        .enter(0, entering)
-                        .size(220.dp),
-                )
-                Text(
-                    title,
-                    Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp).enter(1, entering),
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    subtitle,
-                    Modifier.padding(horizontal = 24.dp, vertical = 4.dp).enter(2, entering),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
                 if (tracks.isNotEmpty()) {
                     Row(
-                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp).enter(3, entering),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp).enter(0, entering),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        PillButton("Tocar", R.drawable.ic_play, Modifier.weight(1f)) { playback.play(tracks, 0) }
-                        PillButton("Aleatório", R.drawable.ic_shuffle, Modifier.weight(1f), primary = false) {
-                            playback.shuffle(tracks)
+                        if (round) {
+                            Image(
+                                retratoEmPixel(title.hashCode(), false), contentDescription = null,
+                                modifier = Modifier.size(128.dp), filterQuality = FilterQuality.None,
+                            )
+                        } else {
+                            CapaEmoldurada(tracks.first(), 128.dp)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PillButton("Tocar tudo", null, Modifier.fillMaxWidth()) { playback.play(tracks, 0) }
+                            PillButton("Ao acaso", null, Modifier.fillMaxWidth(), primary = false) {
+                                playback.shuffle(tracks)
+                            }
                         }
                     }
                 } else {
                     Text(
                         empty,
-                        Modifier.padding(32.dp),
+                        Modifier.fillMaxWidth().padding(32.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
@@ -396,7 +391,7 @@ fun CollectionScreen(
             tracks,
             key = { index, track -> if (playlistId != null) "$index-${track.id}" else track.id },
         ) { index, track ->
-            TrackRow(track, playlistId, Modifier.enter(index + 4, entering && index < 10)) {
+            TrackRow(track, playlistId, Modifier.enter(index + 1, entering && index < 10)) {
                 playback.play(tracks, index)
             }
         }
@@ -427,8 +422,14 @@ fun GroupRow(group: Group, round: Boolean = false, modifier: Modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val artwork by rememberArtwork(group.tracks.firstOrNull()?.art, sizePx = 156)
-        Artwork(artwork, if (round) CircleShape else RoundedCornerShape(Radii.row), Modifier.size(56.dp))
+        if (round) {
+            Image(
+                retratoEmPixel(group.name.hashCode(), false), contentDescription = null, modifier = Modifier.size(56.dp),
+                filterQuality = FilterQuality.None,
+            )
+        } else {
+            CapaEmoldurada(group.tracks.firstOrNull(), 56.dp)
+        }
         TwoLines(group.name, group.subtitle, Modifier.weight(1f).padding(start = 14.dp))
         Icon(
             painterResource(R.drawable.ic_back),

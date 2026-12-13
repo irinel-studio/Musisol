@@ -1,5 +1,7 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -128,6 +130,8 @@ private fun LyricsLines(lyrics: Lyrics, player: Player, playing: Boolean) {
     ) {
         itemsIndexed(lyrics.lines) { index, line ->
             val active = index == current
+            // A linha cantada cresce um pouco.
+            val tamanho by animateFloatAsState(if (active) 1.08f else 1f, Motion3.gentle(), label = "linha")
             Text(
                 line.text.ifBlank { "♪" },
                 Modifier
@@ -145,11 +149,17 @@ private fun LyricsLines(lyrics: Lyrics, player: Player, playing: Boolean) {
                             Modifier
                         },
                     )
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .graphicsLayer {
+                        scaleX = tamanho
+                        scaleY = tamanho
+                    }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 30.sp),
                 textAlign = TextAlign.Center,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                color = if (active || !lyrics.synced) {
+                color = if (active) {
+                    Grimorio.OuroClaro
+                } else if (!lyrics.synced) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)

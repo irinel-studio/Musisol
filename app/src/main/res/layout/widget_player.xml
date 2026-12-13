@@ -13,7 +13,7 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/widget_art_background"
-        android:clipToOutline="true"
+        android:padding="2dp"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FFF1EFFF"
+            android:textColor="#FFEAE0C8"
             android:textSize="15sp" />
 
         <TextView
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FFB9B6D3"
+            android:textColor="#FF968D9C"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -49,7 +49,7 @@
         android:layout_height="44dp"
         android:background="@android:color/transparent"
         android:contentDescription="Anterior"
-        android:src="@drawable/ic_previous" />
+        android:src="@drawable/widget_previous" />
 
     <ImageButton
         android:id="@+id/widget_play"
@@ -57,7 +57,7 @@
         android:layout_height="48dp"
         android:background="@android:color/transparent"
         android:contentDescription="Tocar"
-        android:src="@drawable/ic_play" />
+        android:src="@drawable/widget_play" />
 
     <ImageButton
         android:id="@+id/widget_next"
@@ -65,5 +65,5 @@
         android:layout_height="44dp"
         android:background="@android:color/transparent"
         android:contentDescription="Próxima"
-        android:src="@drawable/ic_next" />
+        android:src="@drawable/widget_next" />
 </LinearLayout>

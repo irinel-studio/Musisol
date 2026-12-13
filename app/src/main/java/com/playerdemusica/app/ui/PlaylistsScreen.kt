@@ -1,5 +1,8 @@
 package com.playerdemusica.app.ui
 
+import com.playerdemusica.app.ui.pixel.livroEmPixel
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
@@ -152,15 +155,10 @@ private fun SmartTile(entry: ListEntry, modifier: Modifier, onClick: () -> Unit)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(Radii.row))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(entry.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        }
+        Image(
+            livroEmPixel(entry.name.hashCode()), contentDescription = null,
+            modifier = Modifier.size(40.dp, 44.dp), filterQuality = FilterQuality.None,
+        )
         Column {
             Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -203,11 +201,11 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         onDismissRequest = { menu = false },
                         modifier = Modifier.border(2.dp, Grimorio.Ouro),
                         shape = RectangleShape,
-                        containerColor = Color(0xFFE4D0A0),
+                        containerColor = Grimorio.Painel,
                     ) {
                         DropdownMenuItem(
                             text = { Text("Renomear") },
-                            leadingIcon = { IconePixel(PIXEL_PENA, Grimorio.Rubrica, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_PENA, Grimorio.OuroClaro, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 renaming = true
@@ -215,7 +213,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Exportar .m3u") },
-                            leadingIcon = { IconePixel(PIXEL_SEGUIR, Grimorio.Rubrica, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_SEGUIR, Grimorio.OuroClaro, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 exporter.launch("${entry.name}.m3u")
@@ -223,7 +221,7 @@ private fun PlaylistDetail(entry: ListEntry, bottomPadding: PaddingValues, onBac
                         )
                         DropdownMenuItem(
                             text = { Text("Excluir") },
-                            leadingIcon = { IconePixel(PIXEL_FECHAR, Grimorio.Rubrica, Modifier.size(20.dp)) },
+                            leadingIcon = { IconePixel(PIXEL_FECHAR, Grimorio.OuroClaro, Modifier.size(20.dp)) },
                             onClick = {
                                 menu = false
                                 deleting = true

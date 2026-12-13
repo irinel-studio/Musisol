@@ -6,7 +6,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -20,12 +19,12 @@ import androidx.compose.ui.unit.sp
 /** Destaque padrão quando a música não tem capa. */
 val Ember = Color(0xFFB9954A)
 
-/** Raios: o livro tem cantos quase retos. */
+/** Raios: em pixel, os cantos são retos. */
 object Radii {
-    val row = 2.dp
-    val card = 3.dp
-    val bar = 4.dp
-    val pill = 3.dp
+    val row = 0.dp
+    val card = 0.dp
+    val bar = 0.dp
+    val pill = 0.dp
 }
 
 /** Molas usadas em todo o app. */
@@ -53,19 +52,20 @@ private val Noite = darkColorScheme(
     outline = Color(0x55D9B45C),
 )
 
-private val Papel = lightColorScheme(
-    primary = Grimorio.Rubrica,
-    onPrimary = Color(0xFFF3E6C4),
-    secondary = Color(0xFF6B4A17),
-    background = Color(0xFFD9C295),
-    surface = Color(0xFFD9C295),
-    surfaceVariant = Color(0xFFE4D0A0),
-    surfaceContainer = Color(0xFFE4D0A0),
-    surfaceContainerHigh = Color(0xFFE4D0A0),
-    surfaceContainerHighest = Color(0xFFD2B985),
-    onSurface = Grimorio.Tinta,
-    onSurfaceVariant = Grimorio.TintaFraca,
-    outline = Color(0x802A190E),
+private val Pixelado = darkColorScheme(
+    primary = Grimorio.OuroClaro,
+    onPrimary = Grimorio.Fundo,
+    secondary = Grimorio.Ouro,
+    background = Grimorio.Fundo,
+    surface = Grimorio.Fundo,
+    surfaceVariant = Grimorio.Campo,
+    surfaceContainerLow = Grimorio.Painel,
+    surfaceContainer = Grimorio.Painel,
+    surfaceContainerHigh = Grimorio.Painel,
+    surfaceContainerHighest = Grimorio.Campo,
+    onSurface = Grimorio.Osso,
+    onSurfaceVariant = Grimorio.Cinza,
+    outline = Color(0x80C9A45C),
 )
 
 private val Letras = Typography().let { base ->
@@ -93,10 +93,10 @@ private val Letras = Typography().let { base ->
 /** Cores da capa atual, para destaques que acompanham a música. */
 val LocalArtColors = compositionLocalOf { ArtColors(Ember, Color(0xFFD9B98C), Color(0xFF8A7F72)) }
 
-/** [dark] é a noite do player; sem ele, o pergaminho do livro. */
+/** [dark] é a noite do player; sem ele, a das outras telas. */
 @Composable
 fun PlayerTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val cores = if (dark) Noite else Papel
+    val cores = if (dark) Noite else Pixelado
     MaterialTheme(colorScheme = cores, typography = Letras) {
         CompositionLocalProvider(LocalContentColor provides cores.onSurface, content = content)
     }

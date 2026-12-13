@@ -120,12 +120,12 @@ internal fun Acao(texto: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.height(30.dp).border(1.dp, Grimorio.Rubrica.copy(alpha = 0.6f)).padding(horizontal = 14.dp),
+            Modifier.height(30.dp).border(1.dp, Grimorio.Ouro.copy(alpha = 0.6f)).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 texto.uppercase(),
-                style = TextStyle(fontFamily = Titulo, fontSize = 11.sp, letterSpacing = 0.6.sp, color = Grimorio.Rubrica),
+                style = TextStyle(fontFamily = Titulo, fontSize = 11.sp, letterSpacing = 0.6.sp, color = Grimorio.OuroClaro),
                 maxLines = 1,
             )
         }

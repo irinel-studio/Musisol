@@ -1,5 +1,6 @@
 package com.playerdemusica.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -57,6 +58,7 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var salvando by remember { mutableStateOf(false) }
     val viewModel = LocalLibrary.current
+    val biblioteca by viewModel.library.collectAsStateWithLifecycle()
 
     if (salvando) {
         TextInputDialog(
@@ -130,6 +132,7 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
                             .zIndex(if (dragging) 1f else 0f)
                             .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
                             .background(if (dragging) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                            .marcaDoQueToca(isCurrent)
                             // Mesmas ações sem arrastar, para leitor de tela e quem não alcança a alça.
                             .semantics {
                                 customActions = listOf(
@@ -203,7 +206,8 @@ fun QueueScreen(player: Player, onClose: () -> Unit) {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                        CapaEmoldurada(item.mediaId.toLongOrNull()?.let { biblioteca?.byId?.get(it) }, 46.dp)
+                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
                             Text(
                                 title,
                                 style = MaterialTheme.typography.titleMedium,

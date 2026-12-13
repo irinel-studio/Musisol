@@ -1,5 +1,8 @@
 package com.playerdemusica.app.ui
 
+import com.playerdemusica.app.data.searchKey
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxScope
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -219,6 +222,22 @@ internal fun BibliotecaPixel(
         }
     }
 
+    if (colecao != null) {
+        Column(Modifier.fillMaxSize().background(Noite).padding(bottom = bottomInset)) {
+            Spacer(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding())
+            CollectionScreen(
+                title = colecao.nome,
+                subtitle = countLabel(colecao.faixas.size),
+                tracks = colecao.faixas,
+                bottomPadding = PaddingValues(bottom = 12.dp),
+                onBack = ::fechar,
+                playlistId = colecao.playlistId,
+                round = aba == Aba.Artistas,
+            )
+        }
+        return
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(Noite)) {
         val largura = maxWidth
         val cheia = minOf(largura * (150f / 195f), maxHeight * .42f)
@@ -277,24 +296,17 @@ internal fun BibliotecaPixel(
                 }
             }
 
-            val lista = colecao?.faixas ?: musicas
             Cabeca(
-                titulo = colecao?.nome ?: if (aba == Aba.Pastas && generos) "Gêneros" else aba.rotulo,
+                titulo = if (aba == Aba.Pastas && generos) "Gêneros" else aba.rotulo,
                 sub = when {
-                    colecao != null -> countLabel(colecao.faixas.size)
-                    aba == Aba.Cancoes -> "${countLabel(musicas.size)} · ${ordem.rotulo} ▾"
+                    aba == Aba.Cancoes -> countLabel(musicas.size)
                     aba == Aba.Albuns -> library.albums.size.let { if (it == 1) "1 álbum" else "$it álbuns" }
                     aba == Aba.Artistas -> library.artists.size.let { if (it == 1) "1 artista" else "$it artistas" }
                     aba == Aba.Listas -> library.playlists.size.let { if (it == 1) "1 lista sua" else "$it listas suas" }
                     generos -> "${library.genres.size} · ver pastas ▾"
                     else -> "${library.folders.size} · ver gêneros ▾"
                 },
-                onVoltar = if (aberto != null) ::fechar else null,
                 onSub = when {
-                    colecao != null -> null
-                    aba == Aba.Cancoes -> {
-                        { viewModel.set(AppSettings.Ajuste.SONG_ORDER, (ordem.ordinal + 1) % Ordem.entries.size) }
-                    }
                     aba == Aba.Pastas -> {
                         {
                             generos = !generos
@@ -303,17 +315,18 @@ internal fun BibliotecaPixel(
                     }
                     else -> null
                 },
-                onAcaso = { if (lista.isNotEmpty()) playback.shuffle(lista) },
+                onAcaso = { if (musicas.isNotEmpty()) playback.shuffle(musicas) },
             )
+            if (aba == Aba.Cancoes) {
+                Ordens(ordem) { viewModel.set(AppSettings.Ajuste.SONG_ORDER, it.ordinal) }
+            }
 
             // Trocar de aba ou de lista recomeça a rolagem e a entrada das linhas.
             key(aba, aberto, generos, ordem) {
                 val entrando = rememberEntering() && !parado
                 val conteudo = Modifier.fillMaxWidth().weight(1f).nestedScroll(rolagem)
                 when {
-                    colecao != null || aba == Aba.Cancoes -> Musicas(
-                        lista, atual, colecao?.playlistId, entrando, conteudo,
-                    )
+                    aba == Aba.Cancoes -> Musicas(musicas, ordem, atual, entrando, conteudo) { rolou = true }
                     aba == Aba.Albuns -> Albuns(library.albums, atual, entrando, conteudo) { aberto = it; rolou = false }
                     aba == Aba.Artistas -> Grupos(library.artists, entrando, conteudo) { i, grupo ->
                         val toca = faixaAtual != null && grupo.key == faixaAtual.artist.orEmpty()
@@ -418,16 +431,14 @@ private fun Abas(indice: Int, parado: Boolean, onAba: (Int) -> Unit) {
 private fun Cabeca(
     titulo: String,
     sub: String,
-    onVoltar: (() -> Unit)?,
     onSub: (() -> Unit)?,
     onAcaso: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(start = if (onVoltar != null) 8.dp else 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onVoltar != null) Botao("voltar", "Voltar", Modifier, onVoltar)
         Column(
             Modifier.weight(1f).then(
                 if (onSub != null) Modifier.pressable(onSub, label = "Mudar", pressedScale = .98f) else Modifier,
@@ -573,22 +584,6 @@ private fun Linha(
     }
 }
 
-/** A capa do álbum; sem arte, uma gravura em pixel. */
-@Composable
-private fun Capa(track: Track, tamanhoPx: Int, modifier: Modifier) {
-    val arte by rememberArtwork(track.art, tamanhoPx)
-    val achada = arte
-    if (achada != null) {
-        val imagem = remember(achada) { achada.asImageBitmap() }
-        Image(imagem, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
-    } else {
-        Image(
-            capaEmPixel(track.albumId.hashCode()), contentDescription = null, modifier = modifier,
-            contentScale = ContentScale.Crop, filterQuality = FilterQuality.None,
-        )
-    }
-}
-
 @Composable
 private fun Peca(imagem: ImageBitmap, proporcao: Float, erguida: Boolean) {
     val alto = animateFloatAsState(
@@ -658,42 +653,161 @@ private fun Chama(viva: Boolean) {
     }
 }
 
+/** A ordem das canções em três fichas. */
+@Composable
+private fun Ordens(atual: Ordem, onOrdem: (Ordem) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Ordem.entries.forEach { ordem ->
+            val ativa = ordem == atual
+            val rotulo = when (ordem) {
+                Ordem.Titulo -> "Título"
+                Ordem.Artista -> "Artista"
+                Ordem.Novas -> "Mais novas"
+            }
+            Box(
+                Modifier
+                    .pressable({ onOrdem(ordem) }, label = "Ordenar ${ordem.rotulo}", pressedScale = .93f)
+                    .semantics { selected = ativa }
+                    .molduraDeOuro(if (ativa) Color(0xFF7D1C24) else Color(0xFF1D1A24))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(rotulo, style = Corpo.copy(fontSize = 15.sp, color = if (ativa) Claro else Osso))
+            }
+        }
+    }
+}
+
+private fun inicial(texto: String): Char {
+    val c = texto.searchKey().firstOrNull()?.uppercaseChar() ?: '#'
+    return if (c in 'A'..'Z') c else '#'
+}
+
 @Composable
 private fun Musicas(
     faixas: List<Track>,
+    ordem: Ordem,
     atual: Long?,
-    playlistId: Long?,
     entrando: Boolean,
     modifier: Modifier,
-    estado: LazyListState = rememberLazyListState(),
+    onSalto: () -> Unit,
 ) {
     val playback = LocalPlayback.current
     val viva = LocalNowPlaying.current?.playing == true && !LocalMotionReduced.current
-    var menu by remember { mutableStateOf<String?>(null) }
-    if (faixas.isEmpty()) return Vazio("Nada por aqui ainda.", modifier)
-    LazyColumn(modifier, estado, contentPadding = PaddingValues(bottom = 12.dp)) {
-        itemsIndexed(
-            faixas,
-            key = { i, faixa -> if (playlistId != null) "$i-${faixa.id}" else "${faixa.id}" },
-        ) { i, faixa ->
-            val toca = faixa.id == atual
-            val chave = "$i-${faixa.id}"
-            Box {
-                Linha(
-                    i, entrando, toca, faixa.title, faixa.artist ?: "Artista desconhecido",
-                    figura = {
-                        Box(
-                            Modifier.size(52.dp).border(1.dp, Dourado).padding(1.dp).background(Color.Black).padding(2.dp),
-                        ) { Capa(faixa, 128, Modifier.fillMaxSize()) }
-                    },
-                    onClick = { playback.play(faixas, i) },
-                    onLongClick = { menu = chave },
-                    fim = {
-                        if (toca) Chama(viva) else Text(durationText(faixa.durationMs), style = Corpo.copy(fontSize = 14.sp, color = Cinza))
-                    },
-                )
-                if (menu == chave) TrackMenu(faixa, playlistId, expanded = true) { menu = null }
+    var menu by remember { mutableStateOf<Long?>(null) }
+    val estado = rememberLazyListState()
+    // A primeira música de cada letra; "mais novas" não tem índice.
+    val letras = remember(faixas, ordem) {
+        if (ordem == Ordem.Novas) {
+            emptyList()
+        } else {
+            val primeiras = LinkedHashMap<Char, Int>()
+            faixas.forEachIndexed { i, faixa ->
+                val texto = if (ordem == Ordem.Titulo) faixa.title else faixa.artist.orEmpty()
+                primeiras.putIfAbsent(inicial(texto), i)
             }
+            primeiras.entries.map { it.key to it.value }
+        }
+    }
+    val comIndice = letras.size > 1 && faixas.size > 15
+    if (faixas.isEmpty()) return Vazio("Nada por aqui ainda.", modifier)
+    Box(modifier) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            estado,
+            contentPadding = PaddingValues(end = if (comIndice) 12.dp else 0.dp, bottom = 12.dp),
+        ) {
+            itemsIndexed(faixas, key = { _, faixa -> faixa.id }) { i, faixa ->
+                val toca = faixa.id == atual
+                Box {
+                    Linha(
+                        i, entrando, toca, faixa.title, faixa.artist ?: "Artista desconhecido",
+                        figura = { CapaEmoldurada(faixa, 52.dp) },
+                        onClick = { playback.play(faixas, i) },
+                        onLongClick = { menu = faixa.id },
+                        fim = {
+                            if (toca) Chama(viva) else Text(durationText(faixa.durationMs), style = Corpo.copy(fontSize = 14.sp, color = Cinza))
+                        },
+                    )
+                    if (menu == faixa.id) TrackMenu(faixa, null, expanded = true) { menu = null }
+                }
+            }
+        }
+        if (comIndice) {
+            Indice(letras, estado, onSalto, Modifier.align(Alignment.CenterEnd))
+        }
+    }
+}
+
+/** As letras na borda direita: arrastar salta, e a letra aparece grande. */
+@Composable
+private fun BoxScope.Indice(
+    letras: List<Pair<Char, Int>>,
+    estado: LazyListState,
+    onSalto: () -> Unit,
+    modifier: Modifier,
+) {
+    val escopo = rememberCoroutineScope()
+    var escolhida by remember(letras) { mutableStateOf<Int?>(null) }
+    Column(
+        modifier
+            .fillMaxHeight()
+            .width(28.dp)
+            .padding(vertical = 4.dp)
+            .semantics { contentDescription = "Índice de letras" }
+            .pointerInput(letras) {
+                awaitEachGesture {
+                    fun ir(y: Float) {
+                        val n = (y / size.height * letras.size).toInt().coerceIn(0, letras.lastIndex)
+                        if (n != escolhida) {
+                            escolhida = n
+                            escopo.launch { estado.scrollToItem(letras[n].second) }
+                        }
+                    }
+                    val toque = awaitFirstDown()
+                    toque.consume()
+                    onSalto()
+                    ir(toque.position.y)
+                    while (true) {
+                        val mudanca = awaitPointerEvent().changes.firstOrNull { it.id == toque.id } ?: break
+                        mudanca.consume()
+                        if (!mudanca.pressed) break
+                        ir(mudanca.position.y)
+                    }
+                    escolhida = null
+                }
+            },
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        letras.forEachIndexed { i, (letra, _) ->
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(
+                    letra.toString(),
+                    style = TextStyle(
+                        fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 10.sp,
+                        color = if (i == escolhida) Claro else Cinza,
+                    ),
+                )
+            }
+        }
+    }
+    escolhida?.let { n ->
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 48.dp)
+                .size(76.dp)
+                .molduraDeOuro(Color(0xFF7D1C24)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                letras[n].first.toString(),
+                style = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 36.sp, color = Claro),
+            )
         }
     }
 }
@@ -783,7 +897,7 @@ private fun Albuns(
                         .border(3.dp, Color.Black)
                         .padding(3.dp),
                 ) {
-                    Capa(album.tracks.first(), 360, Modifier.fillMaxSize())
+                    CapaPixel(album.tracks.first(), 360, Modifier.fillMaxSize())
                     if (toca) Selo(viva, Modifier.align(Alignment.BottomEnd).padding(4.dp))
                 }
                 Text(

@@ -44,6 +44,13 @@ class CenasTest {
     @Test
     fun tesouro() = conferir { Tesouro() }
 
+    @Test
+    fun portao() {
+        val portao = Portao()
+        for (i in 0..20) portao.pintar(i / 20f, i)
+        assertTrue(portao.d.all { it ushr 24 == 255 })
+    }
+
     /** O roteiro do salão segundo a segundo, para passar por todas as poses dos músicos. */
     @Test
     fun musicos() {

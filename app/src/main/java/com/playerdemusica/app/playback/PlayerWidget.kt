@@ -39,9 +39,9 @@ class PlayerWidget : AppWidgetProvider() {
             if (artwork != null) {
                 setImageViewBitmap(R.id.widget_art, artwork)
             } else {
-                setImageViewResource(R.id.widget_art, R.drawable.ic_note)
+                setImageViewResource(R.id.widget_art, R.drawable.widget_note)
             }
-            setImageViewResource(R.id.widget_play, if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+            setImageViewResource(R.id.widget_play, if (playing) R.drawable.widget_pause else R.drawable.widget_play)
             setContentDescription(R.id.widget_play, if (playing) "Pausar" else "Tocar")
 
             val open = PendingIntent.getActivity(

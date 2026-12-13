@@ -1,5 +1,9 @@
 package com.playerdemusica.app.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.activity.compose.BackHandler
 import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
@@ -641,39 +645,94 @@ private fun rotuloDoRepouso(acordaEm: Long, fimDaFaixa: Boolean): String {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SleepTimerDialog(onDismiss: () -> Unit) {
     val playback = LocalPlayback.current
     val active = playback.sleepAt > 0 || playback.sleepAtEndOfTrack
+    val falta = rotuloDoRepouso(playback.sleepAt, playback.sleepAtEndOfTrack)
 
     @Composable
     fun option(text: String, minutes: Int) {
-        Text(
-            text,
+        Box(
             Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radii.row))
                 .pressable({
                     playback.setSleepTimer(minutes)
                     onDismiss()
-                }, label = text, pressedScale = 0.98f)
-                .padding(horizontal = 8.dp, vertical = 14.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+                }, label = text, pressedScale = 0.94f, haptic = true)
+                .molduraDeOuro()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+        }
     }
 
     CaixaDoLivro(
         onDismissRequest = onDismiss,
         title = { Text("Parar de tocar em…") },
         text = {
-            Column {
-                listOf(15, 30, 45, 60, 90).forEach { option("$it minutos", it) }
-                option("Ao fim da música atual", SLEEP_END_OF_TRACK)
-                if (active) option("Desligar temporizador", 0)
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Vela(acesa = active, Modifier.size(96.dp, 112.dp))
+                if (active) {
+                    Text(
+                        falta,
+                        Modifier.padding(vertical = 6.dp),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Grimorio.OuroClaro,
+                    )
+                }
+                FlowRow(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf(15, 30, 45, 60, 90).forEach { option("$it min", it) }
+                    option("Fim da música", SLEEP_END_OF_TRACK)
+                    if (active) option("Desligar", 0)
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
     )
+}
+
+/** A vela do temporizador: acesa enquanto ele conta. */
+@Composable
+private fun Vela(acesa: Boolean, modifier: Modifier) {
+    val parada = LocalMotionReduced.current
+    var quadro by remember { mutableIntStateOf(0) }
+    LaunchedEffect(acesa, parada) {
+        while (acesa && !parada) {
+            delay(100)
+            quadro++
+        }
+    }
+    Canvas(modifier) {
+        val ponto = size.width / 30f
+        fun r(cor: Long, x: Int, y: Int, l: Int = 1, a: Int = 1) =
+            drawRect(Color(cor), Offset((x - 15) * ponto, y * ponto), Size(l * ponto, a * ponto))
+        // O prato e a cera.
+        r(0xFFF0CF7A, 16, 32, 28, 2)
+        r(0xFFA8782E, 20, 34, 20, 1)
+        r(0xFFE8DCC0, 24, 14, 12, 18)
+        r(0xFFFFF6DC, 24, 14, 3, 18)
+        r(0xFFB8A68C, 32, 14, 4, 18)
+        r(0xFFE8DCC0, 23, 15, 2, 7)
+        r(0xFF2C1E18, 29, 11, 1, 3)
+        if (acesa) {
+            val balanco = if (quadro % 3 == 0) 1 else 0
+            r(0xFFE86030, 29 + balanco, 1, 2, 2)
+            r(0xFFE86030, 28 + balanco, 3, 4, 2)
+            r(0xFFE86030, 27, 5, 6, 4)
+            r(0xFFE86030, 28, 9, 4, 2)
+            r(0xFFFFC468, 28, 5, 4, 5)
+            r(0xFFFFEEBE, 29, 7, 2, 4)
+        }
+    }
 }
 
 private fun formatTime(ms: Long): String {

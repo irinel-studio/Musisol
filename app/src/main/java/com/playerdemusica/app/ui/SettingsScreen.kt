@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -79,12 +78,13 @@ import kotlin.math.roundToInt
 
 private val Tinta = Grimorio.Tinta
 private val Rubrica = Grimorio.Rubrica
+private val Realce = Grimorio.OuroClaro
 private val TituloOpcao = TextStyle(fontFamily = Texto, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Tinta)
 private val Ajuda = TextStyle(fontFamily = Texto, fontSize = 14.sp, color = Grimorio.TintaFraca)
-private val Cabeca = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Rubrica)
+private val Cabeca = TextStyle(fontFamily = Titulo, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Realce)
 
 private val PALETA_CAPITULOS = mapOf(
-    'K' to 0xFF2A190E.toInt(), 'G' to 0xFFA9802F.toInt(), 'R' to 0xFFB32A26.toInt(),
+    'K' to 0xFFEAE0C8.toInt(), 'G' to 0xFFC9A45C.toInt(), 'R' to 0xFFB32A26.toInt(),
     'W' to 0xFFF3E6C4.toInt(), 'B' to 0xFF3A5A9A.toInt(), 'Y' to 0xFFF0C96A.toInt(),
 )
 
@@ -106,7 +106,7 @@ private enum class Capitulos(val titulo: String, val resumo: String, val desenho
         listOf("...YYYYYYYY...", "....WYYYYW....", ".....WYYW.....", "......WW......", "......YW......", ".....W.YW.....", "....W.YY.W....", "....WYYYYW....", "...YYYYYYYY..."),
     ),
     Biblioteca(
-        "Biblioteca", "O que aparece no grimório",
+        "Biblioteca", "O que aparece na biblioteca",
         listOf("...RRRRRRRR...", "..RYRRRRRRRW..", "...RRRRRRRR...", "..GGGGGGGGG...", ".GYGGGGGGGGW..", "..GGGGGGGGG...", "....BBBBBBBBB.", "...BYBBBBBBBW.", "....BBBBBBBBB."),
     ),
     Aparencia(
@@ -158,11 +158,11 @@ fun SettingsScreen(library: Library, startAtSound: Boolean, onBack: () -> Unit) 
 
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PlainIconButton(R.drawable.ic_back, "Voltar", tint = Tinta, onClick = ::voltar)
+            PlainIconButton(R.drawable.ic_back, "Voltar", onClick = ::voltar)
             Text(
                 if (chave.isEmpty()) capitulo?.titulo ?: "Ajustes" else "Ajustes",
                 Modifier.weight(1f),
-                style = Cabeca,
+                style = Cabeca.copy(color = Tinta),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -178,7 +178,7 @@ fun SettingsScreen(library: Library, startAtSound: Boolean, onBack: () -> Unit) 
                 onValueChange = { busca = it },
                 singleLine = true,
                 textStyle = TituloOpcao.copy(fontWeight = FontWeight.Normal),
-                cursorBrush = SolidColor(Rubrica),
+                cursorBrush = SolidColor(Realce),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Buscar nos ajustes" },
             )
         }
@@ -211,12 +211,14 @@ private fun Sumario(capitulo: Capitulos, onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(70.dp).pressable(onClick, label = capitulo.titulo, pressedScale = 0.98f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Pixel(desenho, Modifier.size(36.dp, (36f * desenho.height / desenho.width).dp))
+        Box(Modifier.size(48.dp).molduraDeOuro(), contentAlignment = Alignment.Center) {
+            Pixel(desenho, Modifier.size(30.dp, (30f * desenho.height / desenho.width).dp))
+        }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(capitulo.titulo, style = Cabeca.copy(fontSize = 17.sp, color = Tinta), maxLines = 1)
             Text(capitulo.resumo, style = Ajuda.copy(fontStyle = FontStyle.Italic), maxLines = 1)
         }
-        Text("›", style = TituloOpcao.copy(fontSize = 28.sp, color = Rubrica))
+        Text("›", style = TituloOpcao.copy(fontSize = 28.sp, color = Realce))
     }
     Divisor()
 }
@@ -248,31 +250,24 @@ private fun Linha(opcao: Opcao) {
     Divisor()
 }
 
-private fun DrawScope.losango(centro: Offset, lado: Float, cor: Color) {
-    rotate(45f, centro) {
-        drawRect(cor, Offset(centro.x - lado / 2, centro.y - lado / 2), Size(lado, lado))
-    }
+private fun DrawScope.quadrado(centro: Offset, lado: Float, cor: Color) {
+    drawRect(cor, Offset(centro.x - lado / 2, centro.y - lado / 2), Size(lado, lado))
 }
 
-/** Uma chave de ferrolho: o losango desliza e acende. */
+/** A chave: um bloco que anda em degraus e acende. */
 @Composable
 private fun Chave(ligada: Boolean, rotulo: String, onMudar: (Boolean) -> Unit) {
-    val posicao by animateFloatAsState(if (ligada) 1f else 0f, Motion3.bouncy(), label = "chave")
+    val posicao by animateFloatAsState(if (ligada) 1f else 0f, Motion3.snappy(), label = "chave")
     Box(
         Modifier
             .size(52.dp, 40.dp)
             .pressable({ onMudar(!ligada) }, label = "$rotulo: ${if (ligada) "ligado" else "desligado"}", role = Role.Switch, haptic = true),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .size(52.dp, 26.dp)
-                .background(if (ligada) Rubrica.copy(alpha = 0.22f) else Tinta.copy(alpha = 0.12f))
-                .border(2.dp, Tinta),
-        )
-        Canvas(Modifier.size(52.dp, 26.dp)) {
-            val x = 13.dp.toPx() + 26.dp.toPx() * posicao
-            losango(Offset(x, size.height / 2), 14.dp.toPx(), if (ligada) Color(0xFFB3261F) else Color(0xFF6B5B48))
+        Box(Modifier.size(52.dp, 28.dp).molduraDeOuro(if (ligada) Rubrica else Grimorio.Campo))
+        Canvas(Modifier.size(52.dp, 28.dp)) {
+            val x = 14.dp.toPx() + 24.dp.toPx() * ((posicao * 4).roundToInt() / 4f)
+            quadrado(Offset(x, size.height / 2), 16.dp.toPx(), if (ligada) Realce else Grimorio.Cinza)
         }
     }
 }
@@ -290,13 +285,12 @@ private fun <T> Fichas(opcoes: List<T>, escolhida: T, nome: (T) -> String, onEsc
                 Text(
                     nome(opcao),
                     Modifier
-                        .background(if (ativa) Rubrica else Color.Transparent)
-                        .border(1.dp, if (ativa) Rubrica else Tinta.copy(alpha = 0.55f))
+                        .molduraDeOuro(if (ativa) Rubrica else Grimorio.Campo)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     style = TituloOpcao.copy(
                         fontWeight = FontWeight.Normal,
                         fontSize = 15.sp,
-                        color = if (ativa) Color(0xFFF3E6C4) else Tinta,
+                        color = if (ativa) Realce else Tinta,
                     ),
                 )
             }
@@ -335,8 +329,8 @@ private fun Regua(valor: Int, faixa: IntRange, rotulo: (Int) -> String, onSalvar
             val x = (atual - faixa.first) / tamanho * size.width
             drawRect(Tinta.copy(alpha = 0.33f), Offset(0f, meio - 2.dp.toPx()), Size(size.width, 4.dp.toPx()))
             drawRect(Rubrica, Offset(0f, meio - 2.dp.toPx()), Size(x, 4.dp.toPx()))
-            losango(Offset(x, meio), 16.dp.toPx(), Tinta)
-            losango(Offset(x, meio), 11.dp.toPx(), Color(0xFFB9954A))
+            quadrado(Offset(x, meio), 20.dp.toPx(), Color.Black)
+            quadrado(Offset(x, meio), 14.dp.toPx(), Realce)
         }
     }
 }
@@ -381,8 +375,8 @@ private fun DezFaixas(eq: EqSettings, onSalvar: (List<Int>) -> Unit) {
                 val x = largura * i + largura / 2
                 val y = margem + alto * (0.5f - nivel / (2f * EqCurves.LIMITE))
                 drawRect(Tinta.copy(alpha = 0.33f), Offset(x - 2.dp.toPx(), margem), Size(4.dp.toPx(), alto))
-                losango(Offset(x, y), 15.dp.toPx(), Tinta)
-                losango(Offset(x, y), 10.dp.toPx(), Rubrica)
+                quadrado(Offset(x, y), 18.dp.toPx(), Color.Black)
+                quadrado(Offset(x, y), 12.dp.toPx(), Realce)
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -696,7 +690,7 @@ private fun opcoes(library: Library): List<Opcao> {
             chave = chave(prefs.keepAwake) { viewModel.set(Ajuste.KEEP_AWAKE, it) },
         ),
         Opcao(
-            a, "Abrir o livro ao iniciar", "A capa de couro se abre quando o app é aberto.", "capa abertura",
+            a, "Abertura ao iniciar", "O portão do castelo se abre quando o app é aberto.", "capa abertura",
             chave = chave(prefs.coverOnStart) {
                 context.getSharedPreferences("grimorio", Context.MODE_PRIVATE).edit().putBoolean("capa", it).apply()
                 viewModel.set(Ajuste.COVER_ON_START, it)

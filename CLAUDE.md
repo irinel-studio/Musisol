@@ -8,24 +8,23 @@ por voz: interprete com boa vontade.
 
 ## Onde o projeto está
 
-Versão **1.3.0** na `main` (2026-12-12): build verde e testes passando, **ainda não testada no celular pelo
-usuário**. Publicada só como artefato do Actions, não em Releases (o último release é a `v1.2.0`, visual antigo).
-O usuário testa e reporta os problemas; corrigir um por um, uma entrega por vez.
+Versão **1.4.0** na branch `pixel-art` (2026-12-12): o app inteiro em pixel art, build verde e testes passando,
+**ainda não testada no celular pelo usuário**. O usuário pediu para pôr as telas novas primeiro numa branch: não
+juntar na `main` sem ele pedir. A `main` tem a 1.3.0 (só a biblioteca em pixel) e o último release é a `v1.2.0`
+(visual antigo). O usuário testa e reporta os problemas; corrigir um por um, uma entrega por vez.
 
 ### Troca de visual: grimório → pixel art (aprovada pelo usuário)
 
-Na 1.3.0: a biblioteca (cinco abas, cada uma com um cenário vivo: castelo, galeria com o gato, salão dos bichos
-músicos, biblioteca da coruja, tesouro com o dragão que **dorme sempre**), o arco do sol e da lua no player e a
-opção Animações (Completas, Poucas, Nenhuma). Amostra aprovada: `docs/mockups/app.html` (`python montar_app.py`;
-fontes `cancoes.modelo.html` e `cenas.js`).
+Amostras aprovadas: `docs/mockups/app.html` (biblioteca; `python montar_app.py`, fontes `cancoes.modelo.html` e
+`cenas.js`) e `docs/mockups/falta.html` (demais telas; `python montar_falta.py`).
 
-Ainda no visual de pergaminho, com amostra feita em `docs/mockups/falta.html` (`python montar_falta.py`)
-**esperando aprovação**: ajustes, busca, fila, listas, menu da música, caixas de diálogo, letras, temporizador,
-equalizador, abertura e widget. A tela de álbum/artista/lista/pasta aberta está simples no app (falta a capa
-grande da amostra) e o **índice de letras ficou de fora da 1.3.0**.
+Na 1.4.0: ajustes, busca, fila, listas, menus, caixas, letras, temporizador com vela, álbum aberto com capa
+grande, índice de letras, abertura no portão do castelo (`ui/pixel/Portao.kt`) e widget. As molduras comuns
+ficam em `ui/Molduras.kt`; `object Grimorio` guarda as cores novas com os nomes antigos (`Rubrica` só preenche,
+letra de destaque é `OuroClaro`).
 
-Os arquivos do grimório continuam no código (`Grimorio.kt` ainda tem `Ordem` e `LocalMotionReduced`); apagar só
-depois de tudo trocado.
+Os arquivos do grimório sem uso continuam no código (`Grimorio.kt` ainda tem `Ordem` e `LocalMotionReduced`);
+apagar depois de o usuário aprovar no aparelho.
 
 Está na amostra antiga e **ainda não foi feito** (não há opção falsa nos ajustes): crossfade, várias filas,
 estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume para trocar de música, despertar.

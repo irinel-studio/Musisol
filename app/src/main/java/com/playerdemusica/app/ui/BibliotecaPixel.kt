@@ -766,7 +766,8 @@ private fun Musicas(
                             if (toca) Chama(viva) else Text(durationText(faixa.durationMs), style = Corpo.copy(fontSize = 14.sp, color = Cinza))
                         },
                     )
-                    if (menu == faixa.id) TrackMenu(faixa, null, expanded = true) { menu = null }
+                    // Sempre presente: fechar o menu não pode levar junto a caixa que ele abriu.
+                    TrackMenu(faixa, null, expanded = menu == faixa.id) { menu = null }
                 }
             }
         }

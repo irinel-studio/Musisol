@@ -1,26 +1,42 @@
 # Musisol
 
-Player de música offline para Android. A especificação está em [SPEC.md](SPEC.md).
+Player de música para Android que toca as músicas do próprio aparelho, sem conta, sem anúncios e sem
+assinatura. O visual é uma fantasia sombria em pixel art: a biblioteca são cenários vivos e o player é uma
+gravura.
 
-## Como gerar o APK
+## O que ele tem
 
-A build roda no GitHub Actions a cada envio de código.
+**Biblioteca**
+- Canções, Álbuns, Artistas, Listas e Pastas (ou Gêneros), cada aba com o seu cenário.
+- Busca, ordem por título, artista ou mais novas e índice de letras.
+- Listas suas, com "Adicionar músicas", importação e exportação M3U e cópia de segurança.
+- Listas inteligentes, que se montam sozinhas por uma regra.
+- Favoritas, mais tocadas e recentes.
 
-1. Abra a aba **Actions** do repositório.
-2. Entre na execução mais recente de **Build APK**.
-3. Baixe o artefato **Musisol** e instale o APK no celular. O **Musisol-debug** é uma reserva para comparar.
+**Player**
+- Fila que dá para reordenar, tocar a seguir, acaso, repetir e repetir um trecho.
+- Equalizador de dez faixas, velocidade, tom, nivelamento de volume e passagem suave entre músicas.
+- Temporizador para dormir.
+- Letras sincronizadas.
+- Capas, nomes e informações que podem ser corrigidos.
 
-As versões publicadas ficam em [Releases](https://github.com/irinel-studio/Musisol/releases).
+**No celular**
+- Notificação, tela de bloqueio, widget, fone Bluetooth e Android Auto.
 
-## Chave de assinatura
+## Instalação
 
-Todos os APKs são assinados com uma única chave, para uma versão instalar sobre a
-outra. Para criá-la (ou reenviá-la ao GitHub), execute na pasta do projeto:
+Precisa de Android 12 ou mais novo. Baixe o APK mais recente em
+[Releases](https://github.com/irinel-studio/Musisol/releases) e instale. Uma versão nova instala por cima da
+anterior, sem perder as listas.
 
-```powershell
-.\scripts\criar-chave.ps1
-```
+## Privacidade
 
-A chave fica em `Documentos\PlayerDeMusica-chave`, fora do repositório. Guarde uma
-cópia dela e da senha: sem os dois, não é possível atualizar o app instalado.
-Sem a chave configurada, a build compila o código mas não publica APK.
+A música toca sem internet. A rede só é usada para buscar capas, informações e letras, nos serviços Deezer,
+iTunes, MusicBrainz, Cover Art Archive e LRCLIB; nessas buscas vão o nome da música, do artista e do álbum.
+O app não pede acesso ao microfone e não tem anúncios nem rastreadores.
+
+## Créditos
+
+A arte em pixel, o ícone e os desenhos são do projeto. As fontes e bibliotecas de terceiros estão em
+[LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md). As capas e letras buscadas pertencem aos seus donos e
+não fazem parte deste repositório.

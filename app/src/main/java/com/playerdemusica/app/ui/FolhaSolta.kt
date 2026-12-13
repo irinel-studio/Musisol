@@ -1,8 +1,5 @@
 package com.playerdemusica.app.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,15 +20,17 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun FolhaSolta(content: @Composable () -> Unit) {
     PlayerTheme(dark = false) {
-        Column(
+        // A margem das barras fica no pai, para as telas de dentro não a somarem de novo.
+        Box(
             Modifier
                 .fillMaxSize()
-                .background(Grimorio.Fundo)
+                .background(Color.Black)
                 // Impede que toques atravessem para o que está embaixo.
-                .pointerInput(Unit) { detectTapGestures {} },
+                .pointerInput(Unit) { detectTapGestures {} }
+                .statusBarsPadding()
+                .navigationBarsPadding(),
         ) {
-            Spacer(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding())
-            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(top = 4.dp)) { content() }
+            Box(Modifier.fillMaxSize().background(Grimorio.Fundo).padding(top = 4.dp)) { content() }
         }
     }
 }

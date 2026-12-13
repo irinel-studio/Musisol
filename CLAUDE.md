@@ -67,8 +67,9 @@ estrelas, tocar ao ligar o carro, dois cliques no botão do fone, segurar volume
 - Nomes de app: o usuário quer nomes originais; pesquisar antes de propor e nunca decidir por ele.
 - O usuário só quer coisas grátis (skills, plugins, serviços) e nada instalado no PC. Não pesquisar na web nem
   baixar nada sem ele pedir.
-- Mudança de visual: mostrar uma amostra e esperar a aprovação antes de programar. Sem vidro (Liquid Glass foi
-  abandonado e removido).
+- **O visual está fechado** (dito pelo usuário em 2026-12-13): o design da 1.4.0 é a assinatura do app. Não
+  mudar o estilo nem propor redesenho. Tela ou função nova segue este mesmo estilo, com amostra aprovada antes
+  de programar; consertar um defeito visual não pode alterar o estilo. Sem vidro (Liquid Glass foi abandonado).
 - Não chamar agentes (subagentes) sem o usuário pedir.
 
 ## Mapa do código (`app/src/main/java/com/playerdemusica/app/`)

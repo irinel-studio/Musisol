@@ -41,6 +41,11 @@ pode depender de internet.
 Estava numa amostra antiga e não foi pedido (não há opção falsa nos ajustes): estrelas, tocar ao ligar o carro,
 dois cliques no botão do fone, segurar volume para trocar de música, despertar.
 
+**Site** (no ar desde 2026-12-17): <https://irinel-studio.github.io/Musisol/>, GitHub Pages. Fonte em `site/`
+(edite `pagina.modelo.html`, rode `python -I site/montar_site.py --previa`; `index.html` é gerado e vai junto). O botão de baixar
+lê a última release pela API do GitHub. Publica pelo `.github/workflows/site.yml`; a build do app ignora `site/**`.
+Commit só de site com `[skip ci]` não publica: rode `gh workflow run site.yml`.
+
 ## O que o app tem
 
 - Abertura no portão do castelo (dá para desligar) e biblioteca em cinco abas, cada uma com um cenário:

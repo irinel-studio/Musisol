@@ -17,6 +17,13 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 - Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
   `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
 
+**Mundo vivo** (pedido e aprovado em 2026-12-17; desenho em `docs/superpowers/specs/2026-12-17-mundo-vivo-design.md`,
+amostra `docs/mockups/mundo.html`): eventos sorteados que ligam os cenários, em quatro entregas. Feita a **1.6.0**
+(build verde, não testada no celular): `ui/pixel/Mundo.kt` (relógio e diretor, lista embaralhada, 30 a 60 s entre
+eventos, só anda com música tocando) e `Vaso.kt` (evento Vaso caído: o gato derruba o vaso de rosas da galeria, o
+sapo sai do salão, arruma e volta). Faltam: 2) toque no gato e gato bravo, 3) coruja mensageira, ronco do dragão,
+ensaio, livro fugitivo, velas, estrela cadente, 4) segredos. O dragão dorme sempre.
+
 **Novidades aprovadas** (amostra `docs/mockups/novidades.html`), uma entrega por vez:
 1. Listas inteligentes: feita na 1.5.0.
 2. Várias filas (até 5): falta.

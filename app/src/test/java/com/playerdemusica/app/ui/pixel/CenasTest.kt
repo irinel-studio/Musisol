@@ -44,6 +44,28 @@ class CenasTest {
     @Test
     fun tesouro() = conferir { Tesouro() }
 
+    /** O evento Vaso caído do começo ao fim, na galeria e no salão, para passar por todas as poses. */
+    @Test
+    fun vasoCaido() {
+        val mundo = Mundo()
+        for (nova in listOf<() -> Cena>({ Galeria(mundo) }, { Salao(mundo) })) {
+            val cena = nova()
+            mundo.comeca(Evento.VASO)
+            cena.duracao = 215f
+            cena.tocando = true
+            var s = 0f
+            while (s <= Evento.VASO.duracao + 1) {
+                cena.segundo = 120f + s
+                cena.p = .55f
+                cena.t = s
+                cena.pintar()
+                assertTrue(cena.d.all { it ushr 24 == 255 })
+                mundo.avanca(.25f)
+                s += .25f
+            }
+        }
+    }
+
     @Test
     fun portao() {
         val portao = Portao()

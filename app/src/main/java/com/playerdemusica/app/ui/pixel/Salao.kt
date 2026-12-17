@@ -13,7 +13,7 @@ import kotlin.math.sin
 private const val W = Cena.LARGURA
 
 /** Artistas: o salão onde os bichos músicos entram, tocam juntos e agradecem. */
-internal class Salao : Cena() {
+internal class Salao(private val mundo: Mundo = MUNDO) : Cena() {
     private val musicos = Musicos()
 
     /** O segundo do roteiro: entrada, o número repetido enquanto a música dura e o fim com ela. */
@@ -90,7 +90,9 @@ internal class Salao : Cena() {
         // Quem toca: cada um entra no seu tempo, seguido pelo seu facho de luz.
         val cores = intArrayOf(cor(255, 214, 140), cor(190, 170, 255), cor(140, 220, 200), cor(255, 150, 170), cor(150, 200, 255))
         val lampadas = intArrayOf(64, 97, 130, 35, 159)
-        val gente = List(PALCO.size) { cenaDoMusico(it, tempo) }
+        val kv = mundo.k(Evento.VASO)
+        val gente = List(PALCO.size) { i -> cenaDoMusico(i, tempo).let { if (i == SAPO) sapoNoSalao(kv, it) else it } }
+        if (banquinhoVazio(kv)) banquinho(PALCO[SAPO].x, PALCO[SAPO].y)
         ret(16, 9, 163, 3, cor(30, 20, 26))
         ret(16, 9, 163, 1, cor(150, 112, 70))
         for ((i, lx) in lampadas.withIndex()) {

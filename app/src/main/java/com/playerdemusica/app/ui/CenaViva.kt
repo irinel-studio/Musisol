@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.playerdemusica.app.ui.pixel.Cena
+import com.playerdemusica.app.ui.pixel.MUNDO
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,6 +69,8 @@ internal fun CenaViva(palco: Palco, aVista: Boolean, animar: Boolean, modifier: 
             val inicio = SystemClock.uptimeMillis()
             val passou = (inicio - antes).coerceAtMost(200L) / 1000f
             antes = inicio
+            // O mundo (os eventos que ligam os cenários) anda uma vez por quadro, de qualquer aba.
+            if (animar && tocando) MUNDO.avanca(passou)
             // A posição do player só pode ser lida na linha principal, onde este efeito roda.
             val duracao = (state?.durationMs ?: 0L) / 1000f
             val segundo = (player?.currentPosition ?: 0L) / 1000f

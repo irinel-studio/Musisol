@@ -566,7 +566,7 @@ internal val PALCO = listOf(
 /** Quando começa o agradecimento, no roteiro de 75 segundos. */
 internal const val FIM = 63f
 
-private val PASSO = arrayOf(
+internal val PASSO = arrayOf(
     intArrayOf(-3, 2), intArrayOf(-2, 3), intArrayOf(-1, 4), intArrayOf(0, 4), intArrayOf(1, 3), intArrayOf(2, 2), intArrayOf(3, 1),
 )
 

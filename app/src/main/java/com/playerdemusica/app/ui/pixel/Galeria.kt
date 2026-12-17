@@ -13,8 +13,9 @@ private const val W = Cena.LARGURA
 private const val H = Cena.ALTURA
 
 /** Álbuns: a galeria, com os quadros parados e o gato passeando. */
-internal class Galeria : Cena() {
+internal class Galeria(private val mundo: Mundo = MUNDO) : Cena() {
     private val gato = Gato()
+    private val musicos = Musicos()
 
     /** Luz do ambiente, que muda com a hora. */
     private var ambR = 1f
@@ -156,6 +157,7 @@ internal class Galeria : Cena() {
         ret(15, 97, 42, 1, amb(206, 70, 70))
         ret(15, 101, 42, 1, amb(214, 166, 82))
         for (x in 19 until 56 step 7) px(x, 99, amb(96, 20, 34))
+        val kv = mundo.k(Evento.VASO)
         // Pedestal com o vaso de rosas.
         elipse(153, 111, 13, 2, cor(8, 4, 14), .5f)
         ret(145, 92, 16, 19, cor(26, 18, 32))
@@ -165,19 +167,24 @@ internal class Galeria : Cena() {
         ret(143, 89, 20, 4, amb(140, 124, 142))
         ret(143, 89, 20, 1, amb(196, 180, 188))
         ret(144, 108, 18, 3, amb(112, 98, 118))
-        elipse(153, 84, 5, 5, amb(44, 92, 108))
-        ret(151, 78, 5, 3, amb(44, 92, 108))
-        ret(150, 77, 7, 1, amb(214, 166, 82))
-        ret(150, 81, 2, 4, amb(108, 168, 180))
-        ret(149, 86, 9, 1, amb(214, 166, 82))
-        for ((x, y) in listOf(148 to 71, 153 to 67, 158 to 72, 154 to 73)) {
+        if (vasoNoLugar(kv)) {
+            elipse(153, 84, 5, 5, amb(44, 92, 108))
+            ret(151, 78, 5, 3, amb(44, 92, 108))
+            ret(150, 77, 7, 1, amb(214, 166, 82))
+            ret(150, 81, 2, 4, amb(108, 168, 180))
+            ret(149, 86, 9, 1, amb(214, 166, 82))
+        }
+        if (!vasoNoLugar(kv)) vasoDoEvento(kv)
+        for ((x, y) in if (vasoNoLugar(kv)) listOf(148 to 71, 153 to 67, 158 to 72, 154 to 73) else emptyList()) {
             linha(153, 78, x, y + 1, amb(60, 100, 60))
             disco2(x, y, 2, amb(168, 32, 48))
             px(x - 1, y - 1, amb(232, 92, 92))
             px(x, y, amb(104, 16, 34))
         }
-        px(147, 76, amb(92, 140, 76))
-        px(159, 77, amb(92, 140, 76))
+        if (vasoNoLugar(kv)) {
+            px(147, 76, amb(92, 140, 76))
+            px(159, 77, amb(92, 140, 76))
+        }
         // Castiçais: a chama se mexe, a luz na parede fica firme.
         val aceso = p > .36f && p < .95f
         val baixa = (clamp((p - .36f) / .55f) * 4).roundToInt()
@@ -215,7 +222,8 @@ internal class Galeria : Cena() {
         moldura(138, 34, 24, 34, ::quadroDoCavaleiro)
         moldura(175, 42, 14, 18, ::quadroDoCorvo)
         // O roteiro do gato começa e termina dormindo no mesmo lugar: repete sem salto.
-        gato.pintar(this, segundo % Gato.VOLTA)
+        if (!gato.pintarVaso(this, kv, t)) gato.pintar(this, segundo % Gato.VOLTA)
+        sapoNaGaleria(kv, musicos)
     }
 
     /** O vitral: rosácea de cores e duas lancetas por onde se vê a hora. */

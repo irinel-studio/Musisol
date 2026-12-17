@@ -481,14 +481,7 @@ internal class Gato {
                 gatoDeLado(pose(s.de, tempo))
             }
         }
-        tela.elipse(x, CHAO_GATO, if (dorme) 18 else 17, 2, cor(6, 3, 10), .62f)
-        for (j in 0 until GA) for (i in 0 until GL) {
-            val c = folha.g[j * GL + i]
-            if (c != 0) {
-                val col = i - 6
-                tela.px(x - 26 + (if (dir > 0) col else 51 - col), CHAO_GATO - 33 + j - 8, c and 0xFFFFFF)
-            }
-        }
+        carimba(tela, folha, x, dir, dorme)
         if (dorme) {
             for (i in 0 until 3) {
                 val v = (tempo * .3f + i / 3f) % 1
@@ -503,6 +496,73 @@ internal class Gato {
                 tela.ret(a, b + n - 1, n, 1, z, al)
             }
         }
+    }
+
+    private fun carimba(tela: Tela, folha: Folha, x: Int, dir: Int, dorme: Boolean) {
+        tela.elipse(x, CHAO_GATO, if (dorme) 18 else 17, 2, cor(6, 3, 10), .62f)
+        for (j in 0 until GA) for (i in 0 until GL) {
+            val c = folha.g[j * GL + i]
+            if (c != 0) {
+                val col = i - 6
+                tela.px(x - 26 + (if (dir > 0) col else 51 - col), CHAO_GATO - 33 + j - 8, c and 0xFFFFFF)
+            }
+        }
+    }
+
+    /**
+     * O gato no evento Vaso caído, [k] segundos depois do começo. Devolve falso quando o evento não o manda
+     * fazer nada (antes de começar ou depois de acabar): aí vale o roteiro de sempre.
+     */
+    fun pintarVaso(tela: Tela, k: Float, tempo: Float): Boolean {
+        if (k < 0 || k >= Evento.VASO.duracao) return false
+        var dir = 1
+        val x: Int
+        val p: Pose
+        when {
+            k < 4f -> {
+                val d = min(56, floor(k * VELOCIDADE).toInt())
+                x = 64 + d
+                p = andando(d % 16)
+            }
+            k < 5.5f -> {
+                x = 120
+                p = pose(Jeito.Senta, tempo)
+            }
+            k < 8.3f -> {
+                // A pata vai para a frente, na altura do vaso, e volta.
+                x = 120
+                p = pose(Jeito.Senta, tempo)
+                val v = sin(PIF * clamp((k - 5.8f) / 1.6f))
+                p.l[3] = f(41f, 27f, lerp(42f, 52f, v), lerp(24f, 26f, v))
+            }
+            k < 10f -> {
+                // Assustado: pelo eriçado, boca aberta, tremendo.
+                x = 120 + sin(k * 40).roundToInt()
+                p = pose(Jeito.Pe, tempo)
+                p.boca = 1f
+                p.rabo[0] = f(11f, 20f)
+                p.rabo[1] = f(8f, 10f)
+                p.rabo[2] = f(9f, 0f)
+            }
+            k < 14.5f -> {
+                dir = -1
+                val d = min(56, floor((k - 10f) * VELOCIDADE * 1.6f).toInt())
+                x = 120 - d
+                p = andando(d % 16)
+            }
+            k < 17f -> {
+                dir = -1
+                x = 64
+                p = pose(Jeito.Senta, tempo)
+            }
+            else -> {
+                dir = -1
+                x = 64
+                p = pose(Jeito.Lambe, tempo)
+            }
+        }
+        carimba(tela, gatoDeLado(p), x, dir, false)
+        return true
     }
 
     companion object {

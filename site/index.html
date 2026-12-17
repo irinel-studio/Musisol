@@ -11,117 +11,204 @@
 @font-face{font-family:Texto;font-weight:400 800;src:url(fontes/EBGaramond.ttf)}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--noite:#0c0a10;--fundo:#151318;--osso:#eae0c8;--cinza:#a79eae;--ouro:#c9a45c;--claro:#f4d993;--fio:#ffffff1f}
-html{background:var(--fundo)}
-body{background:var(--fundo);color:var(--osso);font:500 19px/1.45 Texto,serif;-webkit-text-size-adjust:100%}
+html{background:var(--noite);scroll-behavior:smooth}
+body{background:var(--fundo);color:var(--osso);font:500 19px/1.45 Texto,serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
 a{color:var(--claro)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 canvas{image-rendering:pixelated;display:block}
-.largura{width:min(960px,100% - 32px);margin:0 auto}
+.largura{width:min(1120px,100% - 40px);margin:0 auto}
 :focus-visible{outline:3px solid var(--claro);outline-offset:3px}
+h1,h2,h3{font-family:Titulo,serif}
 
-/* o alto: o castelo e o nome */
-header{background:var(--noite);border-bottom:3px solid #000;box-shadow:0 1px 0 var(--ouro)}
-.palco{width:min(780px,100%);margin:0 auto;aspect-ratio:195/150;position:relative}
-.palco canvas{width:100%;height:100%}
-.nome{text-align:center;padding:6px 16px 34px}
-.nome h1{font:700 clamp(40px,9vw,72px)/1.05 Titulo,serif;letter-spacing:.14em;color:var(--claro);text-shadow:0 3px 0 #000}
-.nome p{margin-top:12px;font-size:clamp(20px,3.6vw,25px);color:var(--osso)}
-.baixar{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin-top:26px;padding:14px 34px;min-height:64px;background:#000;color:var(--claro);text-decoration:none;box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 6px 0 5px #000}
-.baixar b{font:700 clamp(19px,4.5vw,24px) Titulo,serif;letter-spacing:.06em}
+/* botão: moldura dourada que desce ao apertar */
+.baixar{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:68px;padding:12px 38px;background:#000;color:var(--claro);text-decoration:none;box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 7px 0 5px #000;transition:transform .12s steps(2),background .12s}
+.baixar b{font:700 clamp(19px,4.4vw,23px) Titulo,serif;letter-spacing:.07em}
 .baixar small{font-size:16px;color:var(--cinza)}
-.baixar:hover,.baixar:focus-visible{background:#1c1710}
-.baixar:active{transform:translateY(3px);box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 3px 0 5px #000}
-.nota{margin-top:20px;font-size:16px;color:var(--cinza)}
+.baixar:hover{background:#221b10;transform:translateY(-2px)}
+.baixar:active{transform:translateY(4px);box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 3px 0 5px #000}
+.baixar.pequeno{min-height:44px;padding:8px 20px;box-shadow:0 0 0 2px #000,0 0 0 4px var(--ouro)}
+.baixar.pequeno b{font-size:14px;letter-spacing:.09em}
+
+/* primeira tela: o castelo ao fundo, o texto e o app */
+.heroi{position:relative;min-height:100svh;display:flex;flex-direction:column;background:var(--noite);border-bottom:3px solid #000;box-shadow:0 1px 0 var(--ouro);overflow:hidden}
+.heroi>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 42%}
+.heroi::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#0c0a10f2 0%,#0c0a10d6 34%,#0c0a1066 62%,#0c0a1022 100%),linear-gradient(180deg,#0c0a1099 0%,#0c0a1000 22%,#0c0a1000 70%,#0c0a10 100%)}
+.topo{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.marca{font:700 22px Titulo,serif;letter-spacing:.2em;color:var(--claro);text-decoration:none;text-shadow:0 2px 0 #000}
+.corpo{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:32px;padding:12px 0 48px}
+.texto h1{font-weight:700;font-size:clamp(38px,6.4vw,76px);line-height:1.04;color:var(--claro);text-shadow:0 4px 0 #000;letter-spacing:.01em}
+.texto p{margin-top:20px;max-width:27em;font-size:clamp(20px,2.6vw,24px);color:var(--osso);text-shadow:0 2px 0 #000}
+.acao{margin-top:30px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.selos{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:26px;font:700 13px Titulo,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--cinza)}
+.selos span::before{content:"◆";color:var(--ouro);margin-right:8px;font-size:10px}
+
+/* o aparelho */
+.fone{justify-self:center;width:min(390px,100%);background:var(--noite);box-shadow:0 0 0 3px #000,0 0 0 6px #3a3640,0 30px 60px #000a;overflow:hidden;display:flex;flex-direction:column}
+.fone>canvas{width:100%;height:auto;aspect-ratio:195/150}
+.fone .tabs{position:relative;display:flex;justify-content:space-around;border-bottom:1px solid var(--fio);background:var(--noite)}
+.fone .tabs button{position:relative;flex:1;min-height:44px;padding:0 2px;font:700 11.5px Titulo,serif;letter-spacing:.07em;text-transform:uppercase;color:var(--cinza)}
+.fone .tabs button[aria-selected=true]{color:var(--claro)}
+.fone .tabs button[aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-4px;background:var(--ouro);transform:rotate(45deg);box-shadow:0 0 0 2px #000}
+.fone .cabeca{padding:16px 18px 6px}
+.fone .cabeca h2{font:700 22px Titulo,serif;color:var(--osso);letter-spacing:.03em}
+.fone .cabeca small{display:block;font-size:15px;color:var(--cinza);font-style:italic}
+.fone ul{list-style:none;padding:0 12px}
+.fone li{display:flex;align-items:center;gap:12px;padding:8px 6px;border-top:1px solid var(--fio);min-height:60px}
+.fone li:first-child{border-top:0}
+.fone li canvas{width:44px;height:44px;flex:none;box-shadow:0 0 0 2px #000,0 0 0 3px var(--ouro)}
+.fone li div{min-width:0;flex:1}
+.fone li b{display:block;font-weight:600;font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fone li i{display:block;font-size:15px;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fone li em{font-style:normal;font-size:15px;color:var(--cinza)}
+.fone .mini{margin-top:auto;display:flex;align-items:center;gap:12px;padding:10px 16px 14px;background:#14101a;border-top:2px solid var(--ouro)}
+.fone .mini .chama{width:12px;height:16px;flex:none;background:linear-gradient(#f6c453 0 30%,#d9641e 30% 65%,#8f1f22 65%);clip-path:polygon(50% 0,100% 60%,85% 100%,15% 100%,0 60%);animation:fogo .5s steps(2) infinite alternate}
+@keyframes fogo{to{transform:scaleY(.82) translateY(2px)}}
+.fone .mini div{flex:1;min-width:0}
+.fone .mini b{display:block;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fone .mini u{display:block;height:3px;margin-top:6px;background:#ffffff1c;text-decoration:none}
+.fone .mini u s{display:block;height:100%;width:30%;background:var(--ouro);text-decoration:none}
 
 /* seções */
-section{padding:56px 0 8px}
-h2{font:700 clamp(25px,5vw,32px)/1.2 Titulo,serif;color:var(--claro);letter-spacing:.04em}
-.fio{display:block;width:72px;height:3px;margin:12px 0 22px;background:var(--ouro);box-shadow:0 3px 0 #000}
-.intro{max-width:36em;color:var(--osso)}
+section{padding:84px 0}
+.cabeca-secao{max-width:34em;margin-bottom:38px}
+.cabeca-secao h2{font-size:clamp(28px,5vw,42px);line-height:1.12;color:var(--claro);letter-spacing:.02em}
+.cabeca-secao h2::after{content:"";display:block;width:72px;height:4px;margin-top:16px;background:var(--ouro);box-shadow:0 4px 0 #000}
+.cabeca-secao p{margin-top:20px;color:var(--osso)}
+.faixa{background:var(--noite);border-block:3px solid #000;box-shadow:0 1px 0 #ffffff12,0 -1px 0 #ffffff12}
 
-/* os cinco lugares */
-.abas{display:flex;flex-wrap:wrap;gap:4px 22px;margin:28px 0 16px;border-bottom:2px solid var(--fio)}
-.abas button{position:relative;padding:12px 2px 14px;min-height:46px;font:700 15px Titulo,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--cinza)}
-.abas button[aria-selected=true]{color:var(--claro)}
-.abas button[aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:-6px;width:9px;height:9px;margin-left:-4px;background:var(--ouro);transform:rotate(45deg);box-shadow:0 0 0 2px #000}
-.vitrine{width:min(780px,100%);box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 0 0 8px #000;background:var(--noite)}
-.vitrine canvas{width:100%;aspect-ratio:195/150}
-.legenda{max-width:36em;margin-top:22px;min-height:3.6em;color:var(--osso)}
+/* cinco cenários */
+.cenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:34px 26px}
+.cenario{display:flex;flex-direction:column;gap:14px;transition:transform .18s}
+.cenario:hover,.cenario:focus-within{transform:translateY(-3px)}
+.cenario .moldura{position:relative;box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 0 0 8px #000;background:var(--noite);overflow:hidden}
+.cenario canvas{width:100%;height:auto;aspect-ratio:195/150;transition:transform .5s}
+.cenario:hover canvas,.cenario:focus-within canvas{transform:scale(1.03)}
+.cenario h3{font-size:19px;color:var(--claro);letter-spacing:.06em;margin-top:6px}
+.cenario p{font-size:18px;color:var(--osso)}
+.cenario button{position:absolute;inset:0;opacity:0}
 
 /* o que ele tem */
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:26px}
-.grade article{padding:18px 20px 20px;border:2px solid var(--fio);background:#ffffff08}
-.grade h3{font:700 17px/1.25 Titulo,serif;color:var(--claro);letter-spacing:.04em;margin-bottom:6px}
-.grade p{font-size:18px;color:var(--osso)}
+.tem{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:36px 44px}
+.tem article{display:grid;grid-template-columns:60px 1fr;gap:4px 20px;align-items:start;transition:transform .18s}
+.tem article:hover{transform:translateY(-2px)}
+.tem canvas{width:60px;height:60px;grid-row:span 2;background:#000;padding:6px;box-shadow:0 0 0 2px var(--ouro)}
+.tem h3{font-size:18px;color:var(--claro);letter-spacing:.04em;line-height:1.25;padding-top:4px}
+.tem p{font-size:18px;color:var(--osso)}
 
 /* instalar */
-ol.passos{list-style:none;counter-reset:p;display:grid;gap:14px;margin-top:22px;max-width:40em}
-ol.passos li{counter-increment:p;position:relative;padding:4px 0 4px 58px;min-height:44px}
-ol.passos li::before{content:counter(p);position:absolute;left:0;top:0;width:42px;height:42px;display:grid;place-items:center;background:#000;color:var(--claro);font:700 20px Titulo,serif;box-shadow:0 0 0 2px var(--ouro)}
-.aviso{margin-top:22px;padding:14px 18px;max-width:40em;border-left:4px solid var(--ouro);background:#c9a45c14;color:var(--osso)}
+.instalar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:48px;align-items:center}
+ol.passos{list-style:none;counter-reset:p;display:grid;gap:22px}
+ol.passos li{counter-increment:p;position:relative;padding:2px 0 2px 70px;min-height:50px}
+ol.passos li::before{content:counter(p);position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;background:#000;color:var(--claro);font:700 22px Titulo,serif;box-shadow:0 0 0 2px var(--ouro)}
+ol.passos strong{color:var(--claro);font-weight:700}
+.chamar{padding:34px 28px;text-align:center;background:var(--noite);box-shadow:0 0 0 3px #000,0 0 0 5px var(--ouro),0 0 0 8px #000}
+.chamar canvas{width:96px;height:96px;margin:0 auto 18px}
+.chamar h3{font-size:24px;color:var(--claro);line-height:1.2;letter-spacing:.03em}
+.chamar p{margin:12px 0 26px;font-size:17px;color:var(--cinza)}
 
-footer{margin-top:64px;padding:30px 0 44px;background:var(--noite);border-top:3px solid #000;box-shadow:0 -1px 0 var(--ouro);color:var(--cinza);font-size:16px}
-footer .largura{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
-footer nav{display:flex;flex-wrap:wrap;gap:6px 22px}
-footer a{display:inline-block;padding:8px 0}
-@media (prefers-reduced-motion:reduce){.baixar:active{transform:none}}
+/* privacidade */
+.priv{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.priv div{padding:22px 22px 24px;border:2px solid var(--fio);background:#ffffff07;transition:transform .18s,border-color .18s}
+.priv div:hover{transform:translateY(-2px);border-color:var(--ouro)}
+.priv h3{font-size:17px;color:var(--claro);letter-spacing:.05em;margin-bottom:8px}
+.priv p{font-size:18px}
+.fonte{margin-top:26px;max-width:46em;color:var(--cinza);font-size:17px}
+
+footer{padding:30px 0 46px;background:var(--noite);border-top:3px solid #000;box-shadow:0 -1px 0 var(--ouro);color:var(--cinza);font-size:16px}
+footer .largura{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+footer a{display:inline-block;padding:10px 0}
+
+@media (max-width:900px){
+  .corpo{grid-template-columns:1fr;gap:40px;padding-top:4px}
+  .heroi::before{background:linear-gradient(180deg,#0c0a10e6 0%,#0c0a10b0 45%,#0c0a10 100%)}
+  .heroi>canvas{object-position:62% 0}
+  .instalar{grid-template-columns:1fr;gap:36px}
+  section{padding:64px 0}
+}
+@media (max-width:520px){.topo .baixar.pequeno{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="palco"><canvas id="cena" width="195" height="150" role="img" aria-label="O castelo à beira da água, em pixel art, com o céu mudando ao longo do dia"></canvas></div>
-  <div class="nome">
-    <h1>MUSISOL</h1>
-    <p>Seu player de música, em pixel art.<br>Sem conta, sem anúncios e sem assinatura.</p>
-    <a class="baixar" id="baixar" href="https://github.com/irinel-studio/Musisol/releases/latest">
-      <b id="baixarTitulo">Baixar para Android</b>
-      <small id="baixarSub">Android 12 ou mais novo · grátis</small>
-    </a>
-    <p class="nota">O Musisol toca as músicas que já estão no seu celular, sem precisar de internet.</p>
+<header class="heroi">
+  <canvas id="cena" width="195" height="150" role="img" aria-label="O castelo à beira da água, em pixel art, com o céu mudando ao longo do dia"></canvas>
+  <div class="largura topo">
+    <a class="marca" href="#" aria-label="Musisol">MUSISOL</a>
+    <a class="baixar pequeno js-baixar" href="https://github.com/irinel-studio/Musisol/releases/latest"><b>Baixar</b></a>
+  </div>
+  <div class="largura corpo">
+    <div class="texto">
+      <h1>Seu player de música, em pixel art.</h1>
+      <p>Toca as músicas do seu celular, sem internet, sem conta e sem anúncios. Cada aba é um cenário vivo.</p>
+      <div class="acao">
+        <a class="baixar js-baixar" href="https://github.com/irinel-studio/Musisol/releases/latest">
+          <b class="js-titulo">Baixar para Android</b>
+          <small class="js-sub">Grátis · Android 12 ou mais novo</small>
+        </a>
+      </div>
+      <div class="selos"><span>Sem conta</span><span>Sem anúncios</span><span>Sem assinatura</span></div>
+    </div>
+    <div class="fone">
+      <canvas id="vitrine" width="195" height="150" role="img" aria-label="Cenário da aba escolhida"></canvas>
+      <div class="tabs" role="tablist" aria-label="Abas do app" id="abas"></div>
+      <div class="cabeca"><h2 id="fTitulo"></h2><small id="fSub"></small></div>
+      <ul id="fLista"></ul>
+      <div class="mini"><span class="chama" aria-hidden="true"></span><div><b>Cinzas de Abril</b><u><s id="fProg"></s></u></div></div>
+    </div>
   </div>
 </header>
 
-<main class="largura">
+<main>
 
-<section aria-labelledby="t-lugares">
-  <h2 id="t-lugares">Cinco lugares, uma biblioteca</h2>
-  <span class="fio"></span>
-  <p class="intro">Cada aba do app é um cenário que se move enquanto a música toca. Toque nas abas para ver.</p>
-  <div class="abas" role="tablist" aria-label="Cenários do app" id="abas"></div>
-  <div class="vitrine"><canvas id="vitrine" width="195" height="150" role="img" aria-label="Cenário da aba escolhida"></canvas></div>
-  <p class="legenda" id="legenda" aria-live="polite"></p>
-</section>
-
-<section aria-labelledby="t-tem">
-  <h2 id="t-tem">O que ele tem</h2>
-  <span class="fio"></span>
-  <div class="grade">
-    <article><h3>Toca sem internet</h3><p>A música é a do seu aparelho. A rede só entra se você quiser buscar capas, informações e letras.</p></article>
-    <article><h3>Listas que se montam sozinhas</h3><p>Crie uma lista por regra, como as músicas que você não ouve há um mês, e ela se atualiza sozinha. Suas listas comuns também têm importação e cópia de segurança.</p></article>
-    <article><h3>Som do seu jeito</h3><p>Equalizador de dez faixas, velocidade, tom, nivelamento de volume e passagem suave entre músicas.</p></article>
-    <article><h3>Letras sincronizadas</h3><p>A letra acompanha a música, linha por linha. Capas, nomes e informações podem ser corrigidos por você.</p></article>
-    <article><h3>Para dormir em paz</h3><p>Um temporizador baixa o volume e para a música no tempo que você escolher.</p></article>
-    <article><h3>Do celular ao carro</h3><p>Notificação, tela de bloqueio, widget, fone Bluetooth e Android Auto.</p></article>
+<section class="faixa" aria-labelledby="t-lugares">
+  <div class="largura">
+    <div class="cabeca-secao">
+      <h2 id="t-lugares">Cinco lugares, uma biblioteca</h2>
+      <p>Cada aba tem o seu cenário, e ele se mexe enquanto a música toca. Passe o mouse ou toque para ver.</p>
+    </div>
+    <div class="cenarios" id="cenarios"></div>
   </div>
 </section>
 
-<section aria-labelledby="t-instalar">
-  <h2 id="t-instalar">Como instalar</h2>
-  <span class="fio"></span>
-  <ol class="passos">
-    <li>Toque em <strong>Baixar</strong>, no alto da página, e abra o arquivo quando terminar de baixar.</li>
-    <li>Se o Android avisar sobre apps de fora da loja, permita a instalação para o navegador que você usou. É normal: o Musisol não está na Play Store.</li>
-    <li>Toque em <strong>Instalar</strong>.</li>
-    <li>Abra o Musisol e deixe ele ver as músicas do aparelho.</li>
-  </ol>
-  <p class="aviso">Uma versão nova instala por cima da anterior, sem perder as suas listas. Precisa de Android 12 ou mais novo.</p>
+<section aria-labelledby="t-tem">
+  <div class="largura">
+    <div class="cabeca-secao"><h2 id="t-tem">Tudo o que um player precisa</h2></div>
+    <div class="tem" id="tem"></div>
+  </div>
+</section>
+
+<section class="faixa" aria-labelledby="t-instalar">
+  <div class="largura instalar">
+    <div>
+      <div class="cabeca-secao"><h2 id="t-instalar">Instale em um minuto</h2></div>
+      <ol class="passos">
+        <li><strong>Baixe o arquivo.</strong> Toque no botão e abra o arquivo quando terminar.</li>
+        <li><strong>Permita a instalação.</strong> O Android avisa sobre apps de fora da loja: é normal, o Musisol não está na Play Store. Permita para o navegador que você usou.</li>
+        <li><strong>Toque em Instalar</strong> e depois abra o app.</li>
+        <li><strong>Deixe ele ver as músicas</strong> do aparelho. Pronto.</li>
+      </ol>
+    </div>
+    <div class="chamar">
+      <canvas id="coruja" width="16" height="16" aria-hidden="true"></canvas>
+      <h3>Atualizar é só instalar por cima</h3>
+      <p>Uma versão nova entra sobre a antiga, sem perder as suas listas. Precisa de Android 12 ou mais novo.</p>
+      <a class="baixar js-baixar" href="https://github.com/irinel-studio/Musisol/releases/latest"><b class="js-titulo">Baixar para Android</b><small class="js-sub">Grátis</small></a>
+    </div>
+  </div>
 </section>
 
 <section aria-labelledby="t-priv">
-  <h2 id="t-priv">Privacidade</h2>
-  <span class="fio"></span>
-  <p class="intro">O app não tem anúncios nem rastreadores e não pede acesso ao microfone. Quando você busca capas, informações ou letras, ele consulta Deezer, iTunes, MusicBrainz, Cover Art Archive e LRCLIB, e envia só o nome da música, do artista e do álbum. A música em si toca sem internet.</p>
+  <div class="largura">
+    <div class="cabeca-secao"><h2 id="t-priv">O que acontece com os seus dados</h2></div>
+    <div class="priv">
+      <div><h3>Sua música fica com você</h3><p>O Musisol toca os arquivos do seu aparelho. Nada é enviado para ninguém.</p></div>
+      <div><h3>Sem anúncios nem rastreio</h3><p>Não tem anúncio, não tem rastreador, não pede acesso ao microfone e não pede conta.</p></div>
+      <div><h3>A internet só quando você pede</h3><p>Para buscar capas, informações e letras, o app envia só o nome da música, do artista e do álbum.</p></div>
+    </div>
+    <p class="fonte">As buscas usam Deezer, iTunes, MusicBrainz, Cover Art Archive e LRCLIB. As capas e letras pertencem aos seus donos e ficam só no seu celular.</p>
+  </div>
 </section>
 
 </main>
@@ -1160,35 +1247,95 @@ pintar=()=>CENAS[aba]();
 
 </script>
 <script>
-/* ---- o site: duas telas pintadas pelo mesmo pincel, uma por vez ---- */
+/* o site: o pincel do app pinta o castelo, o aparelho e os cartões */
+(function(){
+const reduzido=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TELAS=[
-  ['Canções','Castelo à beira da água','O dia passa sobre o castelo: os lampiões acendem ao entardecer e, no auge da música, uma aurora cruza o céu.'],
-  ['Álbuns','Galeria com o gato','A luz atravessa o vitral e anda pelo chão. O gato passeia, senta, se lambe, se espreguiça e, no fim, dorme.'],
-  ['Artistas','Salão dos bichos músicos','Os músicos entram um a um, cumprimentam, tocam juntos e agradecem antes de a cortina fechar.'],
-  ['Listas','Biblioteca da coruja','A coruja vigia a biblioteca, a vela só gasta quando está acesa e, no auge, os livros voam.'],
-  ['Pastas','Tesouro do dragão','O ouro cresce enquanto o dragão dorme sobre o tesouro.']
+  ['Canções','Castelo à beira da água','O dia passa sobre o castelo e, quando anoitece, os lampiões se acendem.',.52],
+  ['Álbuns','Galeria com o gato','A luz atravessa o vitral. O gato passeia, se espreguiça e, no fim, dorme.',.2],
+  ['Artistas','Salão dos bichos músicos','Os músicos entram um a um, tocam juntos e agradecem antes de a cortina fechar.',.4],
+  ['Listas','Biblioteca da coruja','A coruja vigia os livros, e a vela só gasta enquanto está acesa.',.5],
+  ['Pastas','Tesouro do dragão','O ouro cresce enquanto o dragão dorme sobre o tesouro.',.62]
 ];
-const alto=$('cena'),vitrine=$('vitrine'),cv=[alto.getContext('2d'),vitrine.getContext('2d')];
-/* o pincel do app pinta em ctx/img/d; depois a imagem pronta vai para cada tela */
-function mostra(destino){destino.putImageData(img,0,0)}
-function quadro(numero){aba=numero;pintar();return img}
-let escolhida=0;
+const APP=[
+  ['Canções','214 músicas · por título',[['A Torre Sem Sinos','Velas do Norte','3:42'],['Cinzas de Abril','Marta Corvo','4:05'],['Estrada de Sal','Os Vigias','2:58']]],
+  ['Álbuns','38 álbuns',[['Eclipse Lento','Velas do Norte','12'],['Sal e Ferro','Marta Corvo','9'],['Jardim Fechado','Os Vigias','11']]],
+  ['Artistas','26 artistas',[['Velas do Norte','7 músicas',''],['Marta Corvo','4 músicas',''],['Os Vigias','10 músicas','']]],
+  ['Listas','5 listas suas',[['Favoritas','24 músicas',''],['Para a estrada','41 músicas',''],['Esquecidas','18 músicas · inteligente','']]],
+  ['Pastas','6 pastas',[['Música','128 músicas',''],['Downloads','37 músicas',''],['Viagem','52 músicas','']]]
+];
+const CAPAS=[['#5a2a3c','#c9a45c'],['#2c4a5e','#f4d993'],['#3e5a34','#eae0c8'],['#6a3a1c','#f4d993'],['#3a2c5e','#c9a45c'],['#5e2c2c','#eae0c8']];
+function capa(n){const c=document.createElement('canvas');c.width=c.height=11;const x=c.getContext('2d'),[a,b]=CAPAS[n%CAPAS.length];
+  x.fillStyle=a;x.fillRect(0,0,11,11);x.fillStyle=b;
+  [[5,2],[5,3],[5,4],[5,5],[5,6],[6,2],[7,3],[4,7],[3,7],[3,8],[4,8]].forEach(([i,j])=>x.fillRect(i,j,1,1));
+  x.globalAlpha=.35;x.fillRect(0,0,11,1);x.fillRect(0,10,11,1);return c}
+
+const alto=ctx,vitrine=document.getElementById('vitrine'),ctxFone=vitrine.getContext('2d');
+const mostra=destino=>destino.putImageData(img,0,0);
+function quadro(n,valor){const ant=p;if(valor!==undefined)p=valor;aba=n;pintar();p=ant}
+let escolhida=0,ativo=-1;const cartoes=[];
+
 const abas=$('abas');
 TELAS.forEach((a,i)=>{const b=document.createElement('button');b.role='tab';b.textContent=a[0];b.id='aba'+i;
-  b.setAttribute('aria-selected',i===0);b.setAttribute('aria-controls','vitrine');
-  b.onclick=()=>escolher(i);abas.appendChild(b)});
+  b.setAttribute('aria-selected',i===0);b.onclick=()=>escolher(i);abas.appendChild(b)});
 function escolher(i){escolhida=i;[...abas.children].forEach((b,n)=>b.setAttribute('aria-selected',n===i));
-  vitrine.setAttribute('aria-label',TELAS[i][1]);$('legenda').textContent=TELAS[i][2];desenha()}
+  const [nome,sub,linhas]=APP[i];$('fTitulo').textContent=nome;$('fSub').textContent=sub;
+  vitrine.setAttribute('aria-label',TELAS[i][1]);
+  const ul=$('fLista');ul.textContent='';
+  linhas.forEach(([t,s,f],n)=>{const li=document.createElement('li'),d=document.createElement('div');
+    li.appendChild(capa(i*3+n));
+    const b=document.createElement('b');b.textContent=t;const e=document.createElement('i');e.textContent=s;d.append(b,e);li.appendChild(d);
+    if(f){const em=document.createElement('em');em.textContent=f;li.appendChild(em)}ul.appendChild(li)});
+  desenha()}
 abas.addEventListener('keydown',e=>{const n=TELAS.length;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=(escolhida+(e.key==='ArrowRight'?1:n-1))%n;escolher(i);abas.children[i].focus();e.preventDefault()}});
-/* ctx do pincel é o da tela do alto; a vitrine recebe uma cópia do mesmo quadro */
+
+const caixa=$('cenarios');
+TELAS.forEach((a,i)=>{
+  const c=document.createElement('article');c.className='cenario';
+  const m=document.createElement('div');m.className='moldura';
+  const cv=document.createElement('canvas');cv.width=195;cv.height=150;cv.setAttribute('role','img');cv.setAttribute('aria-label',a[1]);
+  const bt=document.createElement('button');bt.setAttribute('aria-label',a[0]+': ver em movimento');
+  m.append(cv,bt);const h=document.createElement('h3');h.textContent=a[0];const t=document.createElement('p');t.textContent=a[2];
+  c.append(m,h,t);caixa.appendChild(c);
+  const liga=()=>{ativo=i},desliga=()=>{if(ativo===i){ativo=-1;quadroFixo(i)}};
+  c.addEventListener('mouseenter',liga);c.addEventListener('mouseleave',desliga);
+  bt.addEventListener('focus',liga);bt.addEventListener('blur',desliga);
+  bt.addEventListener('click',()=>{if(ativo===i){ativo=-1;quadroFixo(i)}else{const ant=ativo;ativo=i;if(ant>=0)quadroFixo(ant)}});
+  cartoes.push(cv.getContext('2d'))});
+function quadroFixo(i){quadro(i,TELAS[i][3]);mostra(cartoes[i]);quadro(0)}
+
+const ICONES={
+  nota:['............','....######..','....#....#..','....#....#..','....#....#..','....#....#..','....#....#..','.####.####..','#####.####..','#####.####..','.###...##...','............'],
+  lista:['............','.##.#######.','.##.#######.','............','.##.#####...','.##.#####...','............','.##.######..','.##.######..','............','............','............'],
+  eq:['............','..#...#...#.','..#...#...#.','.###..#...#.','..#..###..#.','..#...#..###','..#...#...#.','..#...#...#.','..#...#...#.','..#...#...#.','..#...#...#.','............'],
+  letra:['............','############','............','########....','............','oooooooooooo','............','##########..','............','######......','............','............'],
+  lua:['............','....####....','..###.......','.###........','.###........','.###........','.###........','.####.......','..#####..##.','...########.','....######..','............'],
+  carro:['............','............','....#####...','...#######..','..#########.','############','############','############','..##....##..','..##....##..','............','............']
+};
+function icone(cv,nome){const g=ICONES[nome],x=cv.getContext('2d');cv.width=cv.height=12;
+  g.forEach((l,y)=>[...l].forEach((c,i)=>{if(c==='.')return;x.fillStyle=c==='o'?'#f4d993':'#c9a45c';x.fillRect(i,y,1,1)}))}
+const TEM=[
+  ['nota','Toca sem internet','A música é a do seu aparelho. A rede só entra se você quiser buscar capas, informações e letras.'],
+  ['lista','Listas que se montam sozinhas','Crie uma lista por regra, como as músicas que você não ouve há um mês. Ela se atualiza sozinha.'],
+  ['eq','Som do seu jeito','Equalizador de dez faixas, velocidade, tom e passagem suave entre as músicas.'],
+  ['letra','Letras sincronizadas','A letra acompanha a música, linha por linha. Capas e nomes podem ser corrigidos por você.'],
+  ['lua','Para dormir em paz','Um temporizador baixa o volume e para a música no tempo que você escolher.'],
+  ['carro','Do celular ao carro','Notificação, tela de bloqueio, widget, fone Bluetooth e Android Auto.']
+];
+TEM.forEach(([ic,t,d])=>{const a=document.createElement('article'),c=document.createElement('canvas');icone(c,ic);c.setAttribute('aria-hidden','true');
+  const h=document.createElement('h3');h.textContent=t;const pp=document.createElement('p');pp.textContent=d;a.append(c,h,pp);$('tem').appendChild(a)});
+(function(){const x=$('coruja').getContext('2d'),L=['................','..##........##..','..###......###..','..############..','.##############.','.##oo######oo##.','.##o#o####o#o##.','.##oo######oo##.','.####..##..####.','.#####.##.#####.','.#####oooo#####.','..####oooo####..','..#####oo#####..','...###########..','....#.#..#.#....','....##....##....'];
+  L.forEach((l,y)=>[...l].forEach((c,i)=>{if(c==='.')return;x.fillStyle=c==='o'?'#f4d993':'#8a5a3c';x.fillRect(i,y,1,1)}))})();
+
 function desenha(){
-  /* o pincel já pinta na tela do alto; a escolhida vem primeiro e o castelo por último */
-  if(escolhida!==0){quadro(escolhida);mostra(cv[1])}
+  if(escolhida!==0){quadro(escolhida);mostra(ctxFone)}
+  if(ativo>0){quadro(ativo);mostra(cartoes[ativo])}
   quadro(0);
-  if(escolhida===0)mostra(cv[1]);
+  if(escolhida===0)mostra(ctxFone);
+  if(ativo===0)mostra(cartoes[0]);
+  $('fProg').style.width=(p*100)+'%';
 }
-const reduzido=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let antes=performance.now(),visivel=true;
 new IntersectionObserver(e=>{visivel=e.some(x=>x.isIntersecting)}).observe(document.body);
 function volta(agora){
@@ -1197,18 +1344,20 @@ function volta(agora){
     if(!document.hidden&&visivel&&!reduzido){t+=s;q=t*10|0;p+=s/75;if(p>=1)p-=1;desenha()}}
   requestAnimationFrame(volta)}
 
-/* ---- o botão de baixar sempre leva à versão mais nova ---- */
 fetch('https://api.github.com/repos/irinel-studio/Musisol/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
   .then(r=>r.ok?r.json():Promise.reject())
   .then(r=>{const apk=(r.assets||[]).find(a=>/\.apk$/i.test(a.name));if(!apk)return;
-    $('baixar').href=apk.browser_download_url;
-    $('baixarTitulo').textContent='Baixar Musisol '+String(r.tag_name||'').replace(/^v/,'');
-    $('baixarSub').textContent='Android 12 ou mais novo · '+Math.round(apk.size/1048576)+' MB · grátis'})
+    const v=String(r.tag_name||'').replace(/^v/,''),mb=Math.round(apk.size/1048576);
+    document.querySelectorAll('.js-baixar').forEach(a=>a.href=apk.browser_download_url);
+    document.querySelectorAll('.js-titulo').forEach(e=>e.textContent='Baixar Musisol '+v);
+    document.querySelectorAll('.js-sub').forEach(e=>e.textContent='Grátis · '+mb+' MB · Android 12 ou mais novo')})
   .catch(()=>{});
 
-p=.3;nivel=3;tocando=true;
+p=.5;nivel=3;tocando=true;
+TELAS.forEach((a,i)=>quadroFixo(i));
 escolher(1);
 requestAnimationFrame(volta);
+})();
 </script>
 </body>
 </html>

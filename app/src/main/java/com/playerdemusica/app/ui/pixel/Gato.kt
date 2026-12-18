@@ -14,7 +14,11 @@ private const val GA = 52
 private const val CHAO_GATO = 132
 
 /** Onde o gato fica na frente do pedestal quando derruba o vaso. */
-private const val X_PEDESTAL = 127
+private const val X_PEDESTAL = 143
+
+/** Os segundos em que o gato está no ponto mais alto de cada pulo, quando a pata bate no vaso. */
+private const val PULO_1 = 6.25f
+private const val PULO_2 = 7.15f
 
 /** Pontos por segundo ao andar: um desenho novo a cada ponto, para a pata não escorregar. */
 private const val VELOCIDADE = 14f
@@ -109,6 +113,24 @@ private fun sentado(tempo: Float): Pose {
         arrayOf(f(13f, 29f), f(1f, 36f), f(11f + a, 32f - abs(a))),
         o = pisca(tempo, 41),
     ).respira(folego(tempo))
+}
+
+/**
+ * Em pé nas patas de trás, com o braço do tamanho de uma pata de verdade (uns 13 pontos, do ombro à ponta).
+ * [pata] vai de -1 (braço armado para cima) a 1 (batida para a frente); 0 é o braço levantado, parado.
+ */
+private fun empinado(tempo: Float, pata: Float): Pose {
+    val a = abana(tempo)
+    val repouso = f(29f, 8f, 33f, 3f)
+    val armada = f(29f, 6f, 31f, -1f)
+    val batida = f(31f, 8f, 36f, 3f)
+    val l3 = if (pata < 0f) meio(repouso, armada, -pata) else meio(repouso, batida, pata)
+    return Pose(
+        f(17f, 26f, 6.4f, 6f), f(24f, 11f, 6f, 7.5f), f(27f, 1f),
+        arrayOf(f(20f, 30f, 18f, 33f), f(29f, 9f, 32f, 4f), f(15f, 30f, 13f, 33f), l3),
+        arrayOf(f(11f, 28f), f(2f, 31f), f(3f + min(0f, a), 22f)),
+        o = 1f,
+    )
 }
 
 private fun pose(jeito: Jeito, tempo: Float): Pose = when (jeito) {
@@ -522,87 +544,109 @@ internal class Gato {
         var dir = 1
         var alto = 0
         val x: Int
-        val p: Pose
+        val folha: Folha
         when {
-            k < 4.5f -> {
-                val d = min(63, floor(k * VELOCIDADE).toInt())
-                x = 64 + d
-                p = andando(d % 16)
+            k < 3.9f -> {
+                val d = min(55, floor(k * VELOCIDADE).toInt())
+                x = 88 + d
+                folha = gatoDeLado(andando(d % 16))
             }
-            k < 5.7f || (k in 7.3f..8.3f) -> {
-                x = X_PEDESTAL
-                p = pose(Jeito.Senta, tempo)
-            }
-            k < 7.3f -> {
-                p = pose(Jeito.Senta, tempo)
-                if (k < 6.4f) {
-                    // Agacha e mexe o rabo, tremendo de leve.
-                    val w = clamp((k - 5.7f) / .7f)
-                    p.cab[1] += (w * 3).roundToInt()
-                    p.c[1] += (w * 2).roundToInt()
-                    p.rabo[0] = f(13f, 29f)
-                    p.rabo[1] = f(1f, 36f)
-                    p.rabo[2] = f(11f + (sin(k * 30) * 5).roundToInt(), 32f)
-                    x = X_PEDESTAL + (sin(k * 50) * w).roundToInt()
-                } else {
-                    // Pula: no ponto mais alto a pata bate no vaso.
-                    alto = (27 * sin(PIF * clamp((k - 6.4f) / .9f))).roundToInt()
-                    val a = clamp((k - 6.4f) / .45f)
-                    val b = clamp((k - 6.85f) / .13f)
-                    val c = clamp((k - 7.05f) / .25f)
-                    val repouso = f(29f, 28f, 30.5f, 33f)
-                    val armada = f(41f, 18f, 46f, 8f)
-                    val batida = f(43f, 17f, 53f, 12f)
-                    p.l[3] = if (c > 0f) meio(batida, repouso, c) else if (b > 0f) meio(armada, batida, b) else meio(repouso, armada, a)
-                    p.cab[0] = 33f + (3 * a).roundToInt()
-                    p.cab[1] = 9f - (2 * a).roundToInt()
-                    p.o = 1f
-                    x = X_PEDESTAL
+            k < 5.3f -> {
+                val p = pose(Jeito.Senta, tempo)
+                if (k > 4.4f) {
+                    p.cab[0] = 34f
+                    p.cab[1] = 7f
                 }
+                x = X_PEDESTAL
+                folha = gatoDeLado(p)
+            }
+            k < 5.8f -> {
+                // Agacha e mexe o rabo, tremendo de leve.
+                val w = clamp((k - 5.3f) / .5f)
+                val p = pose(Jeito.Senta, tempo)
+                p.cab[0] = 34f
+                p.cab[1] = 7f + (w * 3).roundToInt()
+                p.c[1] += (w * 2).roundToInt()
+                p.rabo[0] = f(13f, 29f)
+                p.rabo[1] = f(1f, 36f)
+                p.rabo[2] = f(11f + (sin(k * 30) * 5).roundToInt(), 32f)
+                x = X_PEDESTAL + (sin(k * 50) * w).roundToInt()
+                folha = gatoDeLado(p)
+            }
+            k < 7.6f -> {
+                // Dois pulos em pé: o primeiro balança o vaso, o segundo derruba.
+                val c = if (k < 6.7f) PULO_1 else PULO_2
+                alto = (14 * abs(sin(PIF * clamp((k - (c - .45f)) / .9f)))).roundToInt()
+                x = X_PEDESTAL
+                folha = gatoDeLado(empinado(tempo, pataEm(k, c)))
+            }
+            k < 8.3f -> {
+                x = X_PEDESTAL
+                folha = gatoDeLado(pose(Jeito.Senta, tempo))
             }
             k < 9.8f -> {
                 // Susto: pulinho para trás, pelo eriçado, boca aberta, tremendo.
                 val u = clamp((k - 8.3f) / .5f)
                 alto = (6 * sin(PIF * u)).roundToInt()
                 x = X_PEDESTAL - (6 * u).roundToInt() + sin(k * 40).roundToInt()
-                p = pose(Jeito.Pe, tempo)
+                val p = pose(Jeito.Pe, tempo)
                 p.boca = 1f
                 p.o = 1f
                 p.rabo[0] = f(11f, 20f)
                 p.rabo[1] = f(8f, 10f)
                 p.rabo[2] = f(9f, 0f)
+                folha = gatoDeLado(p)
             }
-            k < 17f -> {
+            k < 10.4f -> {
+                // Vira de frente e de costas antes de correr.
+                x = X_PEDESTAL - 6
+                folha = gatoVirando(min(2, floor(clamp((k - 9.8f) / .6f) * 3).toInt()))
+            }
+            k < 17.6f -> {
                 dir = -1
-                val d = floor((k - 9.8f) * VELOCIDADE * 1.6f).toInt()
-                x = 121 - d
-                p = andando(d % 16)
+                val d = floor((k - 10.4f) * VELOCIDADE * 1.6f).toInt()
+                x = X_PEDESTAL - 6 - d
+                folha = gatoDeLado(andando(d % 16))
             }
             k < 44f -> return true
             k < 51.4f -> {
                 val d = floor((k - 44f) * VELOCIDADE).toInt()
                 x = -40 + d
-                p = andando(d % 16)
+                folha = gatoDeLado(andando(d % 16))
             }
             k < 54f -> {
                 x = 64
-                p = pose(Jeito.Senta, tempo)
+                folha = gatoDeLado(pose(Jeito.Senta, tempo))
             }
             else -> {
                 x = 64
-                p = pose(Jeito.Lambe, tempo)
+                folha = gatoDeLado(pose(Jeito.Lambe, tempo))
             }
         }
-        carimba(tela, gatoDeLado(p), x, dir, false, alto)
-        if (k in 8.35f..9.9f) tela.exclama(x + 12, (88 - abs(sin((k - 8.35f) * 9)) * 3 - alto).roundToInt())
-        if (k in 9.8f..12.5f) {
+        carimba(tela, folha, x, dir, false, alto)
+        if (k in 8.35f..9.9f) tela.exclama(x + 14, (92 - abs(sin((k - 8.35f) * 9)) * 3 - alto).roundToInt())
+        if (k in 10.4f..13f) {
             for (i in 0 until 4) {
-                val gx = 121 - i * 10
-                val dd = (k - 9.8f) * VELOCIDADE * 1.6f
-                if (121 - dd < gx) tela.poeira(k - 9.8f - i * .45f, gx + 6, CHAO_GATO + 1)
+                val gx = X_PEDESTAL - 6 - i * 10
+                val dd = (k - 10.4f) * VELOCIDADE * 1.6f
+                if (X_PEDESTAL - 6 - dd < gx) tela.poeira(k - 10.4f - i * .45f, gx + 6, CHAO_GATO + 1)
             }
         }
         return true
+    }
+
+    /** A pata do pulo: levanta antes do ponto mais alto, bate nele e volta depois. */
+    private fun pataEm(k: Float, c: Float): Float {
+        val u = k - c
+        fun ate(v: Float, a: Float, b: Float) = clamp((v - a) / (b - a))
+        return when {
+            u < -.45f -> -.2f
+            u < -.12f -> -ate(u, -.45f, -.12f) * .8f - .2f
+            u < 0f -> ate(u, -.12f, 0f)
+            u < .15f -> 1f
+            u < .45f -> 1 - ate(u, .15f, .45f)
+            else -> 0f
+        }
     }
 
     companion object {

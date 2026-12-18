@@ -2,22 +2,24 @@ package com.playerdemusica.app.ui.pixel
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /*
  * O evento Vaso caído (linha do tempo em segundos, a partir do começo):
- *   0 a 4,5   o gato anda até o pedestal
- *   5,7 a 7,3 ele se agacha, mexe o rabo e pula; a pata bate no vaso no ponto mais alto (6,9)
- *   6,95 a 8,3 o vaso de rosas balança, gira e cai para a frente; aos 8,3 quebra: cacos que quicam, rosas, poça e poeira
- *   8,3 a 17  o gato leva um susto (pulinho, pelo arrepiado, "!") e foge para fora da tela, levantando poeira
- *   12 a 17   no salão, o sapo se levanta e sai andando; o banquinho e o tambor ficam vazios
- *   18 a 28   na galeria, o sapo chega andando da esquerda com a vassoura
- *   28,5 a 33 ele varre os cacos e a poça; aos 33,2 vai embora
- *   34        o vaso novo volta ao pedestal, com um brilho
- *   44 a 51   o gato volta andando; no salão, o sapo volta ao lugar dele (44 a 50)
+ *   0 a 3,9     o gato anda até o pedestal e senta olhando o vaso (5,3 a 5,8: agacha e mexe o rabo)
+ *   5,8 a 7,6   ele levanta nas patas de trás e pula duas vezes: a pata bate no vaso aos 6,25 (balança) e aos 7,15 (derruba)
+ *   6,2 a 8,3   o vaso de rosas balança, gira e cai para a frente; aos 8,3 quebra: cacos que quicam, rosas, poça e poeira
+ *   8,3 a 17,6  o gato leva um susto ("!"), se vira de frente e foge para fora da tela, levantando poeira
+ *   12 a 17     no salão, o sapo se levanta e sai andando; o banquinho e o tambor ficam vazios
+ *   18 a 28     na galeria, o sapo chega andando da esquerda com um vaso novo equilibrado na cabeça
+ *   28,5 a 32,7 ele varre os cacos e a poça com a vassoura
+ *   33 a 34,2   se curva e põe o vaso novo no pedestal, com um brilho; vai embora
+ *   44 a 51,4   o gato volta andando; no salão, o sapo volta ao lugar dele (44 a 50)
  */
 internal const val SAPO_SAI = 12f
 internal const val SAPO_ENTRA_NA_GALERIA = 18f
@@ -28,8 +30,11 @@ private const val VELOCIDADE_SAPO = 18f
 private const val X_CACOS = 136
 private const val CHAO_GALERIA = 134
 
+/** Quando o sapo larga o vaso novo no pedestal e vai embora. */
+private const val SAPO_SAI_DA_GALERIA = 34.2f
+
 /** Quando o vaso de rosas está no pedestal: antes da pancada e depois de o sapo ter posto o novo. */
-internal fun vasoNoLugar(k: Float) = k < 6.95f || k >= 34f
+internal fun vasoNoLugar(k: Float) = k < 6.2f || k >= SAPO_SAI_DA_GALERIA
 
 private fun entre(x: Float, a: Float, b: Float) = clamp((x - a) / (b - a))
 
@@ -223,31 +228,36 @@ internal fun sapoNoSalao(k: Float, normal: EmCena?): EmCena? {
 /** O banquinho vazio aparece quando o sapo já saiu de cena e some quando ele volta. */
 internal fun banquinhoVazio(k: Float) = k >= SAPO_SAI + 5f && k < SAPO_NO_LUGAR - 1f
 
-/** O sapo na galeria: chega pela esquerda com a vassoura, varre os cacos e a poça, e vai embora. */
-internal fun Tela.sapoNaGaleria(k: Float, musicos: Musicos) {
+/**
+ * O sapo na galeria: chega pela esquerda com um vaso novo equilibrado na cabeça, varre os cacos e a poça com a vassoura,
+ * se curva para pôr o vaso no pedestal e vai embora. [tinta] aplica a luz do cenário ao vaso.
+ */
+internal fun Tela.sapoNaGaleria(k: Float, musicos: Musicos, tinta: (Int) -> Int) {
     if (k < SAPO_ENTRA_NA_GALERIA) return
     val chegada = SAPO_ENTRA_NA_GALERIA + (X_CACOS + 40) / VELOCIDADE_SAPO
-    val saida = chegada + .7f + 4.7f
     val x: Int
     val pose: PoseMusico
     var vara = false
+    var curva = 0
     when {
         k < chegada -> {
             val andado = floor((k - SAPO_ENTRA_NA_GALERIA) * VELOCIDADE_SAPO).toInt()
             x = -40 + andado
             pose = poseAndando(1, andado)
         }
-        k < saida -> {
+        k < SAPO_SAI_DA_GALERIA -> {
             x = X_CACOS
             pose = PoseMusico(1)
             if (k >= chegada + .7f) {
+                curva = (10 * min(1f, min(entre(k, 32.8f, 33.5f), (SAPO_SAI_DA_GALERIA - k) / .5f))).roundToInt().coerceAtLeast(0)
+                pose.curva = curva
                 pose.olhos = 'h'
                 pose.boca = 's'
             }
-            vara = true
+            vara = k >= chegada && k < 32.7f
         }
         else -> {
-            val andado = floor((k - saida) * VELOCIDADE_SAPO).toInt()
+            val andado = floor((k - SAPO_SAI_DA_GALERIA) * VELOCIDADE_SAPO).toInt()
             x = X_CACOS - andado
             pose = poseAndando(-1, andado)
         }
@@ -259,6 +269,13 @@ internal fun Tela.sapoNaGaleria(k: Float, musicos: Musicos) {
         val bx = if (k < 28.5f) 186 else (184 - 8 * sin((k - 28.5f) * 3.4f) - entre(k, 28.6f, 32.6f) * 16).roundToInt()
         vassoura(x + 17, 124, bx, 135)
     }
+    if (k < SAPO_SAI_DA_GALERIA) {
+        // O vaso novo na cabeça dele até o pedestal.
+        val u = entre(k, 33.2f, SAPO_SAI_DA_GALERIA)
+        val vx = lerp((x + 2).toFloat(), 153f, u).roundToInt()
+        val vy = lerp(93f + curva * 1.2f, 89f, u).roundToInt()
+        vasoGira(vx, vy - 8, 0f, tinta)
+    }
 }
 
 /**
@@ -266,8 +283,8 @@ internal fun Tela.sapoNaGaleria(k: Float, musicos: Musicos) {
  * do vaso novo. [tinta] aplica a luz do cenário a cada cor. Vai por cima do gato e por baixo do sapo.
  */
 internal fun Tela.vasoDoEvento(k: Float, tinta: (Int) -> Int) {
-    if (k >= 34f && k < 35.2f) {
-        val u = (k - 34f) / 1.2f
+    if (k >= SAPO_SAI_DA_GALERIA && k < 35.4f) {
+        val u = (k - SAPO_SAI_DA_GALERIA) / 1.2f
         val branco = cor(255, 240, 170)
         for ((n, c) in listOf(148 to 76, 160 to 70, 154 to 64).withIndex()) {
             val (x, y) = c
@@ -280,23 +297,40 @@ internal fun Tela.vasoDoEvento(k: Float, tinta: (Int) -> Int) {
             }
         }
     }
-    if (k < 6.95f || k >= 34f) return
+    if (k < 6.2f || k >= SAPO_SAI_DA_GALERIA) return
     if (k < 8.3f) {
         var cx = 153
         var cy = 81
         val ang: Float
-        if (k < 7.6f) {
-            val u = entre(k, 6.95f, 7.6f)
-            ang = .45f * u + sin(u * 14) * .06f
-            cx = 153 + (2 * u).roundToInt()
-        } else {
-            val u = entre(k, 7.6f, 8.3f)
-            ang = .45f + u * u * 3.1f
-            cx = lerp(155f, IMPACTO_X.toFloat(), u).roundToInt()
-            cy = lerp(81f, IMPACTO_Y - 2f, u * u).roundToInt()
+        when {
+            k < 7.15f -> {
+                // Balança depois da primeira pancada e vai parando.
+                val u = max(0f, k - 6.25f)
+                ang = .17f * sin(u * 16) * exp(-u * 2.2f)
+            }
+            k < 7.6f -> {
+                val u = entre(k, 7.15f, 7.6f)
+                ang = .45f * u + sin(u * 14) * .06f
+                cx = 153 + (2 * u).roundToInt()
+            }
+            else -> {
+                val u = entre(k, 7.6f, 8.3f)
+                ang = .45f + u * u * 3.1f
+                cx = lerp(155f, IMPACTO_X.toFloat(), u).roundToInt()
+                cy = lerp(81f, IMPACTO_Y - 2f, u * u).roundToInt()
+            }
         }
         vasoGira(cx, cy, ang, tinta)
-        if (k < 7.2f) for (i in 0 until 3) px(158 + i * 2, 83 - i, cor(255, 255, 255))
+        // Faíscas da pancada, do lado onde a pata bate.
+        for (c in floatArrayOf(6.25f, 7.15f)) {
+            if (k >= c && k < c + .2f) {
+                val branco = cor(255, 255, 255)
+                px(146, 84, branco)
+                px(144, 86, branco)
+                px(146, 89, branco)
+                px(144, 82, branco)
+            }
+        }
     } else if (k < 8.5f) {
         val u = entre(k, 8.3f, 8.5f)
         for (i in 0 until 8) {

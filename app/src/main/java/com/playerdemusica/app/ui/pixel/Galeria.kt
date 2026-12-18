@@ -223,7 +223,7 @@ internal class Galeria(private val mundo: Mundo = MUNDO) : Cena() {
         // O roteiro do gato começa e termina dormindo no mesmo lugar: repete sem salto.
         if (!gato.pintarVaso(this, kv, t)) gato.pintar(this, segundo % Gato.VOLTA)
         vasoDoEvento(kv) { c -> amb(c) }
-        sapoNaGaleria(kv, musicos)
+        sapoNaGaleria(kv, musicos) { c -> amb(c) }
     }
 
     /** O vitral: rosácea de cores e duas lancetas por onde se vê a hora. */

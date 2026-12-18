@@ -174,7 +174,6 @@ internal class Galeria(private val mundo: Mundo = MUNDO) : Cena() {
             ret(150, 81, 2, 4, amb(108, 168, 180))
             ret(149, 86, 9, 1, amb(214, 166, 82))
         }
-        if (!vasoNoLugar(kv)) vasoDoEvento(kv)
         for ((x, y) in if (vasoNoLugar(kv)) listOf(148 to 71, 153 to 67, 158 to 72, 154 to 73) else emptyList()) {
             linha(153, 78, x, y + 1, amb(60, 100, 60))
             disco2(x, y, 2, amb(168, 32, 48))
@@ -223,6 +222,7 @@ internal class Galeria(private val mundo: Mundo = MUNDO) : Cena() {
         moldura(175, 42, 14, 18, ::quadroDoCorvo)
         // O roteiro do gato começa e termina dormindo no mesmo lugar: repete sem salto.
         if (!gato.pintarVaso(this, kv, t)) gato.pintar(this, segundo % Gato.VOLTA)
+        vasoDoEvento(kv) { c -> amb(c) }
         sapoNaGaleria(kv, musicos)
     }
 

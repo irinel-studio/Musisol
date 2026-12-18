@@ -13,6 +13,9 @@ private const val GL = 64
 private const val GA = 52
 private const val CHAO_GATO = 132
 
+/** Onde o gato fica na frente do pedestal quando derruba o vaso. */
+private const val X_PEDESTAL = 127
+
 /** Pontos por segundo ao andar: um desenho novo a cada ponto, para a pata não escorregar. */
 private const val VELOCIDADE = 14f
 
@@ -498,13 +501,14 @@ internal class Gato {
         }
     }
 
-    private fun carimba(tela: Tela, folha: Folha, x: Int, dir: Int, dorme: Boolean) {
-        tela.elipse(x, CHAO_GATO, if (dorme) 18 else 17, 2, cor(6, 3, 10), .62f)
+    /** [alto] é quanto o gato está no ar (pontos), para o pulo: a sombra fica no chão e encolhe. */
+    private fun carimba(tela: Tela, folha: Folha, x: Int, dir: Int, dorme: Boolean, alto: Int = 0) {
+        tela.elipse(x, CHAO_GATO, max(9f, (if (dorme) 18 else 17) - abs(alto) * .3f), 2, cor(6, 3, 10), max(.25f, .62f - abs(alto) * .01f))
         for (j in 0 until GA) for (i in 0 until GL) {
             val c = folha.g[j * GL + i]
             if (c != 0) {
                 val col = i - 6
-                tela.px(x - 26 + (if (dir > 0) col else 51 - col), CHAO_GATO - 33 + j - 8, c and 0xFFFFFF)
+                tela.px(x - 26 + (if (dir > 0) col else 51 - col), CHAO_GATO - 33 + j - 8 - alto, c and 0xFFFFFF)
             }
         }
     }
@@ -516,52 +520,88 @@ internal class Gato {
     fun pintarVaso(tela: Tela, k: Float, tempo: Float): Boolean {
         if (k < 0 || k >= Evento.VASO.duracao) return false
         var dir = 1
+        var alto = 0
         val x: Int
         val p: Pose
         when {
-            k < 4f -> {
-                val d = min(56, floor(k * VELOCIDADE).toInt())
+            k < 4.5f -> {
+                val d = min(63, floor(k * VELOCIDADE).toInt())
                 x = 64 + d
                 p = andando(d % 16)
             }
-            k < 5.5f -> {
-                x = 120
+            k < 5.7f || (k in 7.3f..8.3f) -> {
+                x = X_PEDESTAL
                 p = pose(Jeito.Senta, tempo)
             }
-            k < 8.3f -> {
-                // A pata vai para a frente, na altura do vaso, e volta.
-                x = 120
+            k < 7.3f -> {
                 p = pose(Jeito.Senta, tempo)
-                val v = sin(PIF * clamp((k - 5.8f) / 1.6f))
-                p.l[3] = f(41f, 27f, lerp(42f, 52f, v), lerp(24f, 26f, v))
+                if (k < 6.4f) {
+                    // Agacha e mexe o rabo, tremendo de leve.
+                    val w = clamp((k - 5.7f) / .7f)
+                    p.cab[1] += (w * 3).roundToInt()
+                    p.c[1] += (w * 2).roundToInt()
+                    p.rabo[0] = f(13f, 29f)
+                    p.rabo[1] = f(1f, 36f)
+                    p.rabo[2] = f(11f + (sin(k * 30) * 5).roundToInt(), 32f)
+                    x = X_PEDESTAL + (sin(k * 50) * w).roundToInt()
+                } else {
+                    // Pula: no ponto mais alto a pata bate no vaso.
+                    alto = (27 * sin(PIF * clamp((k - 6.4f) / .9f))).roundToInt()
+                    val a = clamp((k - 6.4f) / .45f)
+                    val b = clamp((k - 6.85f) / .13f)
+                    val c = clamp((k - 7.05f) / .25f)
+                    val repouso = f(29f, 28f, 30.5f, 33f)
+                    val armada = f(41f, 18f, 46f, 8f)
+                    val batida = f(43f, 17f, 53f, 12f)
+                    p.l[3] = if (c > 0f) meio(batida, repouso, c) else if (b > 0f) meio(armada, batida, b) else meio(repouso, armada, a)
+                    p.cab[0] = 33f + (3 * a).roundToInt()
+                    p.cab[1] = 9f - (2 * a).roundToInt()
+                    p.o = 1f
+                    x = X_PEDESTAL
+                }
             }
-            k < 10f -> {
-                // Assustado: pelo eriçado, boca aberta, tremendo.
-                x = 120 + sin(k * 40).roundToInt()
+            k < 9.8f -> {
+                // Susto: pulinho para trás, pelo eriçado, boca aberta, tremendo.
+                val u = clamp((k - 8.3f) / .5f)
+                alto = (6 * sin(PIF * u)).roundToInt()
+                x = X_PEDESTAL - (6 * u).roundToInt() + sin(k * 40).roundToInt()
                 p = pose(Jeito.Pe, tempo)
                 p.boca = 1f
+                p.o = 1f
                 p.rabo[0] = f(11f, 20f)
                 p.rabo[1] = f(8f, 10f)
                 p.rabo[2] = f(9f, 0f)
             }
-            k < 14.5f -> {
-                dir = -1
-                val d = min(56, floor((k - 10f) * VELOCIDADE * 1.6f).toInt())
-                x = 120 - d
-                p = andando(d % 16)
-            }
             k < 17f -> {
                 dir = -1
+                val d = floor((k - 9.8f) * VELOCIDADE * 1.6f).toInt()
+                x = 121 - d
+                p = andando(d % 16)
+            }
+            k < 44f -> return true
+            k < 51.4f -> {
+                val d = floor((k - 44f) * VELOCIDADE).toInt()
+                x = -40 + d
+                p = andando(d % 16)
+            }
+            k < 54f -> {
                 x = 64
                 p = pose(Jeito.Senta, tempo)
             }
             else -> {
-                dir = -1
                 x = 64
                 p = pose(Jeito.Lambe, tempo)
             }
         }
-        carimba(tela, gatoDeLado(p), x, dir, false)
+        carimba(tela, gatoDeLado(p), x, dir, false, alto)
+        if (k in 8.35f..9.9f) tela.exclama(x + 12, (88 - abs(sin((k - 8.35f) * 9)) * 3 - alto).roundToInt())
+        if (k in 9.8f..12.5f) {
+            for (i in 0 until 4) {
+                val gx = 121 - i * 10
+                val dd = (k - 9.8f) * VELOCIDADE * 1.6f
+                if (121 - dd < gx) tela.poeira(k - 9.8f - i * .45f, gx + 6, CHAO_GATO + 1)
+            }
+        }
         return true
     }
 

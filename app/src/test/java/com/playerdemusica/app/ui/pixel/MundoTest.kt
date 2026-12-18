@@ -99,6 +99,6 @@ class MundoTest {
         assertTrue(sapoNoSalao(46f, normal)!!.x > PALCO[SAPO].x)
         assertTrue(sapoNoSalao(60f, normal) === normal)
         assertEquals(null, sapoNoSalao(30f, null))
-        assertTrue(vasoNoLugar(0f) && !vasoNoLugar(9f) && !vasoNoLugar(43f) && vasoNoLugar(44f))
+        assertTrue(vasoNoLugar(0f) && !vasoNoLugar(9f) && !vasoNoLugar(33f) && vasoNoLugar(34f))
     }
 }

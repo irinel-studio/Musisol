@@ -5,7 +5,7 @@ import kotlin.random.Random
 /** As coisas que podem acontecer. Cada uma tem começo, meio e fim e pode passar de um cenário para outro. */
 internal enum class Evento(val duracao: Float) {
     /** O gato derruba o vaso de rosas na galeria e o sapo deixa o salão para arrumar. */
-    VASO(52f),
+    VASO(58f),
 }
 
 /**

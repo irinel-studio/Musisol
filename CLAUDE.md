@@ -22,8 +22,9 @@ por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos 
 **Mundo vivo** (pedido e aprovado em 2026-12-17; desenho em `docs/superpowers/specs/2026-12-17-mundo-vivo-design.md`,
 amostra `docs/mockups/mundo.html`): eventos sorteados que ligam os cenários, em quatro entregas. Feita a **1.6.0**
 (build verde, não testada no celular): `ui/pixel/Mundo.kt` (relógio e diretor, lista embaralhada, 30 a 60 s entre
-eventos, só anda com música tocando) e `Vaso.kt` (evento Vaso caído: o gato derruba o vaso de rosas da galeria, o
-sapo sai do salão, arruma e volta). Faltam: 2) toque no gato e gato bravo, 3) coruja mensageira, ronco do dragão,
+eventos, só anda com música tocando) e `Vaso.kt` (evento Vaso caído, refeito na **1.6.1** a partir da amostra aprovada: o gato pula e bate no vaso de rosas,
+que gira e quebra com cacos, poça e poeira; o gato se assusta e foge; o sapo sai do salão, varre com vassoura e volta;
+dura 58 s; build verde, não testada no celular). Faltam: 2) toque no gato e gato bravo, 3) coruja mensageira, ronco do dragão,
 ensaio, livro fugitivo, velas, estrela cadente, 4) segredos. O dragão dorme sempre.
 
 **Novidades aprovadas** (amostra `docs/mockups/novidades.html`), uma entrega por vez:

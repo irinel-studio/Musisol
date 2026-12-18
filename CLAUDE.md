@@ -7,17 +7,16 @@ pergaminho, foi trocado.)
 Responda ao usuário em português do Brasil, em linguagem simples. As mensagens dele costumam ser ditadas
 por voz: interprete com boa vontade. Em trabalho demorado, mande recados curtos sobre o andamento.
 
-## Onde o projeto está (2026-12-13)
+## Onde o projeto está (2026-12-18)
 
-- **`main`: versão 1.5.3** (listas inteligentes, "Adicionar músicas" dentro da lista, conserto do menu de segurar na aba Canções, ícone da coruja). É a única branch. Build verde e testes passando,
-  **ainda não testada no celular pelo usuário**.
-- **Release `v1.5.3`** (o único): <https://github.com/irinel-studio/Musisol/releases/tag/v1.5.3>, com o
-  `Musisol-1.5.3.apk`, publicada em 2026-12-13, ainda não testada no celular. Os releases, tags e artefatos
-  antigos foram apagados a pedido do usuário. A última testada e aprovada por ele foi a 1.4.0.
-- **Release `v1.6.1`** (vaso caído refeito) publicada em 2026-12-18, ainda não testada no celular; a `v1.6.0` (mundo vivo,
-  parte 1, 2026-12-17) e a `v1.5.3` continuam em Releases como reserva.
-- Release é pedido pelo usuário: build na `main`, baixar o artefato `Musisol`, renomear para
-  `Musisol-<versão>.apk` e `gh release create v<versão>` com notas em português.
+- **`main`: versão 1.6.3** (mundo vivo, parte 1: evento Vaso caído remasterizado). É a única branch. Build verde e
+  testes passando (<https://github.com/irinel-studio/Musisol/actions/runs/50376037765>), **não testada no celular**.
+  A última testada e aprovada pelo usuário foi a 1.4.0.
+- **Releases** em GitHub: `v1.6.1` (a "latest", que o site oferece), `v1.6.0` e `v1.5.3` como reserva. Nenhuma testada.
+- **Release só com aprovação** (dito em 2026-12-18): a cada mudança, só commit, push e build no Actions, entregando o
+  link da execução. Não publicar release nem perguntar "publico?" até o usuário testar, aprovar e pedir. Quando ele
+  pedir: baixar o artefato `Musisol`, renomear para `Musisol-<versão>.apk` e `gh release create v<versão>` com notas
+  em português.
 
 **Mundo vivo** (pedido e aprovado em 2026-12-17; desenho em `docs/superpowers/specs/2026-12-17-mundo-vivo-design.md`,
 amostra `docs/mockups/mundo.html`): eventos sorteados que ligam os cenários, em quatro entregas. Feita a **1.6.0**
@@ -35,8 +34,9 @@ ensaio, livro fugitivo, velas, estrela cadente, 4) segredos. O dragão dorme sem
 3. Equalizador por saída (alto-falante, fone com fio, Bluetooth): falta.
 4. Crossfade ("Cruzada", sem cruzar músicas do mesmo álbum): falta.
 
-**Próximo passo:** o usuário testa a 1.5.3 (instalar por cima; o `user.db` passou para a versão 2) e, com ela
-aprovada, começa a item 2.
+**Próximo passo:** o usuário testa a 1.6.3 (instalar por cima). Depois, as partes 2 a 4 do mundo vivo ou o item 2 das
+novidades, o que ele escolher. Animação nova ou mudada: amostra em `docs/mockups/mundo.modelo.js` antes do Kotlin, com
+corpos de medida certa (nada esticando), ninguém surgindo do nada e passagens entre poses.
 
 **Internet** (dito pelo usuário em 2026-12-13): a busca de capas, informações e letras fica; função nova não
 pode depender de internet.
@@ -70,7 +70,7 @@ Commit só de site com `[skip ci]` não publica: rode `gh workflow run site.yml`
 
 ## Build e entrega
 
-- **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, privado; a pasta local continua
+- **A build roda só no GitHub Actions** (`irinel-studio/Musisol`, público; a pasta local continua
   `PlayerDeMusica`). Não instale Gradle, Android Studio nem ferramentas no PC do usuário. Não há Gradle wrapper.
 - Ciclo: commit → `git push` → `gh run list --commit <sha>` → `gh run watch <id> --exit-status`;
   em falha, `gh run view <id> --log-failed` e filtre por `e: `, `What went wrong`, `Cause`.

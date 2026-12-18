@@ -214,19 +214,19 @@ internal fun sapoNoSalao(k: Float, normal: EmCena?): EmCena? {
     return when {
         k < SAPO_SAI + 5f -> {
             val andado = floor((k - SAPO_SAI) * VELOCIDADE_SAPO).toInt()
-            EmCena(poseAndando(1, andado), lugar.x + andado, lugar.y)
+            EmCena(poseAndando(1, andado).apply { semInstrumento = true }, lugar.x + andado, lugar.y)
         }
         k < SAPO_VOLTA -> null
         else -> {
             val andado = floor((k - SAPO_VOLTA) * VELOCIDADE_SAPO).toInt()
             val x = lugar.x + 90 - andado
-            if (x <= lugar.x) normal else EmCena(poseAndando(-1, andado), x, lugar.y)
+            if (x <= lugar.x) normal else EmCena(poseAndando(-1, andado).apply { semInstrumento = true }, x, lugar.y)
         }
     }
 }
 
-/** O banquinho vazio aparece quando o sapo já saiu de cena e some quando ele volta. */
-internal fun banquinhoVazio(k: Float) = k >= SAPO_SAI + 5f && k < SAPO_NO_LUGAR - 1f
+/** O banquinho com o tambor aparece quando o sapo se levanta (ele deixa o tambor ali) e some quando ele volta ao lugar. */
+internal fun banquinhoVazio(k: Float) = k >= SAPO_SAI && k < SAPO_NO_LUGAR - 1f
 
 /**
  * O sapo na galeria: chega pela esquerda com um vaso novo equilibrado na cabeça, varre os cacos e a poça com a vassoura,
@@ -263,6 +263,7 @@ internal fun Tela.sapoNaGaleria(k: Float, musicos: Musicos, tinta: (Int) -> Int)
         }
     }
     if (x < -45 || x > 240) return
+    pose.semInstrumento = true
     elipse(x, CHAO_GALERIA, 14, 2, cor(16, 6, 16), .6f)
     musicos.artista(SAPO, pose).poe(this, x - 36, CHAO_GALERIA - 63)
     if (vara) {

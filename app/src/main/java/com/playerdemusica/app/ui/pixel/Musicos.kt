@@ -56,6 +56,9 @@ internal class PoseMusico(val d: Int) {
     var corda = 0
     var fim = false
 
+    /** O sapo sem o tambor: quando sai do salão, deixa o tambor no banquinho. */
+    var semInstrumento = false
+
     fun pe(n: Int, x: Int, alto: Int) {
         pes[n][0] = x
         pes[n][1] = alto
@@ -450,7 +453,10 @@ internal class Musicos {
                 }
             }
         }
-        if (i == SAPO) {
+        if (i == SAPO && pose.semInstrumento) {
+            braco(omE, repE)
+            braco(omD, repD)
+        } else if (i == SAPO) {
             val na = if (pose.fim) 1f else q
             val ty = lerp(40f, 46f, na).roundToInt() + bob
             val tx = cx + lerp(-d * 10f, 0f, na).roundToInt()

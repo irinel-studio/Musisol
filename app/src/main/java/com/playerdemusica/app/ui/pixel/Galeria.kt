@@ -221,7 +221,7 @@ internal class Galeria(private val mundo: Mundo = MUNDO) : Cena() {
         moldura(138, 34, 24, 34, ::quadroDoCavaleiro)
         moldura(175, 42, 14, 18, ::quadroDoCorvo)
         // O roteiro do gato começa e termina dormindo no mesmo lugar: repete sem salto.
-        if (!gato.pintarVaso(this, kv, t)) gato.pintar(this, segundo % Gato.VOLTA)
+        if (!gato.pintarVaso(this, kv, t, segundo)) gato.pintar(this, segundo % Gato.VOLTA)
         vasoDoEvento(kv) { c -> amb(c) }
         sapoNaGaleria(kv, musicos) { c -> amb(c) }
     }

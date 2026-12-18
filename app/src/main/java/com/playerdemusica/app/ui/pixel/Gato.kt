@@ -539,17 +539,47 @@ internal class Gato {
      * O gato no evento Vaso caído, [k] segundos depois do começo. Devolve falso quando o evento não o manda
      * fazer nada (antes de começar ou depois de acabar): aí vale o roteiro de sempre.
      */
-    fun pintarVaso(tela: Tela, k: Float, tempo: Float): Boolean {
+    /**
+     * O gato no evento Vaso caído, [k] segundos depois do começo; [roteiro] é o segundo da música, para saber onde o
+     * roteiro de sempre deixou o gato quando o evento começou e onde ele precisa estar quando o evento acabar: assim
+     * ele nunca salta de lugar. Devolve falso fora do evento (aí vale o roteiro).
+     */
+    fun pintarVaso(tela: Tela, k: Float, tempo: Float, roteiro: Float): Boolean {
         if (k < 0 || k >= Evento.VASO.duracao) return false
         var dir = 1
         var alto = 0
         val x: Int
         val folha: Folha
+        // Onde o roteiro estava no começo: dali ele se levanta, vira se precisar e anda até o pedestal.
+        val ini = ondeNoRoteiro(roteiro - k)
+        val vaiPara = if (ini.x <= X_PEDESTAL) 1 else -1
+        val viraAntes = ini.dir != vaiPara
+        val anda0 = if (viraAntes) 1.4f else .8f
+        val distancia = abs(X_PEDESTAL - ini.x)
+        val passo = max(VELOCIDADE, distancia / (3.9f - anda0))
+        val viraNoFim = vaiPara < 0
         when {
+            k < .8f -> {
+                x = ini.x
+                dir = ini.dir
+                val n = 10
+                folha = gatoDeLado(passagem(pose(ini.jeito, tempo), pose(Jeito.Pe, tempo), min(n.toFloat(), floor(k / .8f * n) + 1) / n))
+            }
+            k < anda0 -> {
+                x = ini.x
+                dir = ini.dir
+                folha = gatoVirando(min(2, floor((k - .8f) / .6f * 3).toInt()))
+            }
             k < 3.9f -> {
-                val d = min(55, floor(k * VELOCIDADE).toInt())
-                x = 88 + d
+                val d = min(distancia, floor((k - anda0) * passo).toInt())
+                x = ini.x + vaiPara * d
+                dir = vaiPara
                 folha = gatoDeLado(andando(d % 16))
+            }
+            viraNoFim && k < 4.5f -> {
+                x = X_PEDESTAL
+                dir = -1
+                folha = gatoVirando(min(2, floor((k - 3.9f) / .6f * 3).toInt()))
             }
             k < 5.3f -> {
                 val p = pose(Jeito.Senta, tempo)
@@ -609,18 +639,33 @@ internal class Gato {
                 folha = gatoDeLado(andando(d % 16))
             }
             k < 44f -> return true
-            k < 51.4f -> {
-                val d = floor((k - 44f) * VELOCIDADE).toInt()
-                x = -40 + d
-                folha = gatoDeLado(andando(d % 16))
-            }
-            k < 54f -> {
-                x = 64
-                folha = gatoDeLado(pose(Jeito.Senta, tempo))
-            }
             else -> {
-                x = 64
-                folha = gatoDeLado(pose(Jeito.Lambe, tempo))
+                // Volta andando até onde o roteiro vai estar quando o evento acabar e entra na pose dele.
+                val total = Evento.VASO.duracao
+                val fim = ondeNoRoteiro(roteiro + (total - k))
+                val chegada = 44f + (fim.x + 40) / VELOCIDADE
+                when {
+                    k < chegada -> {
+                        val d = floor((k - 44f) * VELOCIDADE).toInt()
+                        x = min(fim.x, -40 + d)
+                        folha = gatoDeLado(andando(d % 16))
+                    }
+                    fim.dir < 0 && k < chegada + .6f -> {
+                        x = fim.x
+                        folha = gatoVirando(min(2, floor((k - chegada) / .6f * 3).toInt()))
+                    }
+                    else -> {
+                        x = fim.x
+                        dir = fim.dir
+                        val de = total - .8f
+                        val n = 10
+                        folha = if (k < de) {
+                            gatoDeLado(pose(Jeito.Pe, tempo))
+                        } else {
+                            gatoDeLado(passagem(pose(Jeito.Pe, tempo), pose(fim.jeito, tempo), min(n.toFloat(), floor((k - de) / .8f * n) + 1) / n))
+                        }
+                    }
+                }
             }
         }
         carimba(tela, folha, x, dir, false, alto)
@@ -633,6 +678,24 @@ internal class Gato {
             }
         }
         return true
+    }
+
+    private class Onde(val x: Int, val dir: Int, val jeito: Jeito)
+
+    /** Onde o roteiro de sempre põe o gato no segundo [tempo] da música, para que é virado e em que pose. */
+    private fun ondeNoRoteiro(tempo: Float): Onde {
+        val t = ((tempo % VOLTA) + VOLTA) % VOLTA
+        val s = ROTEIRO.firstOrNull { t < it.t1 } ?: ROTEIRO.last()
+        val k = clamp((t - s.t0) / (s.t1 - s.t0))
+        return when (s.tipo) {
+            Tipo.Anda -> {
+                val d = min(abs(s.passos), floor((t - s.t0) * VELOCIDADE + 1e-4f).toInt()).coerceAtLeast(0)
+                Onde(s.x + s.passos.sign * d, s.passos.sign, Jeito.Pe)
+            }
+            Tipo.Vira -> Onde(s.x, if (k < .5f) s.dir else -s.dir, Jeito.Pe)
+            Tipo.Passa -> Onde(s.x, s.dir, if (k < .5f) s.de else s.para)
+            Tipo.Fica -> Onde(s.x, s.dir, s.de)
+        }
     }
 
     /** A pata do pulo: levanta antes do ponto mais alto, bate nele e volta depois. */

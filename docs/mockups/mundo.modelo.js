@@ -71,10 +71,17 @@ function nuvemRaiva(x,y,tt){const c=[236,60,60],n=(tt*6|0)%2,k=[18,10,24],f=[118
   ret(x+2,y-1+n,2,1,c);px(x+3,y+n,c);ret(x+7,y-1+n,2,1,c);px(x+7,y+n,c);ret(x+4,y+1,3,1,k);
   ret(x+11+n,y-9,1,4,c);ret(x+9+n,y-8,5,1,c)}
 
+/* o gato em pé nas patas de trás, com o braço do tamanho de uma pata de verdade (cerca de 13 pontos, do ombro à ponta) */
+POSES.empina=(T,pata)=>{const a=abana(T);
+  const REPOUSO=[29,8,33,3],ARMADA=[29,6,31,-1],BATIDA=[31,8,36,3];
+  const L3=pata<0?REPOUSO.map((v,n)=>v+(ARMADA[n]-v)*-pata):REPOUSO.map((v,n)=>v+(BATIDA[n]-v)*pata);
+  return {h:[17,26,6.4,6],c:[24,11,6,7.5],H:[27,1],L:[[20,30,18,33],[29,9,32,4],[15,30,13,33],L3],
+    T:[[11,28],[2,31],[3+Math.min(0,a),22]],o:1,boca:0,lingua:0,rf:0,pf:0,esc:0}};
+
 /* ---- o diretor: ordem embaralhada, como uma lista de músicas ---- */
 const EVENTOS={
  vaso:{nome:'Vaso caído',dur:58,onde:k=>[k<14?1:k<18?1:k<44?1:1].concat(k>=12&&k<50?[2]:[]),
-  fases:[[0,'Álbuns: o gato anda até o vaso'],[5.7,'Álbuns: ele se agacha, mexe o rabo e pula'],[6.9,'Álbuns: a pata bate no vaso'],[7.6,'Álbuns: o vaso gira e cai'],[8.3,'Álbuns: quebra, espirra água, e o gato leva um susto'],[9.8,'Álbuns: o gato foge para fora da tela'],[12,'Artistas: o sapo se levanta e sai do salão'],[18,'Álbuns: o sapo chega com a vassoura'],[28.5,'Álbuns: ele varre os cacos e a água'],[34,'Álbuns: o vaso novo volta ao pedestal'],[44,'Artistas: o sapo volta ao lugar dele; o gato volta para o roteiro'],[58,'Tudo no lugar']]},
+  fases:[[0,'Álbuns: o gato anda até o vaso'],[5.3,'Álbuns: ele se agacha e mexe o rabo'],[5.8,'Álbuns: levanta nas patas de trás e bate no vaso, duas vezes'],[7.6,'Álbuns: o vaso gira e cai'],[8.3,'Álbuns: quebra, espirra água, e o gato leva um susto'],[9.8,'Álbuns: o gato se vira e foge para fora da tela'],[12,'Artistas: o sapo se levanta e sai do salão'],[18,'Álbuns: o sapo chega com um vaso novo equilibrado na cabeça'],[28.5,'Álbuns: ele varre os cacos e a água'],[33,'Álbuns: ele se curva e põe o vaso novo no pedestal'],[44,'Artistas: o sapo volta ao lugar dele; o gato volta para o roteiro'],[58,'Tudo no lugar']]},
  carta:{nome:'Coruja mensageira',dur:40,onde:k=>k<5?[3]:k<11?[0]:k<31?[2]:k<36?[0]:[3],
   fases:[[0,'Listas: a coruja pega a carta e sai pela janela'],[5,'Canções: ela cruza o céu do castelo'],[11,'Artistas: pousa no salão e entrega ao sapo'],[18,'Artistas: o sapo lê, contente'],[28,'Artistas: ela se despede'],[31,'Canções: volta pelo céu'],[36,'Listas: pousa de novo no poleiro']]},
  dragao:{nome:'Ronco do dragão',dur:34,onde:k=>k<15?[4]:k<34?[1]:[],
@@ -108,20 +115,18 @@ const gatoDoRoteiro=gato;
 function poeGato(X,dir,P,dorme){const al=Math.abs(M.dy||0),r=Math.max(9,(dorme?18:17)-al*.3);elipse(X,CHAO_GATO,r,2,[6,3,10],Math.max(.25,.62-al*.01));carimbaGatoDe(gatoDeLado(P),X,dir);M.gx=X;M.gdir=dir}
 function gatoDoEvento(){const k=kk(),T=M.T;if(k<0)return false;
   if(eh('vaso')){M.dy=0;
-    const X0=127,lerpL=(A,B,u)=>A.map((v,n)=>v+(B[n]-v)*u);
-    if(k<4.5){const n=Math.floor(k*VELOCIDADE),dd=Math.min(63,n);poeGato(64+dd,1,andando(dd%16));return true}
-    if(k<5.7){poeGato(X0,1,POSES.senta(T));return true}
-    if(k<7.3){const P=POSES.senta(T),REPOUSO=[29,28,30.5,33],ARMADA=[41,18,46,8],BATIDA=[43,17,53,12];
-      let dx=0;
-      if(k<6.4){/* agacha e mexe o rabo */const w=ate(k,5.7,6.4);P.H[1]+=Math.round(w*3);P.c[1]+=Math.round(w*2);P.T=[[13,29],[1,36],[11+Math.round(Math.sin(k*30)*5),32]];dx=Math.round(Math.sin(k*50)*w)}
-      else{/* pula */M.dy=-Math.round(27*Math.sin(Math.PI*ate(k,6.4,7.3)));
-        const a=ate(k,6.4,6.85),b=ate(k,6.85,6.98),c=ate(k,7.05,7.3);
-        P.L[3]=c>0?lerpL(BATIDA,REPOUSO,c):b>0?lerpL(ARMADA,BATIDA,b):lerpL(REPOUSO,ARMADA,a);
-        P.H=[33+Math.round(3*a),9-Math.round(2*a)];P.o=1}
-      poeGato(X0+dx,1,P);return true}
-    if(k<8.3){poeGato(X0,1,POSES.senta(T));return true}
+    const X0=143,A1=6.25,A2=7.15,pulo=(c)=>Math.abs(Math.sin(Math.PI*clamp((k-(c-.45))/.9)));
+    /* a pata: levanta antes do apex, bate no apex, volta depois */
+    const pataEm=c=>{const u=k-c;return u<-.45?-.2:u<-.12?-ate(u,-.45,-.12)*.8-.2:u<0.0?ate(u,-.12,0)*1.0:u<.15?1:u<.45?1-ate(u,.15,.45):0};
+    if(k<3.9){const dd=Math.min(55,Math.floor(k*VELOCIDADE));poeGato(88+dd,1,andando(dd%16));return true}
+    if(k<5.3){const P=POSES.senta(T);if(k>4.4){P.H=[34,7]}poeGato(X0,1,P);return true}
+    if(k<5.8){/* agacha e mexe o rabo */const w=ate(k,5.3,5.8),P=POSES.senta(T);P.H=[34,7+Math.round(w*3)];P.c[1]+=Math.round(w*2);P.T=[[13,29],[1,36],[11+Math.round(Math.sin(k*30)*5),32]];poeGato(X0+Math.round(Math.sin(k*50)*w),1,P);return true}
+    if(k<7.6){/* dois pulos em pé: o primeiro balança o vaso, o segundo derruba */
+      const c=k<6.7?A1:A2;M.dy=-Math.round(14*pulo(c));const P=POSES.empina(T,pataEm(c));poeGato(X0,1,P);return true}
+    if(k<8.3){const w=ate(k,7.6,8.0),P=POSES.senta(T);poeGato(X0,1,P);return true}
     if(k<9.8){const u=ate(k,8.3,8.8),P=POSES.pe(T);P.boca=1;P.o=1;P.T=[[11,20],[8,10],[9,0]];M.dy=-Math.round(6*Math.sin(Math.PI*u));poeGato(X0-Math.round(6*u)+Math.round(Math.sin(k*40)),1,P);return true}
-    if(k<17){const dd=Math.floor((k-9.8)*VELOCIDADE*1.6);poeGato(121-dd,-1,andando(dd%16));return true}
+    if(k<10.4){const g=gatoVirando(Math.min(2,Math.floor(ate(k,9.8,10.4)*3)));elipse(X0-6,CHAO_GATO,17,2,[6,3,10],.62);carimbaGatoDe(g,X0-6,1);M.gx=X0-6;M.gdir=1;return true}
+    if(k<17.6){const dd=Math.floor((k-10.4)*VELOCIDADE*1.6);poeGato(X0-6-dd,-1,andando(dd%16));return true}
     if(k<44)return true;
     if(k<51.4){const dd=Math.floor((k-44)*VELOCIDADE);poeGato(-40+dd,1,andando(dd%16));return true}
     if(k<54){poeGato(64,1,POSES.senta(T));return true}
@@ -168,26 +173,29 @@ function sobre(a){
   if(id==='vaso'){
     if(a===1){
       /* o vaso: balança, gira e cai para a frente */
-      if(k>=6.95&&k<8.3){let cx=153,cy=81,ang=0;
-        if(k<7.6){const u=ate(k,6.95,7.6);ang=.45*u+Math.sin(u*14)*.06;cx=153+Math.round(2*u)}
+      if(k>=6.2&&k<8.3){let cx=153,cy=81,ang=0;
+        if(k<7.15){const u=Math.max(0,k-6.25);ang=.17*Math.sin(u*16)*Math.exp(-u*2.2)}
+        else if(k<7.6){const u=ate(k,7.15,7.6);ang=.45*u+Math.sin(u*14)*.06;cx=153+Math.round(2*u)}
         else{const u=ate(k,7.6,8.3);ang=.45+u*u*3.1;cx=Math.round(NUM(155,IMPACTO[0],u));cy=Math.round(NUM(81,IMPACTO[1]-2,u*u))}
         vasoGira(cx,cy,ang)}
-      if(k>=6.95&&k<7.2)for(let i=0;i<3;i++)px(158+i*2,83-i,[255,255,255]); /* estalo da pancada */
+      for(const c of [6.25,7.15])if(k>=c&&k<c+.2){px(146,84,[255,255,255]);px(144,86,[255,255,255]);px(146,89,[255,255,255]);px(144,82,[255,255,255])}
       if(k>=8.3&&k<8.5){const r=ate(k,8.3,8.5)*12;for(let i=0;i<8;i++){const a=i*Math.PI/4;ret(Math.round(IMPACTO[0]+Math.cos(a)*(4+r)),Math.round(IMPACTO[1]+Math.sin(a)*(3+r*.7)),2,2,[255,255,255],.8*(1-ate(k,8.3,8.5)))}}
       poca(k);cacosDoVaso(k);
       if(k>=8.3&&k<9.4)poeira(k-8.3,IMPACTO[0],IMPACTO[1]+2);
-      if(k>=8.35&&k<9.9)exclama(Math.round(M.gx)+12,Math.round(88-Math.abs(Math.sin((k-8.35)*9))*3+M.dy));
-      if(k>=9.8&&k<12){for(let i=0;i<4;i++){const gx=121-i*10;const dd=(k-9.8)*VELOCIDADE*1.6;if(121-dd<gx)poeira((k-9.8-i*.45)-0.01*0,gx+6,CHAO_GATO+1)}}
-      if(k>=34&&k<35.2){const u=(k-34)/1.2;[[148,76],[160,70],[154,64]].forEach(([x,y],n)=>{const f=(u*3+n*.5)%1;if(f<.5){px(x,y-1,[255,240,170]);px(x,y+1,[255,240,170]);px(x-1,y,[255,240,170]);px(x+1,y,[255,240,170]);px(x,y,[255,255,255])}})}
-      /* o sapo vem pela esquerda com a vassoura, varre e vai embora */
-      if(k>=18&&k<44){const v=18;let X,dir=1,P,vara=false;
+      if(k>=8.35&&k<9.9)exclama(Math.round(M.gx)+14,Math.round(92-Math.abs(Math.sin((k-8.35)*9))*3+M.dy));
+      if(k>=10.4&&k<13){for(let i=0;i<4;i++){const gx=137-i*10;const dd=(k-10.4)*VELOCIDADE*1.6;if(137-dd<gx)poeira(k-10.4-i*.45,gx+6,CHAO_GATO+1)}}
+      if(k>=34.2&&k<35.4){const u=(k-34.2)/1.2;[[148,76],[160,70],[154,64]].forEach(([x,y],n)=>{const f=(u*3+n*.5)%1;if(f<.5){px(x,y-1,[255,240,170]);px(x,y+1,[255,240,170]);px(x-1,y,[255,240,170]);px(x+1,y,[255,240,170]);px(x,y,[255,255,255])}})}
+      /* o sapo vem pela esquerda com a vassoura e um vaso novo equilibrado na cabeça; varre e põe o vaso no pedestal */
+      if(k>=18&&k<44.5){const v=18;let X,dir=1,P,vara=false,curva=0;
         const chega=18+176/v;
         if(k<chega){const px_=Math.floor((k-18)*v);X=-40+px_;P=andaP(2,1,px_)}
         else if(k<chega+.7){X=136;P=musicoP(2,1,{face:0});vara=true}
-        else if(k<33.2){X=136;P=musicoP(2,1,{olhos:'h',boca:'s'});vara=true}
-        else{const px_=Math.floor((k-33.2)*v);X=136-px_;dir=-1;P=andaP(2,-1,px_)}
+        else if(k<34.2){X=136;curva=Math.round(10*Math.min(1,ate(k,32.8,33.5),(34.2-k)/.5));P=musicoP(2,1,{olhos:'h',boca:'s',curva:curva});vara=k<32.7}
+        else{const px_=Math.floor((k-34.2)*v);X=136-px_;dir=-1;P=andaP(2,-1,px_)}
         elipse(X,CHAO_GATO+2,14,2,[16,6,16],.6);artista(2,P).poe(X-36,CHAO_GATO+2-63);
-        if(vara){const s=ate(k,28.5,33)*0,v2=(k-28.5);const bx=k<28.5?186:Math.round(184-8*Math.sin(v2*3.4)-ate(k,28.6,32.6)*16);vassoura(X+17,CHAO_GATO-8,bx,CHAO_GATO+3)}}
+        if(vara){const v2=(k-28.5);const bx=k<28.5?186:Math.round(184-8*Math.sin(v2*3.4)-ate(k,28.6,32.6)*16);vassoura(X+17,CHAO_GATO-8,bx,CHAO_GATO+3)}
+        /* o vaso novo, na cabeça dele até o pedestal */
+        if(k<34.2){const ate_=ate(k,33.2,34.2);const vx=Math.round(NUM(X+2,153,ate_)),vy=Math.round(NUM(93+curva*1.2,89,ate_));vasoGira(vx,vy-8,0)}}
     }
     if(a===2){
       /* a cadeira vazia: o banquinho e o tambor do sapo */
@@ -308,7 +316,7 @@ function atualizaPainel(){const e=M.ev?EVENTOS[M.ev.id]:null,k=kk();
 painel();
 /* os cenários passam a desenhar o que o mundo manda */
 const CENAS_DE_HOJE=CENAS.slice();
-for(let i=0;i<5;i++)CENAS[i]=()=>{window.SEM_VASO=(i===1&&eh('vaso')&&kk()>=6.95&&kk()<34);CENAS_DE_HOJE[i]();sobre(i);ctx.putImageData(img,0,0)};
+for(let i=0;i<5;i++)CENAS[i]=()=>{window.SEM_VASO=(i===1&&eh('vaso')&&kk()>=6.2&&kk()<34.2);CENAS_DE_HOJE[i]();sobre(i);ctx.putImageData(img,0,0)};
 let ultimo=performance.now();
 setInterval(()=>{const agora=performance.now(),dt=Math.min(.2,(agora-ultimo)/1000);ultimo=agora;if(tocando&&!parado)avanca(dt*M.vel);atualizaPainel()},100);
 /* ajudantes dos músicos de fora do palco */

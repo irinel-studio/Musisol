@@ -24,7 +24,9 @@ amostra `docs/mockups/mundo.html`): eventos sorteados que ligam os cenários, em
 (build verde, não testada no celular): `ui/pixel/Mundo.kt` (relógio e diretor, lista embaralhada, 30 a 60 s entre
 eventos, só anda com música tocando) e `Vaso.kt` (evento Vaso caído, refeito na **1.6.1** a partir da amostra aprovada: o gato pula e bate no vaso de rosas,
 que gira e quebra com cacos, poça e poeira; o gato se assusta e foge; o sapo sai do salão, varre com vassoura e volta;
-dura 58 s; build verde, não testada no celular). Faltam: 2) toque no gato e gato bravo, 3) coruja mensageira, ronco do dragão,
+dura 58 s). Depois, na **1.6.2** e **1.6.3** (só Actions, sem release): o gato fica em pé nas patas de trás com o braço do
+tamanho certo, vira antes de fugir, o sapo traz o vaso novo na cabeça e deixa o tambor no banquinho, e o gato parte de onde o
+roteiro estava e volta para onde o roteiro vai estar (sem salto). Não testadas no celular. Faltam: 2) toque no gato e gato bravo, 3) coruja mensageira, ronco do dragão,
 ensaio, livro fugitivo, velas, estrela cadente, 4) segredos. O dragão dorme sempre.
 
 **Novidades aprovadas** (amostra `docs/mockups/novidades.html`), uma entrega por vez:
